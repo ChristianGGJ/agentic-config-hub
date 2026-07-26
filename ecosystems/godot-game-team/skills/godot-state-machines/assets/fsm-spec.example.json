@@ -1,0 +1,63 @@
+{
+  "type": "fsm",
+  "name": "player",
+  "initial": "idle",
+  "states": [
+    {
+      "id": "idle",
+      "on_enter": "_enter_idle",
+      "on_exit": "_exit_idle",
+      "transitions": [
+        { "to": "walk", "trigger": "move_input", "guard": "" },
+        { "to": "jump", "trigger": "jump_pressed", "guard": "is_on_floor" },
+        { "to": "attack", "trigger": "attack_pressed", "guard": "" },
+        { "to": "hurt", "trigger": "damaged", "guard": "" }
+      ]
+    },
+    {
+      "id": "walk",
+      "on_enter": "_enter_walk",
+      "on_exit": "_exit_walk",
+      "transitions": [
+        { "to": "idle", "trigger": "no_move_input", "guard": "" },
+        { "to": "jump", "trigger": "jump_pressed", "guard": "is_on_floor" },
+        { "to": "attack", "trigger": "attack_pressed", "guard": "" },
+        { "to": "hurt", "trigger": "damaged", "guard": "" }
+      ]
+    },
+    {
+      "id": "jump",
+      "on_enter": "_enter_jump",
+      "on_exit": "_exit_jump",
+      "transitions": [
+        { "to": "idle", "trigger": "landed", "guard": "velocity_y_ge_zero" },
+        { "to": "hurt", "trigger": "damaged", "guard": "" }
+      ]
+    },
+    {
+      "id": "attack",
+      "on_enter": "_enter_attack",
+      "on_exit": "_exit_attack",
+      "transitions": [
+        { "to": "idle", "trigger": "animation_finished", "guard": "" },
+        { "to": "hurt", "trigger": "damaged", "guard": "" }
+      ]
+    },
+    {
+      "id": "hurt",
+      "on_enter": "_enter_hurt",
+      "on_exit": "_exit_hurt",
+      "transitions": [
+        { "to": "idle", "trigger": "recovered", "guard": "health_gt_zero" },
+        { "to": "dead", "trigger": "recovered", "guard": "health_le_zero" }
+      ]
+    },
+    {
+      "id": "dead",
+      "on_enter": "_enter_dead",
+      "on_exit": "",
+      "terminal": true,
+      "transitions": []
+    }
+  ]
+}

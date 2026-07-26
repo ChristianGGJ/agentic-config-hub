@@ -1,0 +1,27 @@
+{
+  "type": "bt",
+  "name": "goblin",
+  "root": "root_selector",
+  "nodes": [
+    {
+      "id": "root_selector",
+      "kind": "selector",
+      "children": ["flee_sequence", "chase_sequence", "patrol"]
+    },
+    {
+      "id": "flee_sequence",
+      "kind": "sequence",
+      "children": ["is_low_health", "flee"]
+    },
+    {
+      "id": "chase_sequence",
+      "kind": "sequence",
+      "children": ["can_see_player", "chase"]
+    },
+    { "id": "is_low_health", "kind": "condition" },
+    { "id": "flee", "kind": "action" },
+    { "id": "can_see_player", "kind": "condition" },
+    { "id": "chase", "kind": "action" },
+    { "id": "patrol", "kind": "action" }
+  ]
+}
