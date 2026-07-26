@@ -64,7 +64,7 @@ python skills/agentic-system-architect/scripts/hitl_gate_validator.py ecosystems
 
 | Ecosystem | Target project | Status | Created | Delivered | Notes |
 |-----------|----------------|--------|---------|-----------|-------|
-| _(none yet)_ | — | — | — | — | Add one row per ecosystem when scaffolded |
+| [godot-game-team](godot-game-team/) | Godot 4.5 (2D) game development team, C# + GDScript | **delivered** | 2026-07-25 | 2026-07-26 | 15 context packs, 18 skills (22 deterministic tools), 10 agents (all 100/100 HARDENED), 12 workflows (all PASS, 0 violations). See [HANDOFF.md](godot-game-team/HANDOFF.md): 9 VERIFY engine facts and 7 REVIEW packs documented open by decision |
 
 ## `_local/` — Private Zone
 
