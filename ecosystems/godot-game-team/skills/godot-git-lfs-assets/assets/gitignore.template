@@ -1,0 +1,50 @@
+# .gitignore - TEMPLATE for a Godot 4 (.NET) project
+#
+# Copy to the repository root as `.gitignore`. The six entries under "generated"
+# are required by lfs_attributes_auditor.py rule L3: committing them is pure
+# repository bloat, and a stale committed cache produces import errors nobody can
+# reproduce.
+
+# --- Godot generated ---------------------------------------------------------
+.godot/
+export/
+build/
+*.tmp
+
+# --- C# / .NET generated -----------------------------------------------------
+bin/
+obj/
+.mono/
+*.user
+*.userprefs
+
+# --- OS noise ----------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Editor noise ------------------------------------------------------------
+.vs/
+.vscode/
+.idea/
+
+# --- Secrets: never committed, injected at build time ------------------------
+# (context/boundaries-and-forbidden-calls.md; auditor rule L8)
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+.env
+secrets.cfg
+
+# --- Profiling captures (large, per-machine) ---------------------------------
+# Keep the analyzer JSON summaries; the raw captures are archived, not committed.
+profiling/*.csv
+!profiling/baselines/**
+
+# --- NOT ignored (intentionally committed) -----------------------------------
+# export_presets.cfg IS committed - but never with a password in it.
+# .import files ARE committed - they are part of the asset contract.
+# .uid files ARE committed if the engine produces them (VERIFY for 4.5).

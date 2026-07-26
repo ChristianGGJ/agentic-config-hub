@@ -1,0 +1,52 @@
+{
+  "name": "gameplay_postfx",
+  "max_full_screen_passes": 2,
+  "base_resolution": [640, 360],
+  "window_size": [1280, 720],
+  "notes": "Pixel-art chain at 2x integer scale: the world renders into a low-res SubViewport, one CRT pass reads the screen, and a minimap viewport updates only while visible. Passes the validator with zero findings.",
+  "nodes": [
+    {
+      "id": "world_viewport",
+      "type": "SubViewport",
+      "size": [640, 360],
+      "update_mode": "always",
+      "main_world": true,
+      "camera": "world_camera",
+      "children": ["level_root", "actors", "fx"]
+    },
+    {
+      "id": "world_container",
+      "type": "SubViewportContainer",
+      "viewport": "world_viewport",
+      "stretch": true,
+      "order": 0
+    },
+    {
+      "id": "minimap_viewport",
+      "type": "SubViewport",
+      "size": [160, 160],
+      "update_mode": "when_visible",
+      "camera": "minimap_camera",
+      "children": ["minimap_root"]
+    },
+    {
+      "id": "minimap_container",
+      "type": "SubViewportContainer",
+      "viewport": "minimap_viewport",
+      "stretch": false,
+      "order": 5
+    },
+    {
+      "id": "screen_copy",
+      "type": "BackBufferCopy",
+      "order": 10
+    },
+    {
+      "id": "crt_pass",
+      "type": "FullScreenPass",
+      "shader": "postfx/crt.gdshader",
+      "reads_screen": true,
+      "order": 20
+    }
+  ]
+}

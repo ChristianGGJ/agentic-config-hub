@@ -1,0 +1,66 @@
+# .gitattributes - TEMPLATE for a Godot 4 project
+#
+# Copy to the repository root as `.gitattributes` (no extension). Verified by
+# lfs_attributes_auditor.py: binaries in LFS (L1), text NEVER in LFS (L2).
+#
+# CRITICAL FACT: this file only affects files added AFTER it exists. Binaries already
+# in history stay in history. Retro-tracking needs `git lfs migrate import`, which
+# REWRITES HISTORY - an irreversible operation that requires a human gate and a
+# re-clone by every collaborator (context/boundaries-and-forbidden-calls.md).
+#
+# So: commit this file FIRST, before the first art drop.
+
+# --- Line endings ------------------------------------------------------------
+# Normalize text files so Windows and Linux collaborators produce identical diffs.
+* text=auto eol=lf
+
+# --- Godot text formats: NEVER in LFS ---------------------------------------
+# Scenes and resources must stay diffable and mergeable; that is what makes scene
+# review and conflict resolution possible at all.
+*.tscn   text
+*.tres   text
+*.gd     text
+*.cs     text
+*.gdshader text
+*.gdshaderinc text
+*.import text
+*.cfg    text
+*.json   text
+*.md     text
+*.csv    text
+
+# --- Images ------------------------------------------------------------------
+*.png    filter=lfs diff=lfs merge=lfs -text
+*.jpg    filter=lfs diff=lfs merge=lfs -text
+*.jpeg   filter=lfs diff=lfs merge=lfs -text
+*.webp   filter=lfs diff=lfs merge=lfs -text
+*.bmp    filter=lfs diff=lfs merge=lfs -text
+*.tga    filter=lfs diff=lfs merge=lfs -text
+
+# --- Source art (large, rarely diffed) --------------------------------------
+*.psd      filter=lfs diff=lfs merge=lfs -text
+*.aseprite filter=lfs diff=lfs merge=lfs -text
+*.ase      filter=lfs diff=lfs merge=lfs -text
+*.kra      filter=lfs diff=lfs merge=lfs -text
+*.xcf      filter=lfs diff=lfs merge=lfs -text
+
+# --- Audio -------------------------------------------------------------------
+*.wav    filter=lfs diff=lfs merge=lfs -text
+*.ogg    filter=lfs diff=lfs merge=lfs -text
+*.mp3    filter=lfs diff=lfs merge=lfs -text
+*.flac   filter=lfs diff=lfs merge=lfs -text
+
+# --- Fonts -------------------------------------------------------------------
+*.ttf    filter=lfs diff=lfs merge=lfs -text
+*.otf    filter=lfs diff=lfs merge=lfs -text
+*.woff   filter=lfs diff=lfs merge=lfs -text
+*.woff2  filter=lfs diff=lfs merge=lfs -text
+
+# --- Video -------------------------------------------------------------------
+*.mp4    filter=lfs diff=lfs merge=lfs -text
+*.webm   filter=lfs diff=lfs merge=lfs -text
+
+# --- Binary blobs that should rarely be committed at all ---------------------
+*.zip    filter=lfs diff=lfs merge=lfs -text
+*.pck    filter=lfs diff=lfs merge=lfs -text
+*.exr    filter=lfs diff=lfs merge=lfs -text

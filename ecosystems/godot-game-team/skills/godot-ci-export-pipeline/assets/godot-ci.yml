@@ -1,0 +1,130 @@
+# godot-ci.yml - TEMPLATE GitHub Actions workflow for a Windows-only Godot 4 (.NET) project.
+#
+# Copy to .github/workflows/build.yml and adapt the pinned versions.
+# Passes export_preset_validator.py --workflow with zero findings (rules Q11-Q14).
+#
+# Facts this workflow encodes (context/ci-build-facts.md):
+#   - checkout with lfs: true, or LFS assets arrive as pointer text and the build
+#     ships broken art while reporting success (rule Q11)
+#   - the engine version and the export templates must match EXACTLY
+#   - --headless everywhere: a runner has no display (rule Q13)
+#   - tests run BEFORE the export and fail the job on a non-zero exit (rule Q12)
+#   - the artifact is uploaded so a human can download and launch it (rule Q14)
+#   - secrets only through env from `secrets`, never echoed, never committed
+#
+# VERIFY before first use: the --import flag, the export-template install path, and
+# the GUT CLI flags for the installed versions (context/godot-engine-facts.md).
+
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: "4.5"
+  DOTNET_VERSION: "8.0.x"
+  EXPORT_PRESET: "Windows Desktop"
+  ARTIFACT_DIR: build/windows
+
+jobs:
+  test-and-export:
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout (with LFS)
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+          fetch-depth: 1
+
+      - name: Verify LFS payloads are real files
+        shell: bash
+        run: |
+          git lfs ls-files | head -20
+          # A pointer file reports as ASCII text; a real PNG does not.
+          if [ -d assets ]; then
+            find assets -name "*.png" -print -quit | xargs -r file
+          fi
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Cache export templates
+        uses: actions/cache@v4
+        with:
+          # VERIFY the template install path for the installed Godot version.
+          path: ~/AppData/Roaming/Godot/export_templates
+          key: godot-templates-${{ env.GODOT_VERSION }}
+
+      - name: Install Godot and export templates
+        shell: bash
+        run: |
+          # Pin BOTH the engine and the templates to the same version, or the
+          # export fails with a version-mismatch error.
+          echo "Installing Godot ${GODOT_VERSION} (.NET build) and matching templates"
+          # ... provider-specific download steps ...
+
+      - name: Import assets
+        shell: bash
+        run: godot --headless --import
+
+      - name: Static gates
+        shell: bash
+        run: |
+          set -e
+          python skills/godot-decoupled-architecture/scripts/coupling_scanner.py scripts/
+          python skills/godot-object-pooling/scripts/instantiation_churn_scanner.py scripts/
+          python skills/godot-threading-async/scripts/thread_safety_linter.py scripts/
+          python skills/godot-shader-2d/scripts/shader_linter.py shaders/
+          python skills/godot-gut-testing/scripts/gut_suite_linter.py tests/
+          python skills/godot-git-lfs-assets/scripts/lfs_attributes_auditor.py .
+          python skills/godot-ci-export-pipeline/scripts/export_preset_validator.py export_presets.cfg \
+            --workflow .github/workflows/build.yml
+
+      - name: Unit tests (engine-free C#)
+        shell: bash
+        run: dotnet test --nologo --verbosity minimal
+
+      - name: In-engine tests (GUT, headless)
+        shell: bash
+        run: |
+          # -gexit is what makes a failing suite fail the job. VERIFY the flag for
+          # the installed GUT version and assert it once by breaking a test.
+          godot --headless -s res://addons/gut/gut_cmdln.gd \
+                -gdir=res://tests -ginclude_subdirs -gexit
+
+      - name: Export release build
+        shell: bash
+        env:
+          # Injected from a secret; never committed to export_presets.cfg.
+          GODOT_SCRIPT_ENCRYPTION_KEY: ${{ secrets.GODOT_SCRIPT_ENCRYPTION_KEY }}
+        run: |
+          mkdir -p "${ARTIFACT_DIR}"
+          godot --headless --export-release "${EXPORT_PRESET}" "${ARTIFACT_DIR}/game.exe"
+
+      - name: Verify the artifact exists and is not empty
+        shell: bash
+        run: |
+          test -s "${ARTIFACT_DIR}/game.exe"
+          ls -lh "${ARTIFACT_DIR}"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-windows-${{ github.sha }}
+          path: ${{ env.ARTIFACT_DIR }}
+          if-no-files-found: error
+          retention-days: 14
+
+# Release and tagging live in a SEPARATE, manually approved workflow: publishing is
+# irreversible and requires an explicit per-action human order
+# (context/ecosystem-overview.md, irreversible action #3).

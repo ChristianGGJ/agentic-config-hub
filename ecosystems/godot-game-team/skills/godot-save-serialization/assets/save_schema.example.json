@@ -1,0 +1,74 @@
+{
+  "current_version": 3,
+  "oldest_supported": 1,
+  "unknown_field_policy": "preserve",
+  "notes": "Worked example: three schema versions, a complete migration chain, a fixture per supported version. Passes the validator with zero findings.",
+  "schemas": [
+    {
+      "version": 1,
+      "fields": {
+        "run_id": "int",
+        "room": "string",
+        "player_position": "vector2",
+        "player_health": "int",
+        "inventory": "array",
+        "rng_seed": "int",
+        "rng_steps": "int"
+      }
+    },
+    {
+      "version": 2,
+      "fields": {
+        "run_id": "int",
+        "room": "string",
+        "player_position": "vector2",
+        "player_health": "int",
+        "inventory": "array",
+        "rng_seed": "int",
+        "rng_steps": "int",
+        "checkpoint_id": "string_name",
+        "elapsed_seconds": "int"
+      }
+    },
+    {
+      "version": 3,
+      "fields": {
+        "run_id": "int",
+        "room_id": "string_name",
+        "player_position": "vector2",
+        "player_health": "int",
+        "inventory": "array",
+        "rng_seed": "int",
+        "rng_steps": "int",
+        "checkpoint_id": "string_name",
+        "elapsed_seconds": "int",
+        "unlocks": "dict"
+      }
+    }
+  ],
+  "migrations": [
+    {
+      "from": 1,
+      "to": 2,
+      "impl": "scripts/csharp/Persistence/Migrations/V1ToV2.cs",
+      "changes": [
+        { "op": "add", "field": "checkpoint_id", "default": "room_start" },
+        { "op": "add", "field": "elapsed_seconds", "default": 0 }
+      ]
+    },
+    {
+      "from": 2,
+      "to": 3,
+      "impl": "scripts/csharp/Persistence/Migrations/V2ToV3.cs",
+      "changes": [
+        { "op": "rename", "field": "room", "to": "room_id" },
+        { "op": "convert", "field": "room_id", "note": "string -> string_name for cheap comparison" },
+        { "op": "add", "field": "unlocks", "default": {} }
+      ]
+    }
+  ],
+  "fixtures": [
+    { "version": 1, "path": "tests/fixtures/saves/v1.sav" },
+    { "version": 2, "path": "tests/fixtures/saves/v2.sav" }
+  ]
+}

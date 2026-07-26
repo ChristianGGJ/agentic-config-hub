@@ -1,0 +1,18 @@
+{
+  "name": "arena_02",
+  "ceiling_draw_calls": 300,
+  "notes": "Worst-case combat frame: 24 enemies, 40 projectiles, full HUD. Items are listed in draw order within each z band, which is what makes the estimate meaningful.",
+  "items": [
+    { "id": "background", "count": 1, "texture": "atlas_env", "material": "default", "z_index": -20, "canvas_layer": 0, "blend": "mix", "light": false },
+    { "id": "tilemap_floor", "count": 1, "texture": "atlas_env", "material": "default", "z_index": -10, "canvas_layer": 0, "blend": "mix", "light": false },
+    { "id": "props", "count": 18, "texture": "atlas_env", "material": "default", "z_index": -5, "canvas_layer": 0, "blend": "mix", "light": false },
+    { "id": "enemies", "count": 24, "texture": "atlas_actors", "material": "hit_flash_mat", "z_index": 0, "canvas_layer": 0, "blend": "mix", "light": false },
+    { "id": "player", "count": 1, "texture": "atlas_actors", "material": "hit_flash_mat", "z_index": 1, "canvas_layer": 0, "blend": "mix", "light": false },
+    { "id": "projectiles", "count": 40, "texture": "atlas_fx", "material": "default", "z_index": 5, "canvas_layer": 0, "blend": "mix", "light": false },
+    { "id": "hit_sparks", "count": 12, "texture": "atlas_fx", "material": "additive_mat", "z_index": 6, "canvas_layer": 0, "blend": "add", "light": false },
+    { "id": "torch_light_sprites", "count": 4, "texture": "atlas_fx", "material": "additive_mat", "z_index": 7, "canvas_layer": 0, "blend": "add", "light": true },
+    { "id": "hud_bars", "count": 6, "texture": "atlas_ui", "material": "default", "z_index": 0, "canvas_layer": 10, "blend": "mix", "light": false },
+    { "id": "hud_text", "count": 8, "texture": "font_main", "material": "default", "z_index": 1, "canvas_layer": 10, "blend": "mix", "light": false },
+    { "id": "damage_numbers", "count": 10, "texture": "font_main", "material": "default", "z_index": 2, "canvas_layer": 10, "blend": "mix", "light": false }
+  ]
+}
