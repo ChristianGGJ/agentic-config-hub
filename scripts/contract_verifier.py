@@ -27,6 +27,7 @@ Python 3.8+ standard library only. Offline. No LLM calls.
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -176,25 +177,140 @@ def verify_h5(payload, repo_root):
     return VerificationResult("H5", True)
 
 
-#: Contract types with a deterministic acceptance gate. A type absent from this map
-#: is not silently passed - `verify()` says so, so an unverifiable contract is
-#: visible rather than assumed good.
+def verify_h1(payload, repo_root):
+    """An inventory is only actionable if every row can be assigned and judged."""
+    components = payload.get("components")
+    if not isinstance(components, list) or not components:
+        return VerificationResult("H1", False, ["components is missing or empty"])
+
+    findings = []
+    for index, component in enumerate(components, 1):
+        if not isinstance(component, dict):
+            findings.append("component #%d is not an object" % index)
+            continue
+        label = component.get("id") or "#%d" % index
+        for field in ("assigned_role", "acceptance_criteria"):
+            value = component.get(field)
+            if not (isinstance(value, str) and value.strip()):
+                findings.append(
+                    "component '%s' declares no %s; an unassigned component "
+                    "cannot be produced and an unjudgeable one cannot be closed"
+                    % (label, field))
+    return VerificationResult("H1", not findings, findings,
+                              {"components": len(components)})
+
+
+def verify_h4(payload, repo_root, min_score=DEFAULT_AGENT_MIN_SCORE):
+    """An audit verdict gates the work it audited, not just its own shape.
+
+    This gate did not exist, and its absence was not neutral: H4 fell through to
+    the "no gate defined" branch, which returned *passed*. On the first live run
+    the auditor returned FAIL at 80/100 with two HIGH findings, the step was
+    recorded SUCCEEDED, and the graph advanced to an irreversible integration
+    step whose own success predicate requires the audit to be green.
+
+    A FAIL here is not a malformed artifact - the auditor did its job. What it
+    means is that the audited components must go back to their producers, so the
+    contract types to reopen travel out in `measurements["remediation_targets"]`.
+    """
+    verdict = str(payload.get("verdict", "")).upper()
+    score = payload.get("score")
+    findings_in = payload.get("findings") or []
+
+    blocking = [f for f in findings_in
+                if isinstance(f, dict)
+                and str(f.get("severity", "")).upper() in ("CRITICAL", "HIGH")]
+
+    findings = []
+    if verdict != "PASS":
+        findings.append("audit verdict is %s; the audited components are not "
+                        "cleared for integration" % (verdict or "missing"))
+    if isinstance(score, (int, float)) and score < min_score:
+        findings.append("audit score %s is below the %d acceptance floor"
+                        % (score, min_score))
+    for finding in blocking:
+        findings.append("%s finding on %s: %s" % (
+            str(finding.get("severity", "")).upper(),
+            finding.get("component", "unspecified component"),
+            str(finding.get("description", ""))[:200]))
+
+    measurements = {"verdict": verdict, "blocking_findings": len(blocking)}
+    if isinstance(score, (int, float)):
+        measurements["score"] = score
+    targets = remediation_targets(payload)
+    if targets:
+        measurements["remediation_targets"] = targets
+
+    return VerificationResult("H4", not findings, findings, measurements)
+
+
+#: Contract-type prefixes an H4 finding can name, e.g. "H2 - cs-pr-reviewer.md".
+_TARGET_RE = re.compile(r"\b(H[1-5])\b")
+
+
+def remediation_targets(payload):
+    """Contract types an H4's findings point back at, in first-seen order.
+
+    The auditor names what it rejected ("H2 - cs-pr-reviewer.md and ...") and the
+    engine turns those types into the tasks that produce them. Reading the type
+    out of the finding is more robust than reading the role out of
+    `remediation_hints`, which is free text the auditor writes however it likes.
+    """
+    seen = []
+    for finding in payload.get("findings") or []:
+        if not isinstance(finding, dict):
+            continue
+        for field in ("component", "contract_type", "target"):
+            match = _TARGET_RE.search(str(finding.get(field, "")))
+            if match and match.group(1) not in seen:
+                seen.append(match.group(1))
+                break
+    return seen
+
+
+#: Contract types deliberately shipped without an acceptance gate, each with the
+#: reason. Everything else without a verifier now FAILS rather than passing: an
+#: unjudged artifact must block and be looked at, never be promoted because no
+#: rule happened to cover it. The note the old branch returned was accurate and
+#: useless, because the caller only ever read `result.passed`.
+UNGATED_CONTRACTS = {
+    "H4_DEFECT_REPORT": "A defect report is evidence produced by a failed audit, "
+                        "not work submitted for acceptance. Gating it would ask "
+                        "whether a rejection is good enough to be a rejection.",
+}
+
+#: Contract types with a deterministic acceptance gate.
 VERIFIERS = {
+    "H1": verify_h1,
     "H2": verify_h2,
     "H3": verify_h3,
+    "H4": verify_h4,
     "H5": verify_h5,
 }
 
 
 def verify(contract_type, payload, repo_root=".", **kwargs):
-    """Run the acceptance gate for this contract type."""
+    """Run the acceptance gate for this contract type.
+
+    An unknown type fails closed. It is the safer direction by a wide margin: a
+    false block costs one human look, a false promotion put a rejected
+    integration one approval away from being committed.
+    """
     verifier = VERIFIERS.get(contract_type)
-    if verifier is None:
+    if verifier is not None:
+        return verifier(payload, repo_root, **kwargs)
+
+    reason = UNGATED_CONTRACTS.get(contract_type)
+    if reason is not None:
         return VerificationResult(
             contract_type, True,
-            ["no deterministic acceptance gate is defined for %s; shape validation "
-             "only" % contract_type])
-    return verifier(payload, repo_root, **kwargs)
+            ["%s is ungated by declaration: %s" % (contract_type, reason)])
+
+    return VerificationResult(
+        contract_type, False,
+        ["no acceptance gate is defined for %s, so it cannot be accepted. Add a "
+         "verifier, or declare the type in UNGATED_CONTRACTS with the reason it "
+         "needs none." % contract_type])
 
 
 def main(argv=None):
