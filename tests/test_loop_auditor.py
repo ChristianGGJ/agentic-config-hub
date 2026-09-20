@@ -98,7 +98,17 @@ READ_ONLY_SPEC = SOUND_SPEC.replace(
     "output."
 ).replace(
     "Phase 2 produces an explicit change manifest listing every file it will "
-    "touch.\n", "")
+    "touch.\n", ""
+).replace(
+    "Phase 3 is a human gate where a person approves or rejects that manifest.",
+    "Phase 3 is a human gate where a person approves or rejects the findings."
+).replace(
+    "handoff report carrying the manifest diff, the",
+    "handoff report carrying the findings list, the"
+).replace(
+    "Phase 5 is a self-review that compares the diff against the approved "
+    "manifest.",
+    "Phase 5 is a self-review that compares the findings against the brief.")
 
 
 def audit(text):
@@ -173,6 +183,39 @@ class TestAgentClass(unittest.TestCase):
         self.assertEqual(result["agent_class"], "mutating")
         self.assertEqual(result["waived_checks"], [])
         self.assertEqual(result["applicable_points"], 100)
+
+    def test_a_custom_tool_whose_name_mutates_refuses_the_waiver(self):
+        """Found by adversarial review of this very feature.
+
+        A deny-list of built-in tool names let anything custom through. An agent
+        declaring `deploy_to_production` and `delete_namespace`, while claiming
+        "performs no writes", classified as read-only and scored 94 HARDENED
+        with its irreversible-action gate waived. Before the waiver existed it
+        scored 85 and was blocked - so the feature had made that agent's review
+        weaker than no feature at all.
+        """
+        text = READ_ONLY_SPEC.replace(
+            "tools: [Read, Grep, Glob]",
+            "tools: [Read, Grep, deploy_to_production, delete_namespace]")
+        result = audit(text)
+        self.assertEqual(result["agent_class"], "mutating")
+        self.assertEqual(result["waived_checks"], [])
+        self.assertLess(result["score"], 90,
+                        "an agent that deploys and deletes must not pass with "
+                        "its irreversible-action gate waived")
+
+    def test_opaque_custom_tools_are_reported_not_assumed_safe(self):
+        """A name cannot say what a custom tool does, so the report says so."""
+        text = READ_ONLY_SPEC.replace(
+            "tools: [Read, Grep, Glob]",
+            "tools: [Read, Grep, extract_changed_functions]")
+        result = audit(text)
+        self.assertEqual(result["agent_class"], "read-only")
+        self.assertIn("extract_changed_functions", result["unverified_tools"],
+                      "a waiver resting on an unjudgeable tool must say so")
+
+    def test_known_read_only_tools_need_no_caveat(self):
+        self.assertEqual(audit(READ_ONLY_SPEC)["unverified_tools"], [])
 
     def test_claiming_read_only_while_holding_a_write_tool_is_refused(self):
         """Both signals are required, so the claim alone cannot waive a control."""

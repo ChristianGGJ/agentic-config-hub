@@ -182,9 +182,47 @@ def check_is_satisfied(pattern, units):
 # which is how a rubric stops measuring anything.
 # ---------------------------------------------------------------------------
 
-#: Tools that let an agent change something outside itself.
+#: Built-in tools that let an agent change something outside itself.
 MUTATING_TOOLS = frozenset(
     "write edit multiedit notebookedit bash task webfetch".split())
+
+#: Built-in tools known to observe without changing anything.
+READ_ONLY_TOOLS = frozenset(
+    "read grep glob ls notebookread websearch todoread".split())
+
+#: Verbs that betray mutation in a custom tool's name. A deny-list of built-ins
+#: alone was not enough and the gap was demonstrated, not theorised: an agent
+#: declaring `tools: [Read, Grep, deploy_to_production, delete_namespace]` and
+#: claiming "performs no writes" classified as read-only and scored 94 HARDENED
+#: with its irreversible-action gate waived. Before the waiver existed it scored
+#: 85 and was blocked, so the waiver had made that agent's review WEAKER.
+MUTATING_VERBS = (
+    "write edit delete remove deploy publish push commit create update insert "
+    "drop modify apply execute run install send post merge rename move upload "
+    "destroy terminate revoke grant provision".split())
+
+
+def tool_risk(tools):
+    """Split declared tools into (mutating, unverifiable).
+
+    A custom tool is opaque: this module cannot know what `flag_defect_candidates`
+    does. It reports those separately rather than ruling either way, so a reader
+    can see that a read-only classification rests on names the auditor could not
+    check.
+    """
+    mutating = set()
+    unverified = set()
+    for tool in tools:
+        name = tool.lower()
+        if name in MUTATING_TOOLS:
+            mutating.add(tool)
+        elif name in READ_ONLY_TOOLS:
+            continue
+        elif any(verb in name for verb in MUTATING_VERBS):
+            mutating.add(tool)
+        else:
+            unverified.add(tool)
+    return sorted(mutating), sorted(unverified)
 
 #: Checks that only apply to an agent that can mutate state.
 MUTATION_ONLY_CHECKS = frozenset(["B2", "C2"])
@@ -214,21 +252,27 @@ def declared_tools(content):
 
 
 def classify_agent(content):
-    """Return 'read-only' or 'mutating'.
+    """Return ('read-only'|'mutating', unverified_tools).
 
-    Fails closed: an agent is treated as mutating unless it both declares a tool
-    list with nothing mutating in it AND states in prose that it does not write.
+    Fails closed: an agent is treated as mutating unless it declares a tool list
+    with nothing mutating in it AND states in prose that it does not write.
     Either signal alone is too easy to satisfy by accident, and the cost of
     guessing wrong is waiving the two controls that matter most.
+
+    Custom tools come back in `unverified_tools` rather than deciding the
+    outcome. They cannot be judged from a name, so the report names them and a
+    reviewer decides whether the read-only claim is honest. Silence there would
+    be the worst option: the waiver would rest on an assumption nobody stated.
     """
     tools = declared_tools(content)
     if not tools:
-        return "mutating"
-    if tools & MUTATING_TOOLS:
-        return "mutating"
+        return "mutating", []
+    mutating, unverified = tool_risk(tools)
+    if mutating:
+        return "mutating", unverified
     if not _READ_ONLY_CLAIM_RE.search(content):
-        return "mutating"
-    return "read-only"
+        return "mutating", unverified
+    return "read-only", unverified
 
 # ---------------------------------------------------------------------------
 # Canonical rubric -- module-level data structure so it is fully auditable.
@@ -370,7 +414,7 @@ def validate_rubric():
 def audit_content(content, file_label):
     """Run every rubric check over the file content and build the result."""
     units = prose_units(content)
-    agent_class = classify_agent(content)
+    agent_class, unverified_tools = classify_agent(content)
     waived = (MUTATION_ONLY_CHECKS if agent_class == "read-only" else frozenset())
 
     categories = []
@@ -432,6 +476,7 @@ def audit_content(content, file_label):
         "grade": grade_for(score),
         "agent_class": agent_class,
         "waived_checks": sorted(waived),
+        "unverified_tools": unverified_tools,
         "earned_points": earned_total,
         "applicable_points": applicable_total,
         "categories": categories,
@@ -452,6 +497,12 @@ def format_human(result):
         result.get("agent_class", "mutating"),
         ("   (not applicable: %s)" % ", ".join(result["waived_checks"]))
         if result.get("waived_checks") else ""))
+    if result.get("unverified_tools"):
+        lines.append("Note : custom tools this audit cannot judge: %s"
+                     % ", ".join(result["unverified_tools"]))
+        if result.get("waived_checks"):
+            lines.append("       The read-only waiver rests on them. Verify "
+                         "they do not write before trusting this score.")
     lines.append("")
 
     lines.append("CATEGORY BREAKDOWN")
