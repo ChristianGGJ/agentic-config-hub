@@ -14,8 +14,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **1 flagship skill**: `skills/agentic-system-architect/` - four-pillar ecosystem design plus 4 Python quality-gate tools
 - **1 flagship agent**: `agents/cs-agentic-system-architect.md` plus reviewer personas in `agents/personas/`
 - **4 pillars** at repo root: `context/`, `skills/`, `agents/`, `workflows/`
-- **Quality tooling**: `loop_auditor.py` (100-point rubric), `hitl_gate_validator.py` (R1-R6), `react_trace_analyzer.py` (D1-D7), `ecosystem_scaffolder.py`
-- Meta-infrastructure: `commands/`, `templates/`, `standards/`, `evals/`, `scripts/`, `docs/`, `documentation/`
+- **Quality tooling**: `loop_auditor.py` (100-point rubric), `hitl_gate_validator.py` (R1-R6), `react_trace_analyzer.py` (D1-D7), `ecosystem_scaffolder.py`, `validate_repo.py` (unified gate), `script_contract_linter.py` (script contract C1-C7)
+- **Deterministic control plane** (Phase 2): `scripts/workflow_runner.py` (BSP orchestration over a SQLite WAL ledger, with human approval gates), `team_dispatcher.py`, `agent_compiler.py`, `workflow_monitor.py`, `deliverable_compiler.py`, `ledger_export.py`
+- **MCP micro-servers**: `mcp_servers/` - stdlib JSON-RPC 2.0 servers over stdio (`sqlite_ledger_server.py` read-only ledger inspection, `worktree_manager_server.py` git worktree isolation)
+- Meta-infrastructure: `commands/`, `templates/`, `standards/`, `evals/`, `scripts/`, `docs/`, `documentation/`, `tests/`, `deliverables/`
 - **Product plane**: `ecosystems/` - generated configurations for target projects, one four-pillar ecosystem per folder (the root pillars are the development plane; the two never mix)
 
 ## Navigation Map
@@ -31,7 +33,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | **Templates** | [templates/](templates/) | Reusable agent and skill templates |
 | **Standards** | [standards/](standards/) | Git, quality, security, communication, documentation |
 | **Evals** | [evals/](evals/) | Skill and agent evaluation results |
-| **Scripts** | [scripts/](scripts/) | Multi-platform install + docs generation |
+| **Scripts** | [scripts/](scripts/) | Install, docs generation, and the deterministic control plane (runner, dispatcher, compilers, monitor, linters) |
+| **MCP Servers** | [mcp_servers/](mcp_servers/) | Stdlib JSON-RPC 2.0 servers over stdio; stdout is the protocol channel |
+| **Tests** | [tests/](tests/) | `unittest` suites: MCP integration and HUMAN GATE conformance |
+| **Deliverables** | [deliverables/](deliverables/) | Generated executive packages (H6 contract); regenerate, never hand-edit |
 | **Workflow Guide** | [documentation/WORKFLOW.md](documentation/WORKFLOW.md) | Complete git workflow reference |
 
 ## The Four-Pillar Architecture
@@ -83,15 +88,39 @@ Every configuration in this repo must pass deterministic gates before merge:
    python skills/agentic-system-architect/scripts/hitl_gate_validator.py workflows/<workflow>.md
    ```
 
-3. **Python scripts**: Python 3.8+ **standard library only**, argparse with `--help`, a `--json` output flag, ASCII-safe output, and **no LLM or network calls**.
+3. **Python scripts**: the script contract (C1-C7, see Development Environment below) is **machine-checked**, not a convention:
 
-4. **Skills**: self-contained - zero cross-skill dependencies.
+   ```bash
+   python scripts/script_contract_linter.py scripts/ mcp_servers/ tests/ --strict
+   ```
+
+4. **Human approval gates**: `workflow_runner.py` halts on any step declaring
+   `requires_approval: true` and exits **2** - distinct from success (0) and error (1).
+   A gated step is never handed to a harness. The conformance suite proves it:
+
+   ```bash
+   python -m unittest discover -s tests
+   ```
+
+5. **Skills**: self-contained - zero cross-skill dependencies.
+
+**Run everything at once.** `validate_repo.py` is the single entry point and wraps
+gates 1-3:
+
+```bash
+python scripts/validate_repo.py
+```
 
 Supporting tools in `skills/agentic-system-architect/scripts/`:
 
 - `ecosystem_scaffolder.py` - scaffold a complete four-pillar ecosystem
 - `react_trace_analyzer.py` - detect reasoning-loop pathologies D1-D7 in agent traces
 - `loop_auditor.py` / `hitl_gate_validator.py` - the two merge gates above
+
+> **A gate only covers what it looks at.** `validate_repo.py` once reported PASS across
+> a whole delivery whose runtime it never inspected, because its only Python check was
+> a syntax parse. When you add a directory of tooling, extend the gate in the same
+> change - an unexamined green is worse than a red, because it is trusted.
 
 ## Git Workflow
 
@@ -129,14 +158,31 @@ See [documentation/WORKFLOW.md](documentation/WORKFLOW.md) for the complete work
 
 ## Development Environment
 
-**No build system or test frameworks** - an intentional design choice for portability. Configurations must work by copying files, nothing else.
+**No build system** - an intentional design choice for portability. Configurations must work by copying files, nothing else.
 
-**Python Scripts:**
+**Tests** use `unittest` from the standard library and nothing else: no pytest, no fixtures package, no runner to install. `python -m unittest discover -s tests` is the whole story. The rule this replaces read "no test frameworks", which stopped being true once `tests/` existed; stdlib `unittest` keeps the copy-and-run property that rule was protecting.
 
-- Python 3.8+ standard library only (no third-party dependencies)
-- CLI-first design: argparse, `--help`, and a `--json` flag on every tool
-- ASCII-safe output (no emojis, no non-ASCII glyphs in stdout)
-- No ML/LLM calls and no network calls - deterministic, fast, offline
+**Python Scripts** - enforced by `scripts/script_contract_linter.py`, which runs as part of `validate_repo.py`:
+
+- **C1** Python 3.8+ standard library only (no third-party dependencies)
+- **C2/C3** CLI-first design: argparse, `--help`, and a `--json` flag on every tool
+- **C4** ASCII-safe output: no non-ASCII reaching stdout or stderr. Under cp1252 - the default piped encoding on Windows - characters outside that codepage raise `UnicodeEncodeError` and kill the process; characters inside it render as mojibake. Both corrupt tool output
+- **C5** No ML/LLM calls and **no outbound network calls** - deterministic, fast, offline. Binding a local server (`http.server` on localhost, as `workflow_monitor.py --web` does) is **not** an outbound call and is permitted: nothing leaves the machine, and the tool stays usable with no network at all. Reaching a remote host is what the rule forbids, including from artifacts a tool *generates* - a compiler that is stdlib-only but emits HTML importing a CDN has broken this rule, not kept it
+- **C6** No syntax newer than Python 3.8
+- **C7** (warning) Any other non-ASCII literal in a console-writing module
+- **C8** (warning) Spanish prose, detected by function-word frequency. C7 measures only
+  the ASCII half of "English and ASCII", and that gap is not theoretical: de-accenting
+  Spanish satisfies C7 while leaving the text in Spanish. Without C8 the repo could
+  reach zero warnings with 56 Spanish docstrings in place - a gate that cannot see what
+  the rule requires will not hold it
+
+A genuine exception is declared in the file it applies to, with a stated reason:
+
+```python
+SCRIPT_CONTRACT_EXEMPT = {"C3": "stdout is the JSON-RPC protocol channel"}
+```
+
+Declared exemptions are preferred over special cases inside the linter: they are visible where they apply and reviewable in a diff.
 
 **If a dependency ever seems necessary:** prefer a standard-library implementation. If truly unavoidable, it must be a single `pip install`, documented in the skill's SKILL.md - but the default answer is no.
 
@@ -201,6 +247,10 @@ Full definitions, patterns, and scoring live in the flagship skill: [skills/agen
 
 ---
 
-**Last Updated:** 2026-07-16
-**Version:** v0.1.0
-**Status:** Initial release - 40 skills, 5 hardened agents, four-pillar architecture, quality gates active
+**Last Updated:** 2026-09-19
+**Version:** v0.2.0
+**Status:** 40 skills, 5 hardened agents, four-pillar architecture. Phase 2 added a
+deterministic control plane (BSP runner over a SQLite WAL ledger, MCP micro-servers,
+compilers). Phase 3 audited it: human approval gates are now enforced at runtime, the
+script contract is machine-checked, and every external claim carries a source and date.
+Audit record: [documentation/delivery/fase-3-auditoria-premisas.md](documentation/delivery/fase-3-auditoria-premisas.md)

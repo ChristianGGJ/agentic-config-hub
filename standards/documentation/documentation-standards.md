@@ -539,7 +539,70 @@ print(result)
 
 ---
 
+## External Claims Rule
+
+*Added 2026-09-18 by the Phase 3 audit (Wave 2), closing premise findings P2, P3, P7
+and P8.*
+
+An **external claim** is any statement this repository makes about a third-party product
+or API that we do not control: model identifiers, context windows, pricing, request
+parameters, error behaviour, CLI flags, product features, or version numbers.
+
+External claims rot silently. Nothing in this repository fails when a vendor deprecates
+a parameter, so a document can prescribe a request that has returned HTTP 400 for months
+and every gate stays green. Phase 2 shipped exactly that: a mandatory
+`temperature: 1.0` instruction for a parameter that had been removed.
+
+### Rules
+
+1. **Cite the source and the date.** Every external claim carries where it came from and
+   when it was retrieved:
+
+   ```markdown
+   Claude Opus 5 has a 1M context window and 128K max output.
+   *(Source: bundled `claude-api` reference, consulted 2026-09-18.)*
+   ```
+
+   A table of external claims may carry one source-and-date line for the whole table.
+
+2. **Never state an external claim from model memory.** Training data goes stale by
+   construction. Check a bundled reference, official documentation, or the live API.
+   If no authority is reachable, mark the claim explicitly:
+
+   ```markdown
+   > UNVERIFIED as of 2026-09-18: no authoritative source available in this repository.
+   ```
+
+3. **Numbers need a method, not a tone.** A figure presented as measurement must name
+   the experiment, dataset or tool that produced it. A figure without one is labelled
+   a hypothesis, in that word, or removed. "Empirical analysis" as a heading over
+   unmeasured numbers is prohibited.
+
+4. **Prescriptive and descriptive documents age differently.**
+   - **Prescriptive** (specifications, guides, anything a reader will copy): corrected
+     in place, with an inline correction notice stating what changed, why, and the
+     source consulted. Superseded text is preserved in a collapsed block rather than
+     deleted.
+   - **Descriptive** (research logs, investigation records, dated snapshots): **not**
+     rewritten. Rewriting a record destroys its value as a record. It receives a
+     currency banner naming which classes of content are stale and where the current
+     guidance lives.
+
+5. **Correcting a hash-sealed artifact updates its seal.** If a document's SHA-256 is
+   recorded in a delivery handoff, an edit records `old hash -> new hash` with the date
+   and reason in that handoff. A checksum table that no longer matches disk cannot
+   distinguish a legitimate correction from corruption, which destroys the property the
+   table exists to provide.
+
+### Review trigger
+
+Re-verify every external claim when a vendor ships a major version, and at minimum once
+per delivery phase. Claims older than one phase with no re-verification date are treated
+as unverified.
+
+---
+
 **Focus**: Markdown quality, structure consistency, living documentation
-**Updated**: November 2025
+**Updated**: 2026-09-18 (External Claims Rule added)
 **Review**: Monthly documentation quality assessment
 **Compliance**: Markdown standards, accessibility guidelines
