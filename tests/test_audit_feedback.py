@@ -121,6 +121,39 @@ class TestAttemptAccounting(unittest.TestCase):
         self.assertEqual(decision["action"], af.ACTION_ESCALATE)
         self.assertEqual(decision["exit_condition"], "max_iterations")
 
+    def test_attempts_spent_before_an_escalation_are_not_charged_again(self):
+        """The ledger outlives a run; the cap must not.
+
+        Observed on a real run that reused a ledger: it reported "Audit cycle
+        cap reached (3/2)" and escalated on its first verdict, having tried
+        nothing. An escalation hands the decision to a human, so a later run
+        over the same task is a human choosing to continue - a fresh cycle.
+        """
+        log = af.InMemoryFeedbackLog()
+        controller = af.AuditFeedbackController(log, max_attempts=2)
+
+        first = controller.process_verdict("t", verdict(10), {"v": 1})
+        self.assertEqual(first["action"], af.ACTION_REMEDIATE)
+        second = controller.process_verdict("t", verdict(20), {"v": 2})
+        self.assertEqual(second["action"], af.ACTION_ESCALATE)
+
+        # A new run over the same ledger.
+        third = controller.process_verdict("t", verdict(30), {"v": 3})
+        self.assertEqual(
+            third["action"], af.ACTION_REMEDIATE,
+            "a run after an escalation must get its own cycle, not inherit a "
+            "cap already spent")
+        self.assertEqual(third["attempt"], 1)
+
+    def test_attempts_within_one_cycle_still_accumulate(self):
+        """The fix must not hand out unlimited attempts inside a single run."""
+        controller = af.AuditFeedbackController(
+            af.InMemoryFeedbackLog(), max_attempts=3)
+        actions = [controller.process_verdict("t", verdict(10 * i), {"v": i})
+                   ["action"] for i in range(1, 4)]
+        self.assertEqual(actions, [af.ACTION_REMEDIATE, af.ACTION_REMEDIATE,
+                                   af.ACTION_ESCALATE])
+
     def test_tasks_are_counted_independently(self):
         log = af.InMemoryFeedbackLog()
         controller = af.AuditFeedbackController(log)

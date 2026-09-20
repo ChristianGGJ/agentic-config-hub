@@ -129,6 +129,28 @@ class AuditFeedbackController(object):
         except Exception:
             pass
 
+    @staticmethod
+    def cycle_history(history: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """The attempts belonging to the current audit cycle.
+
+        The ledger outlives a run, and the attempt count is derived from it, so
+        attempts spent yesterday were counted against today's cap. Observed: a
+        run reusing a ledger reported "Audit cycle cap reached (3/2)" and
+        escalated on its first verdict, having tried nothing at all.
+
+        An escalation is the boundary. Once a task escalates, the decision
+        passed to a human; if the engine is running again over that task, a
+        human chose to run it, and that choice starts a fresh cycle. Attempts
+        before the last escalation are history, not budget.
+
+        Within one run nothing changes: attempts accumulate exactly as before,
+        because none of them has escalated yet.
+        """
+        for index in range(len(history) - 1, -1, -1):
+            if str(history[index].get("status", "")).upper() == "ESCALATED":
+                return history[index + 1:]
+        return history
+
     def record_resolution(self, task_id: str, payload: Dict[str, Any],
                           score: int = DEFAULT_SCORE_THRESHOLD,
                           measurements: Optional[Dict[str, Any]] = None) -> int:
@@ -177,6 +199,7 @@ class AuditFeedbackController(object):
             history = self.persistence.get_audit_history(task_id)
         except Exception:
             history = []
+        history = self.cycle_history(history)
         hashes = [h["payload_hash"] for h in history] + [payload_hash]
         attempt = len(history) + 1
 
