@@ -1,0 +1,710 @@
+#!/usr/bin/env python3
+"""Claude Code harness adapter: the seven primitives against real processes.
+
+Implements IHarnessAdapter (harness_contract.py) for the Anthropic Claude Code CLI,
+absorbing the worktree isolation and concurrent dispatch that lived in
+team_dispatcher.py, and adding the primitive that never existed anywhere:
+collect_contract_envelope. Workers have always written result.json; nothing has
+ever read one.
+
+Testability is a design constraint, not an afterthought. The agent executable is
+injected (`agent_command`), so the adapter's real logic - git worktree creation,
+catalog replication, process spawn, the synchronization barrier, result parsing -
+runs against a substitute binary in tests. Substituting the *binary* rather than the
+*adapter* is what makes the conformance suite meaningful here: the plumbing under
+test is the plumbing that ships.
+
+  VERIFIED against the real CLI on 2026-09-19 (Claude Code 2.1.x, Windows):
+  worktree isolation, process spawn, prompt delivery on stdin, the synchronization
+  barrier, envelope extraction from the `{"type":"result","result":"..."}` wrapper,
+  contract-type normalization and envelope validation all work end to end against
+  live agents. Three flag errors were found and fixed that way, none of which a
+  stub could have caught: `-p/--print` is a boolean and the prompt belongs on
+  stdin; `--max-turns` does not exist in this version; `--max-budget-usd` does.
+
+  NOT YET DEMONSTRATED: a contract payload that satisfies its schema end to end.
+  Running `workflows/team-development.md` against live agents reaches the H1
+  producer and stops there because that workflow carries no project brief -
+  `inputs` is empty, so there is nothing to decompose into components, and the
+  agent correctly escalated rather than fabricating an inventory. That is a
+  property of the workflow, not of this adapter: it needs a real engagement as
+  input. `--adapter simulated` exercises the full cycle including staging and
+  commit.
+
+Python 3.8+ standard library only.
+"""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from typing import Any, Dict, List, Optional
+
+import harness_contract as hc
+
+RE_JSON_BLOCK = re.compile(r"```json\s*(\{.*?\})\s*```", re.S)
+
+
+class ClaudeCodeHarnessAdapter(hc.IHarnessAdapter):
+    """Runs agents as isolated `claude -p` processes in ephemeral git worktrees."""
+
+    name = "claude-code"
+
+    def __init__(self, repo_root: str = ".",
+                 agent_command: Optional[List[str]] = None,
+                 worktrees_base: str = ".claude/worktrees",
+                 allowed_tools: str = "Read,Edit,Write,Bash",
+                 max_budget_usd: float = 1.0,
+                 create_worktrees: bool = True,
+                 event_sink=None):
+        self.repo_root = os.path.abspath(repo_root)
+        #: Injected so tests exercise this adapter's real logic against a stub
+        #: executable. Production leaves it None and gets the `claude` CLI.
+        self.agent_command = list(agent_command) if agent_command else ["claude"]
+        self.worktrees_base = worktrees_base
+        self.allowed_tools = allowed_tools
+        self.max_budget_usd = max_budget_usd
+        self.create_worktrees = create_worktrees
+        self.event_sink = event_sink
+
+        self.registered_agents: Dict[str, Dict[str, Any]] = {}
+        self.workers: Dict[str, Dict[str, Any]] = {}
+        self.dispatched: List[Dict[str, Any]] = []
+        self.events: List[Dict[str, Any]] = []
+
+    # -- helpers ------------------------------------------------------------
+
+    def _worktree_path(self, task_id: str) -> str:
+        return os.path.join(self.repo_root, self.worktrees_base, task_id)
+
+    def _git(self, args: List[str], cwd: Optional[str] = None):
+        return subprocess.run(["git"] + args, cwd=cwd or self.repo_root,
+                              check=False, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE)
+
+
+    def _resolve_agent_command(self) -> List[str]:
+        """Resolve the agent executable, handling Windows batch shims.
+
+        `claude` installed via npm is `claude.cmd`, and CreateProcess cannot run a
+        .cmd directly: with shell=False Windows looks for a binary and raises
+        ENOENT. The dispatcher this adapter replaced used shell=True for that
+        reason; wrapping in `cmd.exe /c` is the same fix without the quoting
+        hazards of a shell, and matches how the spec configures MCP servers.
+        """
+        command = list(self.agent_command)
+        exe = command[0]
+        if os.path.sep in exe or (os.path.altsep and os.path.altsep in exe):
+            return command                      # already an explicit path
+        resolved = shutil.which(exe)
+        if resolved is None:
+            return command                      # let the preflight report it
+        if os.name == "nt" and resolved.lower().endswith((".cmd", ".bat")):
+            return ["cmd.exe", "/c", resolved] + command[1:]
+        return [resolved] + command[1:]
+
+    def preflight(self) -> Dict[str, Any]:
+        """Check what a dispatch needs before spawning anything.
+
+        Spawning N doomed processes and reporting N failures wastes the operator's
+        time and buries the one fact that matters. Checked up front instead.
+        """
+        exe = self.agent_command[0]
+        resolved = (exe if (os.path.sep in exe or os.path.isfile(exe))
+                    else shutil.which(exe))
+        report = {
+            "executable": exe,
+            "resolved_path": resolved,
+            "executable_found": bool(resolved),
+            "repo_root": self.repo_root,
+            "is_git_repo": os.path.isdir(os.path.join(self.repo_root, ".git"))
+                           or os.path.isfile(os.path.join(self.repo_root, ".git")),
+        }
+        if not report["executable_found"]:
+            report["hint"] = (
+                "'%s' is not on PATH. The Claude Code CLI is a separate install "
+                "from the desktop app; without it this adapter cannot spawn "
+                "agents. Use --adapter simulated to exercise the orchestration "
+                "without it." % exe)
+        return report
+
+    # -- PRIMITIVE 1 --------------------------------------------------------
+
+    def register_agent(self, agent_name, system_prompt, tools, isolation_policy):
+        """Record a role. Claude Code reads agents from .claude/agents/ on disk.
+
+        Compilation into that directory is `agent_compiler.py`'s job, so this
+        primitive records the binding rather than duplicating the compiler. It
+        reports whether the manifest actually exists: a role Claude Code cannot
+        find is a task that will fail with a generic assistant instead of the
+        specialist, which is the catalog-amnesia failure under another name.
+        """
+        manifest = os.path.join(self.repo_root, ".claude", "agents",
+                                "%s.md" % agent_name)
+        record = {
+            "agent_name": agent_name,
+            "manifest_path": manifest,
+            "manifest_exists": os.path.isfile(manifest),
+            "tools": list(tools or ()),
+            "isolation_policy": isolation_policy,
+        }
+        self.registered_agents[agent_name] = record
+        if not record["manifest_exists"]:
+            self.stream_ipc_events("EVT_AGENT_MISSING",
+                                   {"agent_name": agent_name, "path": manifest})
+        return record
+
+    # -- PRIMITIVE 2 --------------------------------------------------------
+
+    def spawn_isolated_worker(self, task_id, agent_name, isolation_mode):
+        """Create the worktree and replicate the agent catalog into it.
+
+        `-B` forces branch recreation so a retry or remediation cycle does not
+        collide with the branch its previous attempt left behind. The catalog is
+        copied rather than linked: creating a symlink fails on a standard Windows
+        account with [WinError 1314] (verified), and a physical copy gives stronger
+        isolation than a link to shared files anyway.
+        """
+        wt_dir = self._worktree_path(task_id)
+        if self.create_worktrees:
+            os.makedirs(os.path.dirname(wt_dir), exist_ok=True)
+            self._git(["worktree", "add", "-B", "subagent/%s" % task_id,
+                       wt_dir, "HEAD"])
+            target_claude = os.path.join(wt_dir, ".claude")
+            os.makedirs(target_claude, exist_ok=True)
+            for source in (os.path.join(self.repo_root, ".claude", "agents"),
+                           os.path.join(self.repo_root, "agents")):
+                if os.path.isdir(source):
+                    shutil.copytree(source, os.path.join(target_claude, "agents"),
+                                    dirs_exist_ok=True)
+                    break
+            skills = os.path.join(self.repo_root, "skills")
+            if os.path.isdir(skills):
+                shutil.copytree(skills, os.path.join(target_claude, "skills"),
+                                dirs_exist_ok=True)
+        else:
+            os.makedirs(wt_dir, exist_ok=True)
+
+        worker = {
+            "task_id": task_id,
+            "agent_name": agent_name,
+            "isolation_mode": isolation_mode,
+            "workspace": wt_dir,
+            "result_path": os.path.join(wt_dir, "result.json"),
+            "stderr_path": os.path.join(wt_dir, "agent.stderr.log"),
+            "proc": None,
+            "pid": None,
+            "state": "PENDING",
+        }
+        self.workers[task_id] = worker
+        return worker
+
+    # -- PRIMITIVE 3 --------------------------------------------------------
+
+    def dispatch_frontier(self, superstep, frontier_tasks):
+        """Spawn every frontier task concurrently, one process per task."""
+        gated = [t.get("id", "?") for t in frontier_tasks
+                 if t.get("requires_approval") and not t.get("_approved")]
+        if gated:
+            raise hc.HarnessError(
+                "refusing to dispatch steps awaiting human approval: %s"
+                % ", ".join(gated))
+
+        check = self.preflight()
+        if not check["executable_found"]:
+            raise hc.HarnessError(check["hint"])
+
+        dispatched = []
+        for task in frontier_tasks:
+            tid = task["id"]
+            agent = task.get("agent")
+            if not agent:
+                raise hc.HarnessError(
+                    "step '%s' declares no `agent`. Refusing to guess: defaulting "
+                    "an unassigned step to some specialist is how a workflow ends "
+                    "up dispatching the architect's contracts to a designer. "
+                    "Declare the owner in the workflow." % tid)
+            mode = "branch" if task.get("type", "action") == "action" else "inherit"
+            worker = self.workers.get(tid) or self.spawn_isolated_worker(
+                tid, agent, mode)
+            worker["step"] = task
+
+            # Flags verified against `claude --help` (2.1.x), not assumed:
+            #   -p/--print is a BOOLEAN. The prompt is a positional argument, and
+            #     a long multi-line one is exactly what gets mangled on a Windows
+            #     command line - the agent replied "I don't see a specific task in
+            #     your message", which is what an empty prompt looks like from the
+            #     inside. It goes on stdin instead, the documented pipe usage.
+            #   --max-turns DOES NOT EXIST in this version; passing it was an
+            #     invented flag that broke argument parsing.
+            #   --max-budget-usd does exist, and gives every dispatched agent a
+            #     real spend ceiling - the `budget` exit condition with teeth.
+            cmd = self._resolve_agent_command() + [
+                "--agent", agent,
+                "-p",
+                "--allowedTools", self.allowed_tools,
+                "--output-format", "json",
+                "--max-budget-usd", str(self.max_budget_usd),
+            ]
+            prompt = self._build_prompt(task)
+            # stdout and stderr go to SEPARATE files. Merging them (as the previous
+            # dispatcher did) means one diagnostic line makes result.json invalid
+            # JSON - a corruption nothing noticed because nothing parsed the file.
+            out_fh = open(worker["result_path"], "w", encoding="utf-8")
+            err_fh = open(worker["stderr_path"], "w", encoding="utf-8")
+            try:
+                proc = subprocess.Popen(
+                    cmd, cwd=worker["workspace"], stdin=subprocess.PIPE,
+                    stdout=out_fh, stderr=err_fh, shell=False)
+                # Hand over the prompt and close the pipe: the CLI reads until EOF,
+                # so leaving stdin open would hang the barrier forever.
+                try:
+                    proc.stdin.write(prompt.encode("utf-8"))
+                finally:
+                    proc.stdin.close()
+            except OSError as exc:
+                out_fh.close()
+                err_fh.close()
+                worker["state"] = "FAILED"
+                worker["error"] = str(exc)
+                self.stream_ipc_events("EVT_SPAWN_FAILED",
+                                       {"task_id": tid, "error": str(exc)})
+                continue
+
+            worker.update({"proc": proc, "pid": proc.pid, "state": "RUNNING",
+                           "_out_fh": out_fh, "_err_fh": err_fh})
+            self._assign_to_job_object(proc.pid)
+            dispatched.append(tid)
+
+        self.dispatched.append({"superstep": superstep, "task_ids": dispatched})
+        self.stream_ipc_events("EVT_DISPATCHED",
+                               {"superstep": superstep, "task_ids": dispatched})
+        return dispatched
+
+    def _build_prompt(self, task: Dict[str, Any]) -> str:
+        """Instruct the worker, naming the contract it owes.
+
+        The first version asked for "a Canonical Contract Envelope" without saying
+        which type, and the agent reasonably invented `discovery_report`. Naming it
+        is not a nicety: the H1-H5 system depends on producers emitting the right
+        type, and nothing was telling them what it was.
+        """
+        return (
+            "<task_execution>\n"
+            "  Task ID: %s\n"
+            "  Description: %s\n"
+            "  Required inputs: %s\n"
+            "</task_execution>\n\n"
+            "%s"
+            "%s"
+            "%s"
+            "At a step with requires_approval true, present the manifest to the\n"
+            "human reviewer and wait instead of doing the work.\n"
+            % (task.get("id", ""), task.get("description", ""),
+               json.dumps(task.get("inputs", [])),
+               self._resolve_inputs(task),
+               self._remediation_mandate(task),
+               self._contract_instruction(task)))
+
+    def _remediation_mandate(self, task: Dict[str, Any]) -> str:
+        """Render the defects a previous attempt must fix, if this is a retry.
+
+        A remediation re-enters the same worktree as the attempt that failed, so
+        the worker is looking at its own work. What it does not have without this
+        block is the verdict: which criterion it missed and by how much. Telling
+        it only to "try again" is how a producer re-emits the same artifact and
+        trips the oscillation guard for a reason that was the orchestrator's
+        fault, not its own.
+        """
+        report = task.get("_remediation")
+        if not report:
+            return ""
+        defects = report.get("defects", []) or []
+        lines = [
+            "<remediation_mandate>",
+            "  A previous attempt at this task was rejected by the acceptance",
+            "  gate. Patch only what the defects below name; change nothing else.",
+            "  Attempt: %s of %s" % (
+                report.get("metadata", {}).get("attempt_number", "?"),
+                report.get("metadata", {}).get("max_attempts", "?")),
+            "  Verdict: %s (score %s, threshold %s)" % (
+                report.get("verdict", "FAIL"), report.get("score", "?"),
+                report.get("evaluation", {}).get("score_threshold", "?")),
+        ]
+        for defect in defects:
+            lines.append("  - [%s/%s] %s" % (
+                defect.get("severity", "MAJOR"),
+                defect.get("defect_id", "?"),
+                defect.get("finding", "")))
+        lines.append("  Return the corrected contract in the same envelope type.")
+        lines.append("</remediation_mandate>")
+        lines.append("")
+        lines.append("")
+        return "\n".join(lines)
+
+    def _resolve_inputs(self, task: Dict[str, Any]) -> str:
+        """Inline the content of any input that names a file in the repository.
+
+        `inputs` was printed as a bare list and never resolved, which made it
+        decorative in the same way `outputs` was: the step said it required a brief
+        and the worker never received one. An architect asked to decompose work
+        with no brief in front of it correctly escalates rather than inventing
+        components - which is exactly what happened on the first real run.
+        """
+        blocks = []
+        for item in task.get("inputs", []) or []:
+            candidate = os.path.join(self.repo_root, str(item))
+            if not os.path.isfile(candidate):
+                continue
+            try:
+                with open(candidate, encoding="utf-8", errors="replace") as fh:
+                    content = fh.read()
+            except OSError:
+                continue
+            blocks.append("<input path=\"%s\">\n%s\n</input>\n\n" % (item, content))
+        return "".join(blocks)
+
+    @staticmethod
+    def required_contract_type(task: Dict[str, Any]) -> Optional[str]:
+        """The typed contract this step owes, or None if it declares no output.
+
+        `outputs` is what says a step produces a contract. A read-only discovery
+        step declares none and owes none; demanding an H2 from it is a design
+        error, not a worker failure.
+        """
+        outputs = task.get("outputs") or []
+        if not outputs:
+            return None
+        return str(outputs[0]).split("_")[0] or None
+
+    @staticmethod
+    def normalize_contract_type(reported: str, expected: Optional[str]) -> str:
+        """Reduce a reported contract type to its canonical short form.
+
+        A step declaring `outputs: ["H1_Component_Inventory"]` owes an "H1". A
+        producer that answers "H1_Component_Inventory" has identified the right
+        contract, and rejecting it over a naming detail would discard correct work.
+        Deterministic code reconciles that rather than requiring the model to read
+        past an ambiguity.
+        """
+        reported = (reported or "").strip()
+        if not reported:
+            return expected or ""
+        if expected and reported.split("_")[0] == expected:
+            return expected
+        return reported
+
+    @classmethod
+    def _contract_instruction(cls, task: Dict[str, Any]) -> str:
+        contract = cls.required_contract_type(task)
+        if contract is None:
+            return ("This step declares no contractual output. Report what you did\n"
+                    "in plain prose; no JSON envelope is required.\n")
+        return ("Return your result as a Canonical Contract Envelope: a JSON object\n"
+                "with exactly these fields:\n"
+                "  contract_type: \"%s\"   (this exact value, do not expand it)\n"
+                "  task_id:       \"%s\"\n"
+                "  payload:       an object with these required fields: %s\n"
+                "%s"
+                "A brief sentence before the JSON is fine.\n"
+                % (contract, task.get("id", ""),
+                   ", ".join(cls.required_payload_fields(contract)) or "(unspecified)",
+                   cls._schema_notes(contract)))
+
+    @staticmethod
+    def required_payload_fields(contract: str) -> List[str]:
+        """The fields this contract's validator demands.
+
+        The schema lives in the repository; the producer was being asked to guess
+        it. That is how an H1 came back with `team_budget` where the validator
+        requires `budget_total` - a correct inventory rejected over a field name
+        nobody had told the agent.
+        """
+        try:
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import workflow_runner
+            return list(workflow_runner.CONTRACT_SCHEMAS.get(
+                contract, {}).get("required", []))
+        except Exception:
+            return []
+
+    @staticmethod
+    def _schema_notes(contract: str) -> str:
+        """Validation rules beyond field presence, stated up front."""
+        notes = {
+            "H1": "  `components` must be a non-empty list, each entry carrying id,\n"
+                  "  assigned_role and acceptance_criteria.\n",
+            "H2": "  `exit_conditions` must define all six canonical types, none empty:\n"
+                  "  max_iterations, no_progress, oscillation, budget,\n"
+                  "  success_predicate, escalation_trigger.\n",
+            "H3": "  `baseline_scores` must report relevance and faithfulness, both\n"
+                  "  at or above 0.85.\n",
+            "H5": "  `deviations` must be an empty list to certify closure.\n",
+        }
+        return notes.get(contract, "")
+
+    @staticmethod
+    def _assign_to_job_object(pid: Optional[int]) -> bool:
+        """Bind a child to a Windows Job Object so it cannot outlive the parent."""
+        if os.name != "nt" or not pid:
+            return False
+        try:
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import team_dispatcher
+            return team_dispatcher.WindowsJobObjectGuard.assign_process(pid)
+        except Exception:
+            return False
+
+    # -- PRIMITIVE 4 --------------------------------------------------------
+
+    def await_synchronization_barrier(self, superstep, task_ids, timeout_seconds):
+        """Block until every dispatched worker exits, or the deadline passes.
+
+        Returning early with workers still running would let the orchestrator stage
+        a partial superstep, so a timeout raises rather than reporting what it has.
+        """
+        for tid in task_ids:
+            if tid not in self.workers:
+                raise hc.HarnessError(
+                    "barrier waited on task '%s', which was never dispatched" % tid)
+
+        deadline = time.time() + float(timeout_seconds)
+        results = {}
+        for tid in task_ids:
+            worker = self.workers[tid]
+            proc = worker.get("proc")
+            if proc is None:
+                worker["state"] = worker.get("state", "FAILED")
+                results[tid] = {"task_id": tid, "state": worker["state"],
+                                "returncode": None}
+                continue
+            remaining = max(0.0, deadline - time.time())
+            try:
+                proc.wait(timeout=remaining)
+            except subprocess.TimeoutExpired:
+                self.enforce_circuit_breaker(tid, proc.pid, worker["workspace"])
+                self._close_handles(worker)
+                raise hc.HarnessTimeout(
+                    "superstep %d barrier expired after %.0fs waiting on '%s'"
+                    % (superstep, timeout_seconds, tid))
+            self._close_handles(worker)
+            worker["state"] = "SUCCEEDED" if proc.returncode == 0 else "FAILED"
+            results[tid] = {"task_id": tid, "state": worker["state"],
+                            "returncode": proc.returncode}
+
+        self.stream_ipc_events("EVT_BARRIER_RELEASED",
+                               {"superstep": superstep, "results": results})
+        return results
+
+    @staticmethod
+    def _close_handles(worker: Dict[str, Any]) -> None:
+        for key in ("_out_fh", "_err_fh"):
+            handle = worker.pop(key, None)
+            if handle is not None:
+                try:
+                    handle.close()
+                except Exception:
+                    pass
+
+    # -- PRIMITIVE 5 --------------------------------------------------------
+
+    def collect_contract_envelope(self, task_id):
+        """Read and parse the worker's result. The primitive that never existed.
+
+        Extraction is defensive by design: the exact shape of
+        `claude -p --output-format json` is not verified here, and a harness that
+        breaks entirely on an added wrapper key is a harness that breaks on the next
+        CLI release. Tried in order, then a clear error naming what was found.
+        """
+        worker = self.workers.get(task_id)
+        if worker is None:
+            raise hc.ContractEnvelopeError("no worker for task '%s'" % task_id)
+        if worker.get("state") == "FAILED":
+            detail = worker.get("error") or ""
+            stderr_tail = ""
+            err_path = worker.get("stderr_path")
+            if err_path and os.path.isfile(err_path):
+                try:
+                    with open(err_path, encoding="utf-8", errors="replace") as fh:
+                        stderr_tail = fh.read().strip()[-400:]
+                except OSError:
+                    pass
+            raise hc.ContractEnvelopeError(
+                "task '%s' failed%s. %s%s"
+                % (task_id,
+                   (": " + detail) if detail else "",
+                   ("Agent stderr: " + stderr_tail) if stderr_tail
+                   else "The agent wrote nothing to stderr.",
+                   (" Full log: %s" % err_path) if err_path else ""))
+
+        path = worker["result_path"]
+        if not os.path.isfile(path):
+            raise hc.ContractEnvelopeError(
+                "task '%s' produced no result file at %s" % (task_id, path))
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            raw = fh.read().strip()
+        if not raw:
+            raise hc.ContractEnvelopeError(
+                "task '%s' produced an empty result file" % task_id)
+
+        # The CLI reports its own terminal condition in the result wrapper. An agent
+        # that exhausted its budget after 21 turns produced no envelope for a
+        # specific, actionable reason, and burying that under "no envelope found"
+        # makes the operator dig for what the file already says.
+        try:
+            wrapper = json.loads(raw)
+        except ValueError:
+            wrapper = None
+        if isinstance(wrapper, dict):
+            subtype = str(wrapper.get("subtype", ""))
+            if subtype.startswith("error"):
+                raise hc.ContractEnvelopeError(
+                    "task '%s' stopped on '%s' after %s turn(s); no contract was "
+                    "produced.%s" % (
+                        task_id, subtype, wrapper.get("num_turns", "?"),
+                        " Raise --max-budget-usd for this step if the work "
+                        "legitimately needs more." if "budget" in subtype else ""))
+
+        envelope = self._extract_envelope(raw)
+        if envelope is not None:
+            envelope["contract_type"] = self.normalize_contract_type(
+                envelope.get("contract_type", ""),
+                self.required_contract_type(worker.get("step", {})))
+            hc.normalize_envelope(envelope)
+        if envelope is None:
+            raise hc.ContractEnvelopeError(
+                "task '%s' returned no Canonical Contract Envelope. First 200 "
+                "characters of its output: %s" % (task_id, raw[:200]))
+        return hc.validate_envelope(envelope)
+
+    @staticmethod
+    def _extract_envelope(raw: str) -> Optional[Dict[str, Any]]:
+        def looks_like_envelope(obj):
+            return (isinstance(obj, dict) and "contract_type" in obj
+                    and "payload" in obj)
+
+        # 1. The whole file is the envelope.
+        try:
+            parsed = json.loads(raw)
+        except ValueError:
+            parsed = None
+        if looks_like_envelope(parsed):
+            return parsed
+
+        # 2. The CLI wrapped it in a field.
+        if isinstance(parsed, dict):
+            for key in ("result", "content", "output", "text", "message"):
+                inner = parsed.get(key)
+                if looks_like_envelope(inner):
+                    return inner
+                if isinstance(inner, str):
+                    found = ClaudeCodeHarnessAdapter._extract_envelope(inner)
+                    if found is not None:
+                        return found
+
+        # 3. A fenced json block inside prose.
+        match = RE_JSON_BLOCK.search(raw)
+        if match:
+            try:
+                candidate = json.loads(match.group(1))
+            except ValueError:
+                candidate = None
+            if looks_like_envelope(candidate):
+                return candidate
+        return None
+
+    # -- PRIMITIVE 6 --------------------------------------------------------
+
+    def enforce_circuit_breaker(self, task_id, pid, cleanup_path):
+        """Kill the process tree and release the worktree's locks."""
+        killed = False
+        worker = self.workers.get(task_id, {})
+        proc = worker.get("proc")
+        if proc is not None and proc.poll() is None:
+            try:
+                proc.kill()
+                proc.wait(timeout=2.0)
+                killed = True
+            except Exception:
+                pass
+        self._close_handles(worker)
+        if worker:
+            worker["state"] = "KILLED"
+
+        target = cleanup_path or worker.get("workspace")
+        if target and os.path.isdir(target):
+            # index.lock in a worktree lives beside the real gitdir, not in .git/.
+            git_marker = os.path.join(target, ".git")
+            lock_dir = target
+            if os.path.isfile(git_marker):
+                try:
+                    with open(git_marker, encoding="utf-8") as fh:
+                        content = fh.read().strip()
+                    if content.startswith("gitdir:"):
+                        lock_dir = content.split(":", 1)[1].strip()
+                except Exception:
+                    pass
+            lock = os.path.join(lock_dir, "index.lock")
+            if os.path.isfile(lock):
+                try:
+                    os.remove(lock)
+                except OSError:
+                    pass
+
+        self.stream_ipc_events("EVT_PROCESS_KILLED",
+                               {"task_id": task_id, "killed": killed})
+        return True
+
+    def shutdown(self) -> None:
+        """Release every open handle and kill anything still running.
+
+        dispatch_frontier opens a stdout and a stderr file per worker and the
+        barrier closes them; a dispatch that is never awaited would otherwise leak
+        both. An orchestration that aborts mid-superstep is exactly when that
+        happens, so cleanup cannot depend on the happy path.
+        """
+        for task_id, worker in list(self.workers.items()):
+            proc = worker.get("proc")
+            if proc is not None and proc.poll() is None:
+                try:
+                    proc.kill()
+                    proc.wait(timeout=2.0)
+                except Exception:
+                    pass
+            self._close_handles(worker)
+
+    def prune_worktree(self, task_id: str) -> bool:
+        """Remove one ephemeral worktree. Not a primitive; housekeeping."""
+        worker = self.workers.get(task_id, {})
+        path = worker.get("workspace") or self._worktree_path(task_id)
+        self._git(["worktree", "remove", "--force", path])
+        self._git(["worktree", "prune"])
+        return not os.path.isdir(path)
+
+    # -- PRIMITIVE 7 --------------------------------------------------------
+
+    def stream_ipc_events(self, event_type, payload):
+        event = {"event": event_type, "data": payload}
+        self.events.append(event)
+        if self.event_sink is not None:
+            try:
+                self.event_sink.emit(event_type, payload)
+            except Exception:
+                pass
+
+    # -- operator help ------------------------------------------------------
+
+    @staticmethod
+    def smoke_test_command(workflow: str = "workflows/team-development.md") -> str:
+        """One cheap real run, to validate the unverified binary integration.
+
+        Everything in this adapter is covered by tests against a stub executable.
+        What those cannot prove is the output shape of the real CLI. Run this once
+        and check that a Canonical Contract Envelope comes back.
+        """
+        return ("python scripts/workflow_runner.py --workflow %s "
+                "--execute --adapter claude-code --max-dispatches 1 "
+                "--db .workflow_smoke.db" % workflow)

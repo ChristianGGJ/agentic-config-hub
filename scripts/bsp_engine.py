@@ -1,0 +1,655 @@
+#!/usr/bin/env python3
+"""Bulk Synchronous Parallel orchestrator: the closed superstep loop.
+
+Implements section 3 of documentation/delivery/fase-2-orquestacion-logica-central.md
+against the seven-primitive contract in harness_contract.py.
+
+Why it exists. The specification describes a BSP engine: resolve the topological
+frontier, fan out under isolation, block on a synchronization barrier, ingest the
+returned contracts, reduce them into state, commit atomically, repeat. What existed
+was the first step only. `workflow_runner.main()` computed one frontier and printed
+a dispatch plan; there was no loop, no barrier, and no fan-in. Workers wrote
+result.json files that nothing read, so `staged_artifacts` stayed empty and
+`commit_superstep` never fired on a real run.
+
+This module closes that cycle. It is deliberately harness-agnostic: it drives an
+IHarnessAdapter and never imports a provider. Swapping SimulatedHarnessAdapter for
+the production one changes where work runs, not how the graph is governed.
+
+Every loop here declares its exit conditions from the canonical six-type taxonomy.
+An orchestrator without brakes is the specific thing this repository refuses to
+ship, and an engine is the worst place to make an exception.
+
+Python 3.8+ standard library only.
+"""
+
+import hashlib
+import json
+import time
+from typing import Any, Dict, List, Optional, Set, Tuple
+
+import audit_feedback
+import contract_verifier
+import harness_contract as hc
+
+
+# ---------------------------------------------------------------------------
+# EXIT CONDITIONS
+# ---------------------------------------------------------------------------
+
+#: Canonical taxonomy. Every run terminates through exactly one of these, and the
+#: report names which - "it finished" is not an acceptable answer from an engine
+#: that can spend money and mutate a repository.
+EXIT_MAX_ITERATIONS = "max_iterations"
+EXIT_NO_PROGRESS = "no_progress"
+EXIT_OSCILLATION = "oscillation"
+EXIT_BUDGET = "budget"
+EXIT_SUCCESS = "success_predicate"
+EXIT_ESCALATION = "escalation_trigger"
+
+
+class RunReport(object):
+    """Outcome of one orchestration run."""
+
+    def __init__(self):
+        self.exit_condition = None
+        self.reason = ""
+        self.supersteps = 0
+        self.completed: List[str] = []
+        self.staged: List[str] = []
+        self.failed: List[str] = []
+        self.awaiting_approval: List[str] = []
+        self.dispatch_count = 0
+        self.elapsed_seconds = 0.0
+        #: Set when the harness itself refused to run, as opposed to a task failing.
+        self.harness_error = ""
+        #: task_id -> findings, for contracts that staged but failed acceptance.
+        self.rejected: Dict[str, List[str]] = {}
+        #: Contracts whose remediation loop ended without converging. Each entry
+        #: names the task, the exit condition that fired and the reason, because
+        #: "it failed" and "it failed three times and needs you" are different
+        #: messages to the person reading this report.
+        self.escalations: List[Dict[str, Any]] = []
+        self.events: List[Dict[str, Any]] = []
+
+    @property
+    def succeeded(self) -> bool:
+        return self.exit_condition == EXIT_SUCCESS
+
+    def as_dict(self) -> Dict[str, Any]:
+        return {
+            "exit_condition": self.exit_condition,
+            "reason": self.reason,
+            "succeeded": self.succeeded,
+            "supersteps": self.supersteps,
+            "completed": sorted(self.completed),
+            "staged": sorted(self.staged),
+            "failed": sorted(set(self.failed)),
+            "awaiting_approval": sorted(self.awaiting_approval),
+            "harness_error": self.harness_error,
+            "rejected": self.rejected,
+            "escalations": self.escalations,
+            "dispatch_count": self.dispatch_count,
+            "elapsed_seconds": round(self.elapsed_seconds, 3),
+        }
+
+
+# ---------------------------------------------------------------------------
+# ORCHESTRATOR
+# ---------------------------------------------------------------------------
+
+class BSPOrchestrator(object):
+    """Drives a workflow DAG to completion over any Harness X.
+
+    The engine owns graph governance - what may run, when, and whether the result
+    is admissible. The adapter owns execution. Keeping that boundary is what makes
+    the same conformance suite meaningful for a simulated and a production harness.
+    """
+
+    def __init__(self,
+                 dag,
+                 adapter: hc.IHarnessAdapter,
+                 persistence=None,
+                 approved: Optional[Set[str]] = None,
+                 seed_completed: Optional[Set[str]] = None,
+                 max_supersteps: int = 20,
+                 max_dispatches: int = 200,
+                 wall_clock_seconds: float = 3600.0,
+                 barrier_timeout_seconds: float = 900.0,
+                 no_progress_limit: int = 2,
+                 verify_acceptance: bool = True,
+                 repo_root: str = ".",
+                 max_attempts: int = audit_feedback.DEFAULT_MAX_ATTEMPTS):
+        self.dag = dag
+        self.adapter = adapter
+        self.persistence = persistence
+        #: Task ids carrying a valid human approval. The engine never derives this
+        #: itself: approval is a fact recorded elsewhere, not a judgement the
+        #: orchestrator is entitled to make.
+        self.approved = set(approved or ())
+        #: Steps treated as already done at start-up, on top of whatever the ledger
+        #: records. Lets an operator resume mid-graph, or exercise one step without
+        #: re-running its predecessors.
+        self.seed_completed = set(seed_completed or ())
+
+        # --- exit conditions, all six, declared before the loop can start ----
+        self.max_supersteps = max_supersteps          # max_iterations
+        self.no_progress_limit = no_progress_limit    # no_progress
+        self.max_dispatches = max_dispatches          # budget (work units)
+        self.wall_clock_seconds = wall_clock_seconds  # budget (time)
+        self.barrier_timeout_seconds = barrier_timeout_seconds
+
+        #: Run the declared acceptance criteria before promoting a contract.
+        #: Off only for tests that deliberately exercise the staging path alone.
+        self.verify_acceptance = verify_acceptance
+        self.repo_root = repo_root
+
+        #: Audit cycles a contract may consume before the human decides. 1 turns
+        #: remediation off entirely: the first rejection escalates, which is the
+        #: behaviour every run had before the loop was wired.
+        self.max_attempts = max_attempts
+        #: The controller needs somewhere to count attempts. Without a ledger it
+        #: counts in memory rather than not at all - an attempt cap that cannot
+        #: observe previous attempts does not cap anything.
+        self.feedback = audit_feedback.AuditFeedbackController(
+            self.persistence if self.persistence is not None
+            else audit_feedback.InMemoryFeedbackLog(),
+            max_attempts=max_attempts)
+
+        self._frontier_history: List[str] = []
+
+    # -- helpers ------------------------------------------------------------
+
+    def _completed_from_state(self) -> Set[str]:
+        if self.persistence is None:
+            return set()
+        try:
+            return set(self.persistence.get_completed_tasks(self.dag.name))
+        except Exception:
+            return set()
+
+    @staticmethod
+    def _frontier_signature(steps: List[Dict[str, Any]]) -> str:
+        ids = sorted(s.get("id", "?") for s in steps)
+        return hashlib.sha256(json.dumps(ids).encode("utf-8")).hexdigest()
+
+    def _emit(self, report: RunReport, event: str, data: Dict[str, Any]) -> None:
+        try:
+            self.adapter.stream_ipc_events(event, data)
+        except Exception:
+            pass  # telemetry must never take down an orchestration
+        report.events.append({"event": event, "data": data})
+
+    @staticmethod
+    def _is_pure_gate(step: Dict[str, Any]) -> bool:
+        """A gate node carries no work; approving it IS completing it.
+
+        A self-gated action (type action + requires_approval) is the opposite: the
+        work still has to run, and resolving it as complete would skip the
+        irreversible step it guards while reporting success.
+        """
+        return step.get("type") == "gate"
+
+    # -- the loop -----------------------------------------------------------
+
+    def run(self) -> RunReport:
+        report = RunReport()
+        started = time.time()
+        completed = self._completed_from_state() | set(self.seed_completed)
+        stagnant_rounds = 0
+        total_steps = len(self.dag.steps)
+
+        while True:
+            report.elapsed_seconds = time.time() - started
+
+            # --- budget: time ------------------------------------------------
+            if report.elapsed_seconds > self.wall_clock_seconds:
+                return self._finish(report, EXIT_BUDGET,
+                                    "wall-clock budget of %.0fs exhausted after %d "
+                                    "supersteps" % (self.wall_clock_seconds,
+                                                    report.supersteps),
+                                    completed, started)
+
+            # --- budget: work units ------------------------------------------
+            if report.dispatch_count >= self.max_dispatches:
+                return self._finish(report, EXIT_BUDGET,
+                                    "dispatch budget of %d tasks exhausted"
+                                    % self.max_dispatches, completed, started)
+
+            # --- max_iterations ----------------------------------------------
+            if report.supersteps >= self.max_supersteps:
+                return self._finish(report, EXIT_MAX_ITERATIONS,
+                                    "reached the hard cap of %d supersteps"
+                                    % self.max_supersteps, completed, started)
+
+            # --- topological resolution (Kahn, in-degree == 0) ---------------
+            dispatchable, awaiting = self.dag.get_frontier(completed, self.approved)
+
+            # --- escalation_trigger: an unapproved gate blocks the frontier --
+            if awaiting:
+                report.awaiting_approval = [s["id"] for s in awaiting]
+                self._emit(report, "EVT_AWAITING_APPROVAL",
+                           {"gates": report.awaiting_approval})
+                return self._finish(
+                    report, EXIT_ESCALATION,
+                    "halted for human approval on: %s"
+                    % ", ".join(report.awaiting_approval), completed, started)
+
+            # --- success_predicate -------------------------------------------
+            if completed >= set(self.dag.steps.keys()):
+                return self._finish(report, EXIT_SUCCESS,
+                                    "all %d steps completed" % total_steps,
+                                    completed, started)
+
+            # --- no_progress: nothing runnable, yet work remains -------------
+            if not dispatchable:
+                return self._finish(
+                    report, EXIT_NO_PROGRESS,
+                    "no dispatchable step and %d of %d incomplete; the graph "
+                    "cannot advance" % (total_steps - len(completed), total_steps),
+                    completed, started)
+
+            # --- oscillation: the same frontier recurring --------------------
+            signature = self._frontier_signature(dispatchable)
+            if signature in self._frontier_history:
+                return self._finish(
+                    report, EXIT_OSCILLATION,
+                    "frontier %s recurred without the graph advancing"
+                    % ", ".join(sorted(s["id"] for s in dispatchable)),
+                    completed, started)
+            self._frontier_history.append(signature)
+
+            report.supersteps += 1
+            superstep = report.supersteps
+            closed_this_round = self._execute_superstep(
+                report, superstep, dispatchable, completed)
+
+            # --- escalation_trigger: a contract the loop could not close ------
+            # Terminal, like an unapproved gate. The spec's FSM ends escalation
+            # in "Pausa de Seguridad": the human decides. Continuing would also
+            # re-dispatch the escalated task on the next frontier - it never
+            # completes, so it stays dispatchable - and the operator would read
+            # the resulting harness error instead of the reason it escalated.
+            if report.escalations:
+                first = report.escalations[0]
+                return self._finish(
+                    report, EXIT_ESCALATION,
+                    "remediation escalated on %s after attempt %s (%s): %s"
+                    % (first["task_id"], first["attempt"],
+                       first["exit_condition"], first["reason"]),
+                    completed, started)
+
+            if report.harness_error:
+                return self._finish(
+                    report, EXIT_ESCALATION,
+                    "the harness refused to run: %s" % report.harness_error,
+                    completed, started)
+
+            # --- no_progress: a superstep that closes nothing ----------------
+            if closed_this_round == 0:
+                stagnant_rounds += 1
+                if stagnant_rounds >= self.no_progress_limit:
+                    return self._finish(
+                        report, EXIT_NO_PROGRESS,
+                        "%d consecutive supersteps closed zero tasks"
+                        % stagnant_rounds, completed, started)
+            else:
+                stagnant_rounds = 0
+
+    # -- one superstep ------------------------------------------------------
+
+    def _execute_superstep(self, report: RunReport, superstep: int,
+                           dispatchable: List[Dict[str, Any]],
+                           completed: Set[str]) -> int:
+        """Run one BSP superstep. Returns how many tasks it closed."""
+        # An approved gate node has no work behind it: resolve it here rather than
+        # handing it to a harness that would rightly refuse it.
+        gates = [s for s in dispatchable if self._is_pure_gate(s)]
+        work = [s for s in dispatchable if not self._is_pure_gate(s)]
+
+        closed = 0
+        for gate in gates:
+            completed.add(gate["id"])
+            report.completed.append(gate["id"])
+            if self.persistence is not None:
+                try:
+                    self.persistence.register_tasks(self.dag.name, superstep, [gate])
+                    self.persistence.mark_task_state(gate["id"], "SUCCEEDED")
+                except Exception:
+                    pass
+            closed += 1
+            self._emit(report, "EVT_GATE_RESOLVED",
+                       {"task_id": gate["id"], "superstep": superstep})
+
+        if not work:
+            return closed
+
+        # Mark approval explicitly. The harness guard refuses any step that still
+        # declares requires_approval, which is correct for an unapproved gate and
+        # wrong for approved work - without this marker a self-gated `integrate`
+        # step would be blocked forever after being approved.
+        prepared = []
+        for step in work:
+            entry = dict(step)
+            if entry.get("requires_approval") and entry["id"] in self.approved:
+                entry["_approved"] = True
+            prepared.append(entry)
+
+        if self.persistence is not None:
+            try:
+                self.persistence.register_tasks(self.dag.name, superstep, prepared)
+            except Exception as exc:
+                self._emit(report, "EVT_ERROR",
+                           {"phase": "register_tasks", "error": str(exc)})
+
+        # --- PRIMITIVE 3: fan-out -----------------------------------------
+        try:
+            self.adapter.dispatch_frontier(superstep, prepared)
+        except hc.HarnessError as exc:
+            # A harness that cannot dispatch is an environment problem, and the
+            # operator needs to read it. Letting it escape as a traceback, or
+            # recording a bare task failure, hides the one fact that explains the
+            # run: the smoke test that prompted this reported "FAILED discovery"
+            # and nothing else.
+            self._emit(report, "EVT_DISPATCH_REFUSED",
+                       {"superstep": superstep, "error": str(exc)})
+            report.failed.extend(s["id"] for s in prepared)
+            report.harness_error = str(exc)
+            return closed
+        report.dispatch_count += len(prepared)
+        task_ids = [s["id"] for s in prepared]
+
+        # --- PRIMITIVE 4: synchronization barrier (fan-in) -----------------
+        try:
+            results = self.adapter.await_synchronization_barrier(
+                superstep, task_ids, self.barrier_timeout_seconds)
+        except hc.HarnessTimeout as exc:
+            self._emit(report, "EVT_ERROR",
+                       {"phase": "barrier", "error": str(exc)})
+            # Primitive 6: reclaim anything the timeout left running.
+            for tid in task_ids:
+                try:
+                    self.adapter.enforce_circuit_breaker(tid, None, None)
+                except Exception:
+                    pass
+            report.failed.extend(task_ids)
+            return closed
+
+        # --- PRIMITIVE 5: collect, validate, stage --------------------------
+        staged_ids = []
+        contractless_ids = []
+        for tid in task_ids:
+            state = (results.get(tid) or {}).get("state", "UNKNOWN")
+            if state != "SUCCEEDED":
+                report.failed.append(tid)
+                self._emit(report, "EVT_TASK_FAILED",
+                           {"task_id": tid, "state": state})
+                continue
+            # A step that declares no `outputs` owes no typed contract. Requiring
+            # one turned a successful read-only discovery step into a failure.
+            step_def = next((s for s in prepared if s["id"] == tid), {})
+            if not step_def.get("outputs"):
+                # Finished, but produced nothing to promote. It must NOT go into
+                # commit_superstep: that call requires a staged artifact for every
+                # id it is given and rolls the whole superstep back otherwise, so
+                # one contract-less step would discard its siblings' contracts.
+                contractless_ids.append(tid)
+                self._emit(report, "EVT_TASK_DONE_NO_CONTRACT", {"task_id": tid})
+                continue
+            try:
+                envelope = hc.validate_envelope(
+                    self.adapter.collect_contract_envelope(tid))
+            except hc.ContractEnvelopeError as exc:
+                # A malformed result is a failure, not a silent skip. Letting it
+                # through is how an unvalidated payload reaches the ledger.
+                report.failed.append(tid)
+                self._emit(report, "EVT_ENVELOPE_REJECTED",
+                           {"task_id": tid, "error": str(exc)})
+                continue
+
+            if self.persistence is not None:
+                try:
+                    ok, errors = self.persistence.stage_artifact(
+                        tid, superstep, envelope["contract_type"],
+                        envelope["payload"])
+                    if not ok:
+                        report.failed.append(tid)
+                        self._emit(report, "EVT_STAGING_REJECTED",
+                                   {"task_id": tid, "errors": errors})
+                        continue
+                except Exception as exc:
+                    self._emit(report, "EVT_ERROR",
+                               {"phase": "stage_artifact", "task_id": tid,
+                                "error": str(exc)})
+
+            # --- ACCEPTANCE GATE, between staging and commit -----------------
+            # The central spec's FSM (section 5) promotes to committed_contracts
+            # only after evaluation. Staging validates the contract's shape;
+            # this runs the acceptance criteria the inventory declared. Without
+            # it an agent spec scoring 80 was committed as a success against an
+            # H1 that required 90.
+            if self.verify_acceptance:
+                result = contract_verifier.verify(
+                    envelope["contract_type"], envelope["payload"],
+                    repo_root=self.repo_root)
+                if not result.passed:
+                    self._emit(report, "EVT_ACCEPTANCE_FAILED",
+                               {"task_id": tid,
+                                "contract_type": envelope["contract_type"],
+                                "measurements": result.measurements,
+                                "findings": result.findings})
+                    # The spec's FSM (section 5) does not stop here: a rejected
+                    # contract goes back to its producer with the defects, up to
+                    # the cycle cap. Before this, the graph halted on the first
+                    # rejection and an H2 scoring 80 - with actionable findings -
+                    # ended the run instead of earning a second attempt.
+                    envelope, result = self._remediate(
+                        report, superstep, step_def, envelope, result)
+                    if envelope is None:
+                        report.failed.append(tid)
+                        report.rejected[tid] = result.findings
+                        continue
+                self._emit(report, "EVT_ACCEPTANCE_PASSED",
+                           {"task_id": tid,
+                            "measurements": result.measurements})
+
+            staged_ids.append(tid)
+            report.staged.append(tid)
+
+        # --- atomic commit of the superstep ---------------------------------
+        if staged_ids and self.persistence is not None:
+            try:
+                self.persistence.commit_superstep(superstep, staged_ids)
+            except Exception as exc:
+                self._emit(report, "EVT_ERROR",
+                           {"phase": "commit_superstep", "error": str(exc)})
+
+        # Persist completion for everything that finished, contract or not.
+        if self.persistence is not None:
+            for tid in staged_ids + contractless_ids:
+                try:
+                    self.persistence.mark_task_state(tid, "SUCCEEDED")
+                except Exception as exc:
+                    self._emit(report, "EVT_ERROR",
+                               {"phase": "mark_task_state", "task_id": tid,
+                                "error": str(exc)})
+
+        for tid in staged_ids + contractless_ids:
+            completed.add(tid)
+            report.completed.append(tid)
+            closed += 1
+
+        self._emit(report, "EVT_SUPERSTEP_COMMITTED",
+                   {"superstep": superstep, "committed": staged_ids,
+                    "no_contract": contractless_ids,
+                    "failed": [t for t in task_ids
+                               if t not in staged_ids and t not in contractless_ids]})
+        return closed
+
+    def _stage(self, report, task_id, superstep, envelope):
+        """Stage a contract for commit. False means staging refused it."""
+        if self.persistence is None:
+            return True
+        try:
+            ok, errors = self.persistence.stage_artifact(
+                task_id, superstep, envelope["contract_type"],
+                envelope["payload"])
+        except Exception as exc:
+            self._emit(report, "EVT_ERROR",
+                       {"phase": "stage_artifact", "task_id": task_id,
+                        "error": str(exc)})
+            return True
+        if not ok:
+            self._emit(report, "EVT_STAGING_REJECTED",
+                       {"task_id": task_id, "errors": errors})
+        return ok
+
+    def _remediate(self, report, superstep, step, envelope, result):
+        """Run the evaluator-optimizer loop for one rejected contract.
+
+        Returns `(envelope, result)` once a remediated contract clears its
+        acceptance criteria, or `(None, result)` when the loop stopped: the cap
+        was reached, the producer oscillated, it stopped improving, or the
+        harness could not carry out the retry.
+
+        The audit trail is written by the controller rather than here. It was
+        written here once, with the attempt number hardcoded to 1, which made
+        every rejection in the ledger look like a first attempt no matter how
+        many had been spent.
+        """
+        task_id = step.get("id")
+        # Hard local bound, independent of the controller. The controller derives
+        # the attempt number from the history it reads back, so a ledger that
+        # errors on every read makes every attempt look like the first and the
+        # cap never fires. A loop whose only brake is an external read is not a
+        # bounded loop, and this repository does not ship those.
+        for _ in range(max(1, self.max_attempts)):
+            score = int((result.measurements or {}).get("score", 0) or 0)
+            defect_report = audit_feedback.build_defect_report(
+                task_id, "FAIL", score, result.findings, result.measurements,
+                max_attempts=self.max_attempts)
+
+            decision = self.feedback.process_verdict(
+                task_id, defect_report, envelope["payload"])
+
+            if decision["action"] != audit_feedback.ACTION_REMEDIATE:
+                escalation = {
+                    "task_id": task_id,
+                    "exit_condition": decision.get("exit_condition",
+                                                   EXIT_ESCALATION),
+                    "attempt": decision.get("attempt"),
+                    "reason": decision.get("reason", ""),
+                    "findings": result.findings,
+                }
+                report.escalations.append(escalation)
+                self._emit(report, "EVT_REMEDIATION_ESCALATED", escalation)
+                return None, result
+
+            attempt = decision["attempt"]
+            defect_report["metadata"]["attempt_number"] = attempt
+            self._emit(report, "EVT_REMEDIATION_DISPATCHED",
+                       {"task_id": task_id, "attempt": attempt,
+                        "max_attempts": self.max_attempts,
+                        "defects": len(defect_report["defects"])})
+
+            try:
+                self.adapter.compile_remediation(
+                    task_id, defect_report, step=step, superstep=superstep)
+            except hc.HarnessError as exc:
+                self._emit(report, "EVT_ERROR",
+                           {"phase": "compile_remediation", "task_id": task_id,
+                            "error": str(exc)})
+                return None, result
+            report.dispatch_count += 1
+
+            try:
+                results = self.adapter.await_synchronization_barrier(
+                    superstep, [task_id], self.barrier_timeout_seconds)
+            except hc.HarnessTimeout as exc:
+                self._emit(report, "EVT_ERROR",
+                           {"phase": "remediation_barrier", "task_id": task_id,
+                            "error": str(exc)})
+                try:
+                    self.adapter.enforce_circuit_breaker(task_id, None, None)
+                except Exception:
+                    pass
+                return None, result
+
+            if (results.get(task_id) or {}).get("state") != "SUCCEEDED":
+                self._emit(report, "EVT_TASK_FAILED",
+                           {"task_id": task_id, "state": "REMEDIATION_FAILED"})
+                return None, result
+
+            try:
+                envelope = hc.validate_envelope(
+                    self.adapter.collect_contract_envelope(task_id))
+            except hc.ContractEnvelopeError as exc:
+                self._emit(report, "EVT_ENVELOPE_REJECTED",
+                           {"task_id": task_id, "error": str(exc)})
+                return None, result
+
+            if not self._stage(report, task_id, superstep, envelope):
+                return None, result
+
+            result = contract_verifier.verify(
+                envelope["contract_type"], envelope["payload"],
+                repo_root=self.repo_root)
+            if result.passed:
+                self.feedback.record_resolution(
+                    task_id, envelope["payload"],
+                    score=int((result.measurements or {}).get(
+                        "score", audit_feedback.DEFAULT_SCORE_THRESHOLD) or
+                        audit_feedback.DEFAULT_SCORE_THRESHOLD),
+                    measurements=result.measurements)
+                self._emit(report, "EVT_REMEDIATION_ACCEPTED",
+                           {"task_id": task_id, "attempt": attempt,
+                            "measurements": result.measurements})
+                return envelope, result
+
+            self._emit(report, "EVT_ACCEPTANCE_FAILED",
+                       {"task_id": task_id, "attempt": attempt,
+                        "contract_type": envelope["contract_type"],
+                        "measurements": result.measurements,
+                        "findings": result.findings})
+
+        # Reached only when the controller kept authorising attempts past the
+        # cap, which means its history is not being recorded. Escalate on the
+        # local bound rather than continue.
+        escalation = {
+            "task_id": task_id,
+            "exit_condition": EXIT_MAX_ITERATIONS,
+            "attempt": self.max_attempts,
+            "reason": ("remediation ran the full cap of %d attempts without the "
+                       "feedback controller terminating it; the audit history is "
+                       "probably not being persisted"
+                       % max(1, self.max_attempts)),
+            "findings": result.findings,
+        }
+        report.escalations.append(escalation)
+        self._emit(report, "EVT_REMEDIATION_ESCALATED", escalation)
+        return None, result
+
+    # -- termination --------------------------------------------------------
+
+    def _finish(self, report: RunReport, condition: str, reason: str,
+                completed: Set[str], started: float) -> RunReport:
+        # A run that escalated did not merely stall. `no_progress` is what the
+        # graph observes afterwards - the frontier stops moving because the
+        # escalated task never completes - but the reason the operator needs is
+        # the escalation, not its downstream symptom. The more specific
+        # diagnosis wins, as it does inside the feedback controller.
+        if report.escalations and condition in (EXIT_NO_PROGRESS,
+                                                EXIT_MAX_ITERATIONS):
+            first = report.escalations[0]
+            condition = EXIT_ESCALATION
+            reason = ("remediation escalated on %s (%s): %s"
+                      % (first["task_id"], first["exit_condition"],
+                         first["reason"]))
+        report.exit_condition = condition
+        report.reason = reason
+        report.elapsed_seconds = time.time() - started
+        report.completed = sorted(set(report.completed) | set(completed))
+        self._emit(report, "EVT_RUN_FINISHED",
+                   {"exit_condition": condition, "reason": reason,
+                    "supersteps": report.supersteps})
+        return report

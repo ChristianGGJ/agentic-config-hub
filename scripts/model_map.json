@@ -1,0 +1,35 @@
+{
+  "_comment": [
+    "Model identifier map for scripts/agent_compiler.py.",
+    "",
+    "These are external claims about third-party products. They go stale when a",
+    "vendor ships a new family, and nothing in this repository fails when they do,",
+    "so they live here as data rather than in code: a family change is a small,",
+    "reviewable diff instead of a source edit. Phase 3 audit finding F11.",
+    "",
+    "Keys are the canonical tier names used in agents/cs-*.md frontmatter.",
+    "Values are the exact model id strings passed to each harness.",
+    "",
+    "Per standards/documentation/documentation-standards.md -> External Claims Rule,",
+    "every entry carries a verification note in _verified. Re-verify on any vendor",
+    "major release and at minimum once per delivery phase."
+  ],
+  "_verified": {
+    "claude": "2026-09-18 against the bundled claude-api reference. Confirmed: claude-opus-5 (1M ctx, $5/$25), claude-sonnet-5 (1M, $2/$10), claude-haiku-4-5 (200K, $1/$5).",
+    "gemini": "UNVERIFIED. No authoritative source for the Gemini catalogue is available in this repository (Phase 3 audit finding P8). Verify against current Google documentation before relying on these values."
+  },
+  "claude": {
+    "sonnet": "claude-sonnet-5",
+    "opus": "claude-opus-5",
+    "haiku": "claude-haiku-4-5",
+    "claude-3-7-sonnet": "claude-3-7-sonnet-20250219",
+    "claude-3-5-sonnet": "claude-3-5-sonnet-20241022",
+    "claude-3-5-haiku": "claude-3-5-haiku-20241022"
+  },
+  "gemini": {
+    "sonnet": "gemini-3.8-flash",
+    "opus": "gemini-3.1-pro",
+    "haiku": "gemini-3.8-flash",
+    "cyber": "gemini-3.8-flash-cyber"
+  }
+}
