@@ -444,7 +444,14 @@ class ClaudeCodeHarnessAdapter(hc.IHarnessAdapter):
             # rubric looks for, deliberately not the regexes that look for them
             # - handing over the patterns would teach the producer to write the
             # magic words, and the score would stop measuring anything.
-            "H2": "  `exit_conditions` must define all six canonical types, none empty:\n"
+            "H2": "  One envelope per task, whatever the inventory assigned you.\n"
+                  "  If you own several components, put each one in a `components`\n"
+                  "  list, every entry carrying its own agent_name, spec_markdown,\n"
+                  "  tool_schema and exit_conditions. Do not return several\n"
+                  "  envelopes, and do not concatenate two agents into one\n"
+                  "  spec_markdown: each component is audited on its own and must\n"
+                  "  reach the bar by itself.\n"
+                  "  `exit_conditions` must define all six canonical types, none empty:\n"
                   "  max_iterations, no_progress, oscillation, budget,\n"
                   "  success_predicate, escalation_trigger.\n"
                   "  `spec_markdown` is scored by the repository's loop-safety\n"

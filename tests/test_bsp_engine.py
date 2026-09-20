@@ -26,6 +26,7 @@ if SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, SCRIPTS_DIR)
 
 import bsp_engine as bsp          # noqa: E402
+import contract_verifier          # noqa: E402
 import harness_contract as hc     # noqa: E402
 import workflow_runner as wr      # noqa: E402
 
@@ -435,6 +436,160 @@ class TestAcceptanceGate(unittest.TestCase):
             "SELECT task_id, verdict FROM audit_feedback_log;").fetchall()
         self.assertTrue(rows, "an acceptance failure left no audit trail")
         self.assertTrue(any(v == "FAIL" for _, v in rows))
+
+
+class TestContractShapeAgreement(unittest.TestCase):
+    """Staging and the acceptance gate must read a payload the same way.
+
+    They did not, twice, in opposite directions. First the acceptance gate read
+    `baseline_scores` only as {agent: {metric: value}}, so a flat payload
+    measured nothing and H3 could never pass. That gate was taught both shapes
+    and staging was not - so on the next live run an agent returned the nested
+    form with every score between 0.88 and 0.93, against a floor of 0.85, and
+    staging rejected it with "below the 0.85 acceptance threshold". The message
+    was false: the flat lookup found no key and read 0.0.
+
+    These assert agreement rather than either behaviour on its own, because it
+    is disagreement that rejects correct work.
+    """
+
+    NESTED = {"cs-pr-reviewer": {"relevance": 0.90, "faithfulness": 0.93},
+              "cs-review-consolidator": {"relevance": 0.88, "faithfulness": 0.91}}
+    FLAT = {"relevance": 0.90, "faithfulness": 0.93}
+
+    def _payload(self, scores):
+        return {"agent_name": "cs-prompt-engineer",
+                "system_prompt": "You review diffs.",
+                "eval_set": [{"input": "case-1", "expected": "ok"}],
+                "baseline_scores": scores}
+
+    def _both(self, scores):
+        payload = self._payload(scores)
+        staged = wr.ContractValidator.validate("H3", payload)[0]
+        accepted = contract_verifier.verify("H3", payload,
+                                            repo_root=REPO_ROOT).passed
+        return staged, accepted
+
+    def test_nested_scores_above_the_floor_are_accepted_by_both(self):
+        self.assertEqual(self._both(self.NESTED), (True, True))
+
+    def test_flat_scores_above_the_floor_are_accepted_by_both(self):
+        self.assertEqual(self._both(self.FLAT), (True, True))
+
+    def test_a_score_below_the_floor_is_rejected_by_both(self):
+        self.assertEqual(
+            self._both({"a": {"relevance": 0.40, "faithfulness": 0.95}}),
+            (False, False))
+
+    def test_the_rejection_names_the_metric_it_measured(self):
+        """"Below the threshold" without a number is how a false rejection hides."""
+        _ok, errors = wr.ContractValidator.validate(
+            "H3", self._payload({"a": {"relevance": 0.40, "faithfulness": 0.95}}))
+        self.assertTrue(any("0.4" in e for e in errors), errors)
+
+
+class TestMultiComponentPackages(unittest.TestCase):
+    """One task can own several agents; each is judged on its own.
+
+    The inventory assigned two agents to `design-agents`, and the envelope is
+    one per task because `staged_artifacts` keys on task_id. So the components
+    travel inside the payload - and the point of enumerating them is that the
+    package used to be audited as one concatenated document. The live auditor
+    said it plainly: "loop_auditor.py scores both agent specs at 80/100". One
+    number for two artifacts lets a sound spec carry an unsafe one.
+    """
+
+    HARDENED = hc.HARDENED_SPEC_MARKDOWN % "cs-good"
+    WEAK = "# cs-weak\n\nA specification that declares no controls at all.\n"
+    EXITS = {"max_iterations": "3 cycles", "no_progress": "2 cycles",
+             "oscillation": "hash repeat", "budget": "20 calls",
+             "success_predicate": "score >= 90", "escalation_trigger": "red line"}
+
+    def _component(self, name, spec):
+        return {"agent_name": name, "spec_markdown": spec,
+                "tool_schema": {"name": "noop", "input_schema": {"type": "object"}},
+                "exit_conditions": dict(self.EXITS)}
+
+    def _verify(self, payload):
+        return contract_verifier.verify("H2", payload, repo_root=REPO_ROOT)
+
+    def test_every_component_is_scored_separately(self):
+        result = self._verify({"components": [
+            self._component("cs-good", self.HARDENED),
+            self._component("cs-also-good", self.HARDENED)]})
+        self.assertTrue(result.passed, result.findings)
+        self.assertIn("cs-good.score", result.measurements)
+        self.assertIn("cs-also-good.score", result.measurements)
+        self.assertEqual(result.measurements["components_audited"], 2)
+
+    def test_one_sound_component_cannot_carry_an_unsafe_one(self):
+        result = self._verify({"components": [
+            self._component("cs-good", self.HARDENED),
+            self._component("cs-weak", self.WEAK)]})
+        self.assertFalse(
+            result.passed,
+            "a package is only as good as its weakest agent; averaging is how "
+            "an unsafe spec ships behind a hardened one")
+        self.assertTrue(any("cs-weak" in f for f in result.findings),
+                        result.findings)
+        self.assertTrue(all("cs-good' scored" not in f for f in result.findings),
+                        "the sound component must not be blamed")
+
+    def test_the_package_score_is_its_weakest_component(self):
+        result = self._verify({"components": [
+            self._component("cs-good", self.HARDENED),
+            self._component("cs-weak", self.WEAK)]})
+        self.assertEqual(result.measurements["score"],
+                         result.measurements["cs-weak.score"])
+
+    def test_a_single_component_payload_still_works(self):
+        """Artifacts produced before this shape existed stay valid."""
+        result = self._verify({"agent_name": "cs-good",
+                               "spec_markdown": self.HARDENED})
+        self.assertTrue(result.passed, result.findings)
+
+    def test_staging_checks_exit_conditions_on_every_component(self):
+        payload = {"components": [
+            self._component("cs-good", self.HARDENED),
+            self._component("cs-incomplete", self.HARDENED)]}
+        del payload["components"][1]["exit_conditions"]["oscillation"]
+        ok, errors = wr.ContractValidator.validate("H2", payload)
+        self.assertFalse(ok)
+        self.assertTrue(any("cs-incomplete" in e for e in errors), errors)
+
+    def test_staging_accepts_a_well_formed_package(self):
+        ok, errors = wr.ContractValidator.validate("H2", {"components": [
+            self._component("cs-good", self.HARDENED),
+            self._component("cs-two", self.HARDENED)]})
+        self.assertTrue(ok, errors)
+
+
+class TestFailuresReachTheLedger(unittest.TestCase):
+    """A task that ran and was refused must not be left looking un-attempted."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="bsp-failstate-")
+        self.db = os.path.join(self.tmp, "state.db")
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_a_failed_task_is_recorded_as_failed_not_pending(self):
+        dag = load_dag()
+        persistence = wr.StatePersistenceEngine(db_path=self.db)
+        bsp.BSPOrchestrator(
+            dag, hc.SimulatedHarnessAdapter(fail_tasks=["design-agents"]),
+            persistence=persistence, approved=all_gate_ids(dag),
+            verify_acceptance=False, no_progress_limit=1).run()
+
+        row = persistence.conn.execute(
+            "SELECT state FROM execution_ledger WHERE task_id = ?;",
+            ("design-agents",)).fetchone()
+        self.assertIsNotNone(row, "the task never reached the ledger at all")
+        self.assertEqual(
+            row[0], "FAILED",
+            "a task that ran and failed must not be left PENDING - that reads "
+            "as never attempted, which is worse than a recorded failure")
 
 
 class TestResumeAcrossRuns(unittest.TestCase):
