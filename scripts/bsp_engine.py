@@ -429,8 +429,7 @@ class BSPOrchestrator(object):
             state = (results.get(tid) or {}).get("state", "UNKNOWN")
             if state != "SUCCEEDED":
                 report.failed.append(tid)
-                self._emit(report, "EVT_TASK_FAILED",
-                           {"task_id": tid, "state": state})
+                self._mark_failed(report, tid, "worker state %s" % state)
                 continue
             # A step that declares no `outputs` owes no typed contract. Requiring
             # one turned a successful read-only discovery step into a failure.
@@ -452,6 +451,7 @@ class BSPOrchestrator(object):
                 report.failed.append(tid)
                 self._emit(report, "EVT_ENVELOPE_REJECTED",
                            {"task_id": tid, "error": str(exc)})
+                self._mark_failed(report, tid, "envelope rejected: %s" % exc)
                 continue
 
             if self.persistence is not None:
@@ -461,8 +461,13 @@ class BSPOrchestrator(object):
                         envelope["payload"])
                     if not ok:
                         report.failed.append(tid)
+                        report.rejected[tid] = list(errors or ())
                         self._emit(report, "EVT_STAGING_REJECTED",
                                    {"task_id": tid, "errors": errors})
+                        self._mark_failed(
+                            report, tid,
+                            "staging rejected: %s" % "; ".join(
+                                str(e) for e in (errors or ())[:2]))
                         continue
                 except Exception as exc:
                     self._emit(report, "EVT_ERROR",
@@ -496,6 +501,10 @@ class BSPOrchestrator(object):
                     if envelope is None:
                         report.failed.append(tid)
                         report.rejected[tid] = result.findings
+                        self._mark_failed(
+                            report, tid,
+                            "acceptance criteria not met: %s"
+                            % "; ".join(result.findings[:2]))
                         continue
                 self._emit(report, "EVT_ACCEPTANCE_PASSED",
                            {"task_id": tid,
@@ -533,6 +542,26 @@ class BSPOrchestrator(object):
                     "failed": [t for t in task_ids
                                if t not in staged_ids and t not in contractless_ids]})
         return closed
+
+    def _mark_failed(self, report, task_id, reason):
+        """Record a terminal failure in the ledger, with why.
+
+        Every failure path used to append to `report.failed` and move on without
+        touching persistence, so a task whose envelope could not be collected was
+        left PENDING. The ledger then said the work had not run when in fact it
+        had run, produced 14,676 characters, and been refused - the one state
+        that is worse than FAILED, because it reads as "never attempted".
+        """
+        self._emit(report, "EVT_TASK_FAILED",
+                   {"task_id": task_id, "reason": reason})
+        if self.persistence is None:
+            return
+        try:
+            self.persistence.mark_task_state(task_id, "FAILED")
+        except Exception as exc:
+            self._emit(report, "EVT_ERROR",
+                       {"phase": "mark_task_state", "task_id": task_id,
+                        "error": str(exc)})
 
     def _stage(self, report, task_id, superstep, envelope):
         """Stage a contract for commit. False means staging refused it."""
