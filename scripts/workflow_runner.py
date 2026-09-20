@@ -809,9 +809,18 @@ class StatePersistenceEngine:
     def get_audit_history(self, task_id: str) -> List[Dict[str, Any]]:
         cur = self.conn.cursor()
         cur.execute("""
-            SELECT attempt, verdict, score, payload_hash, remediation_status 
-            FROM audit_feedback_log 
-            WHERE task_id = ? ORDER BY attempt ASC;
+            -- Chronological, by insertion order. Ordering by `attempt` looked
+            -- equivalent and was not: attempt numbers restart at 1 after an
+            -- escalation, so a history of 1,2,3,1,1 sorted to 1,1,1,2,3 and the
+            -- most recent escalation landed at the END. The cycle boundary is
+            -- found by scanning back for that escalation, so it found nothing,
+            -- every attempt was numbered 1, the cap never fired, and the loop
+            -- ran until the dispatch budget stopped it. An unbounded loop is the
+            -- one thing this repository refuses to ship, and a sort key put it
+            -- there.
+            SELECT attempt, verdict, score, payload_hash, remediation_status
+            FROM audit_feedback_log
+            WHERE task_id = ? ORDER BY feedback_id ASC;
         """, (task_id,))
         rows = cur.fetchall()
         return [

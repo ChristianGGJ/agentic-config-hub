@@ -728,6 +728,35 @@ class TestFindingsRouteBackToProducers(unittest.TestCase):
         self.assertEqual(self._engine()._producers_of(["cs-pr-reviewer"]),
                          ["design-agents"])
 
+    def test_audit_history_is_chronological_so_the_cap_can_find_its_boundary(self):
+        """Ordering by `attempt` silently disabled the attempt cap.
+
+        Attempt numbers restart at 1 after an escalation, so a history of
+        1,2,3,1,1 sorted by attempt reads 1,1,1,2,3 - and the most recent
+        escalation lands at the END. The cycle boundary is found by scanning
+        back for that escalation, so it found nothing, every attempt was
+        numbered 1, the cap never fired, and a live run looped until the
+        dispatch budget stopped it.
+        """
+        persistence = wr.StatePersistenceEngine(
+            db_path=os.path.join(self.tmp, "history.db"))
+        persistence.register_tasks(self.dag.name, 1, [{"id": "t"}])
+        for attempt, status in ((1, "PENDING"), (2, "ESCALATED"),
+                                (1, "PENDING"), (1, "PENDING")):
+            persistence.log_audit_feedback("t", attempt, "FAIL", 50, {},
+                                           "hash-%d" % attempt, status)
+
+        history = persistence.get_audit_history("t")
+        self.assertEqual([h["status"] for h in history],
+                         ["PENDING", "ESCALATED", "PENDING", "PENDING"],
+                         "history must read in insertion order")
+
+        import audit_feedback
+        cycle = audit_feedback.AuditFeedbackController.cycle_history(history)
+        self.assertEqual(len(cycle), 2,
+                         "only the attempts after the last escalation belong to "
+                         "the current cycle")
+
     def test_a_non_numeric_score_is_a_finding_not_a_silent_zero(self):
         """A live auditor put an explanatory object in `score`.
 
