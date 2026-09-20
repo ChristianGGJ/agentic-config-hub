@@ -319,7 +319,8 @@ class SimulatedHarnessAdapter(IHarnessAdapter):
 
     def __init__(self, fail_tasks: Optional[List[str]] = None,
                  emit_to: Optional[List[Dict[str, Any]]] = None,
-                 unremediable_tasks: Optional[List[str]] = None):
+                 unremediable_tasks: Optional[List[str]] = None,
+                 failing_audits: Optional[List[str]] = None):
         #: Task ids that should report failure, for exercising remediation paths.
         self.fail_tasks = set(fail_tasks or ())
         #: Task ids whose remediation never improves the artifact. The double
@@ -328,6 +329,13 @@ class SimulatedHarnessAdapter(IHarnessAdapter):
         self.unremediable_tasks = set(unremediable_tasks or ())
         #: task_id -> remediation attempts applied so far.
         self.remediations = {}
+        #: Audit tasks whose first verdict is FAIL. Without this the double
+        #: can only ever emit a passing H4, which is exactly why the missing
+        #: H4 acceptance gate survived every test: no suite could produce a
+        #: rejection for it to mishandle.
+        self.failing_audits = set(failing_audits or ())
+        #: audit task_id -> how many verdicts it has produced so far.
+        self._audit_rounds = {}
         #: Collected events; when a list is passed in, events append to it instead.
         self.events = emit_to if emit_to is not None else []
         self.registered_agents = {}
@@ -416,16 +424,27 @@ class SimulatedHarnessAdapter(IHarnessAdapter):
         contract_type = str(outputs[0]).split("_")[0] or "H2"
         remediated = (self.remediations.get(task_id, 0) > 0
                       and task_id not in self.unremediable_tasks)
+        # A rejected audit passes on its SECOND round, once its producers have
+        # been sent back and have redone the work. Counting this auditor's own
+        # rounds is the only honest signal: keying off `self.remediations`
+        # instead made the verdict pass immediately, because an unrelated
+        # producer had already remediated its own sub-threshold first draft.
+        if contract_type == "H4":
+            self._audit_rounds[task_id] = self._audit_rounds.get(task_id, 0) + 1
+        audit_passes = (task_id not in self.failing_audits
+                        or self._audit_rounds.get(task_id, 0) > 1)
         payload = self.synthesize_payload(contract_type, task_id,
                                           worker["agent_name"],
-                                          remediated=remediated)
+                                          remediated=remediated,
+                                          audit_passes=audit_passes)
         return build_envelope(task_id, contract_type, payload,
                               producer=worker["agent_name"])
 
     @staticmethod
     def synthesize_payload(contract_type: str, task_id: str,
                            agent_name: str,
-                           remediated: bool = False) -> Dict[str, Any]:
+                           remediated: bool = False,
+                           audit_passes: bool = True) -> Dict[str, Any]:
         """A schema-valid payload for the requested contract type.
 
         These satisfy the real H1-H5 validation rules, not a loose shape. A double
@@ -455,13 +474,32 @@ class SimulatedHarnessAdapter(IHarnessAdapter):
                 "baseline_scores": {"relevance": 0.95, "faithfulness": 0.95},
             })
         elif contract_type == "H4":
-            base.update({
-                "target_component": task_id,
-                "verdict": "PASS",
-                "score": 100,
-                "findings": [],
-                "remediation_hints": [],
-            })
+            if audit_passes:
+                base.update({
+                    "target_component": task_id,
+                    "verdict": "PASS",
+                    "score": 100,
+                    "findings": [],
+                    "remediation_hints": [],
+                })
+            else:
+                # Shaped like the verdict a real auditor returned: it names the
+                # contract types it rejected, which is what the engine reads to
+                # decide whose work goes back.
+                base.update({
+                    "target_component": task_id,
+                    "verdict": "FAIL",
+                    "score": 80,
+                    "findings": [
+                        {"component": "H2 - simulated agent spec",
+                         "severity": "HIGH",
+                         "description": "spec scores below the HARDENED floor"},
+                        {"component": "H3 - simulated prompt package",
+                         "severity": "HIGH",
+                         "description": "untrusted input is not marked as data"},
+                    ],
+                    "remediation_hints": ["to_producer"],
+                })
         elif contract_type == "H5":
             base.update({
                 "ledger_summary": {"closed": 1},

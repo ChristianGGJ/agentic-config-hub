@@ -156,7 +156,36 @@ class BSPOrchestrator(object):
             else audit_feedback.InMemoryFeedbackLog(),
             max_attempts=max_attempts)
 
+        #: task_id -> defect report to attach on its next dispatch. Set when an
+        #: audit sends work back to whoever produced it; consumed when that task
+        #: is next prepared, so the marker never outlives the retry it belongs to.
+        self._pending_remediation: Dict[str, Dict[str, Any]] = {}
+        #: Set when a superstep reopened producers. Such a superstep closes no
+        #: task, but it did move the state machine - without this the
+        #: `no_progress` counter reads a team-scale remediation cycle as a
+        #: stall and halts the very loop it was meant to protect.
+        self._reopened_this_superstep = False
+        #: Bumped whenever an audit reopens producers. See _frontier_signature.
+        self._generation = 0
+
         self._frontier_history: List[str] = []
+
+    def _producers_of(self, contract_types) -> List[str]:
+        """Task ids whose declared outputs are of these contract types.
+
+        An H4 names what it rejected by contract type ("H2 - cs-pr-reviewer.md"),
+        and the workflow already declares which step produces which type. Reading
+        the type is sturdier than reading the role out of `remediation_hints`,
+        which is prose the auditor phrases however it wants.
+        """
+        wanted = {str(t).upper() for t in contract_types}
+        producers = []
+        for step_id, step in self.dag.steps.items():
+            for output in step.get("outputs") or []:
+                if str(output).split("_")[0].upper() in wanted:
+                    producers.append(step_id)
+                    break
+        return producers
 
     # -- helpers ------------------------------------------------------------
 
@@ -169,9 +198,21 @@ class BSPOrchestrator(object):
             return set()
 
     @staticmethod
-    def _frontier_signature(steps: List[Dict[str, Any]]) -> str:
+    def _frontier_signature(steps: List[Dict[str, Any]],
+                            generation: int = 0) -> str:
+        """Identify a frontier for the oscillation guard.
+
+        The generation counter is part of the identity. Each time an audit sends
+        work back, the graph enters a new generation: the same task ids are
+        about to run over different artifacts, which is the remediation cycle
+        working, not the graph going in circles. Hashing ids alone aborted that
+        cycle as oscillation on its first turn. Within one generation a genuine
+        loop still trips the guard, and the audit attempt cap bounds the number
+        of generations, so this cannot become an unbounded loop.
+        """
         ids = sorted(s.get("id", "?") for s in steps)
-        return hashlib.sha256(json.dumps(ids).encode("utf-8")).hexdigest()
+        return hashlib.sha256(
+            json.dumps([ids, generation]).encode("utf-8")).hexdigest()
 
     def _emit(self, report: RunReport, event: str, data: Dict[str, Any]) -> None:
         try:
@@ -250,7 +291,7 @@ class BSPOrchestrator(object):
                     completed, started)
 
             # --- oscillation: the same frontier recurring --------------------
-            signature = self._frontier_signature(dispatchable)
+            signature = self._frontier_signature(dispatchable, self._generation)
             if signature in self._frontier_history:
                 return self._finish(
                     report, EXIT_OSCILLATION,
@@ -286,7 +327,7 @@ class BSPOrchestrator(object):
                     completed, started)
 
             # --- no_progress: a superstep that closes nothing ----------------
-            if closed_this_round == 0:
+            if closed_this_round == 0 and not self._reopened_this_superstep:
                 stagnant_rounds += 1
                 if stagnant_rounds >= self.no_progress_limit:
                     return self._finish(
@@ -302,6 +343,7 @@ class BSPOrchestrator(object):
                            dispatchable: List[Dict[str, Any]],
                            completed: Set[str]) -> int:
         """Run one BSP superstep. Returns how many tasks it closed."""
+        self._reopened_this_superstep = False
         # An approved gate node has no work behind it: resolve it here rather than
         # handing it to a harness that would rightly refuse it.
         gates = [s for s in dispatchable if self._is_pure_gate(s)]
@@ -333,6 +375,11 @@ class BSPOrchestrator(object):
             entry = dict(step)
             if entry.get("requires_approval") and entry["id"] in self.approved:
                 entry["_approved"] = True
+            # Consumed, not copied: a reopened producer carries its defect
+            # report on exactly the one dispatch that answers the rejection.
+            pending = self._pending_remediation.pop(entry["id"], None)
+            if pending is not None:
+                entry["_remediation"] = pending
             prepared.append(entry)
 
         if self.persistence is not None:
@@ -444,7 +491,8 @@ class BSPOrchestrator(object):
                     # rejection and an H2 scoring 80 - with actionable findings -
                     # ended the run instead of earning a second attempt.
                     envelope, result = self._remediate(
-                        report, superstep, step_def, envelope, result)
+                        report, superstep, step_def, envelope, result,
+                        completed=completed)
                     if envelope is None:
                         report.failed.append(tid)
                         report.rejected[tid] = result.findings
@@ -504,7 +552,8 @@ class BSPOrchestrator(object):
                        {"task_id": task_id, "errors": errors})
         return ok
 
-    def _remediate(self, report, superstep, step, envelope, result):
+    def _remediate(self, report, superstep, step, envelope, result,
+                   completed=None):
         """Run the evaluator-optimizer loop for one rejected contract.
 
         Returns `(envelope, result)` once a remediated contract clears its
@@ -518,6 +567,64 @@ class BSPOrchestrator(object):
         many had been spent.
         """
         task_id = step.get("id")
+
+        # An audit that rejects other people's work is not remediated by asking
+        # the auditor to audit again: the fix belongs to whoever produced the
+        # artifact. When the verdict names the contract types it rejected, those
+        # producers are reopened and the graph re-runs them, the auditor included.
+        targets = (result.measurements or {}).get("remediation_targets")
+        if targets and completed is not None:
+            producers = [p for p in self._producers_of(targets) if p != task_id]
+            if producers:
+                score = int((result.measurements or {}).get("score", 0) or 0)
+                defect_report = audit_feedback.build_defect_report(
+                    task_id, "FAIL", score, result.findings, result.measurements,
+                    max_attempts=self.max_attempts)
+                decision = self.feedback.process_verdict(
+                    task_id, defect_report, envelope["payload"])
+                if decision["action"] != audit_feedback.ACTION_REMEDIATE:
+                    escalation = {
+                        "task_id": task_id,
+                        "exit_condition": decision.get("exit_condition",
+                                                       EXIT_ESCALATION),
+                        "attempt": decision.get("attempt"),
+                        "reason": decision.get("reason", ""),
+                        "findings": result.findings,
+                    }
+                    report.escalations.append(escalation)
+                    self._emit(report, "EVT_REMEDIATION_ESCALATED", escalation)
+                    return None, result
+
+                defect_report["metadata"]["attempt_number"] = decision["attempt"]
+                for producer in producers:
+                    completed.discard(producer)
+                    self._pending_remediation[producer] = defect_report
+                    # Reopening means it runs again, so the finished worker has
+                    # to go. Without this the re-dispatch hit "worker already
+                    # spawned" and the harness refused the whole superstep.
+                    try:
+                        self.adapter.release_worker(producer)
+                    except Exception:
+                        pass
+                    if self.persistence is not None:
+                        try:
+                            self.persistence.mark_task_state(producer, "PENDING")
+                        except Exception:
+                            pass
+                # The auditor re-runs too, over the redone artifacts, so its
+                # own finished worker is released alongside the producers'.
+                try:
+                    self.adapter.release_worker(task_id)
+                except Exception:
+                    pass
+                self._reopened_this_superstep = True
+                self._generation += 1
+                self._emit(report, "EVT_PRODUCERS_REOPENED",
+                           {"auditor": task_id, "producers": producers,
+                            "contract_types": list(targets),
+                            "attempt": decision["attempt"]})
+                return None, result
+
         # Hard local bound, independent of the controller. The controller derives
         # the attempt number from the history it reads back, so a ledger that
         # errors on every read makes every attempt look like the first and the

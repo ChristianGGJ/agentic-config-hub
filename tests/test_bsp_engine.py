@@ -368,6 +368,43 @@ class TestAcceptanceGate(unittest.TestCase):
         self.assertEqual(report.escalations[0]["exit_condition"],
                          bsp.EXIT_MAX_ITERATIONS)
 
+    def test_a_failing_audit_sends_work_back_to_its_producers(self):
+        """An H4 that rejects other people's work reopens THEM, not the auditor.
+
+        Found on the first live-agent run: the real auditor returned FAIL at
+        80/100 with two HIGH findings, H4 had no acceptance gate, `verify()`
+        passed it by default, and the graph advanced to the irreversible
+        `integrate` step - whose own success predicate requires the audit to be
+        green. Remediating the auditor would be the wrong repair too: it would
+        re-audit unchanged artifacts and reach the same verdict three times.
+        """
+        adapter = hc.SimulatedHarnessAdapter(failing_audits=["security-audit"])
+        engine = self._engine(adapter=adapter)
+        report = engine.run()
+
+        reopened = [e for e in report.events
+                    if e["event"] == "EVT_PRODUCERS_REOPENED"]
+        self.assertTrue(reopened, "a failing audit must reopen its producers")
+        self.assertEqual(sorted(reopened[0]["data"]["producers"]),
+                         ["design-agents", "engineer-prompts"])
+        self.assertEqual(sorted(reopened[0]["data"]["contract_types"]),
+                         ["H2", "H3"])
+
+        self.assertEqual(
+            report.exit_condition, bsp.EXIT_SUCCESS,
+            "once the producers remediate, the re-audit passes and the graph "
+            "closes; exit was %s (%s)" % (report.exit_condition, report.reason))
+
+    def test_a_rejected_audit_never_reaches_the_irreversible_step(self):
+        """The guarantee the live run showed was missing."""
+        adapter = hc.SimulatedHarnessAdapter(
+            failing_audits=["security-audit"], unremediable_tasks=["design-agents"])
+        report = self._engine(adapter=adapter).run()
+
+        self.assertNotEqual(report.exit_condition, bsp.EXIT_SUCCESS)
+        self.assertNotIn("integrate", report.completed,
+                         "an integration whose audit never passed must not run")
+
     def test_attempts_are_numbered_in_the_ledger(self):
         """Every cycle is distinguishable afterwards.
 
