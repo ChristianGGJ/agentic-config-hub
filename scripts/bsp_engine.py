@@ -47,6 +47,13 @@ EXIT_BUDGET = "budget"
 EXIT_SUCCESS = "success_predicate"
 EXIT_ESCALATION = "escalation_trigger"
 
+#: What a remediation attempt concluded. A reopened task is NOT a failed one: it
+#: is queued to run again, and reporting it as failed put the same task in both
+#: `completed` and `failed` on a run that succeeded.
+OUTCOME_ACCEPTED = "accepted"
+OUTCOME_REOPENED = "reopened"
+OUTCOME_FAILED = "failed"
+
 
 class RunReport(object):
     """Outcome of one orchestration run."""
@@ -77,6 +84,13 @@ class RunReport(object):
         return self.exit_condition == EXIT_SUCCESS
 
     def as_dict(self) -> Dict[str, Any]:
+        # A task that ended up completed is not a failure of the run, whatever
+        # happened on the way. Without this the same id appeared in `completed`
+        # and `failed` on a run that reported success - and the H5 handoff, whose
+        # acceptance criterion is an empty deviations list, is built from here.
+        done = set(self.completed)
+        failed = sorted(set(self.failed) - done)
+        rejected = {k: v for k, v in self.rejected.items() if k not in done}
         return {
             "exit_condition": self.exit_condition,
             "reason": self.reason,
@@ -84,10 +98,10 @@ class RunReport(object):
             "supersteps": self.supersteps,
             "completed": sorted(self.completed),
             "staged": sorted(self.staged),
-            "failed": sorted(set(self.failed)),
+            "failed": failed,
             "awaiting_approval": sorted(self.awaiting_approval),
             "harness_error": self.harness_error,
-            "rejected": self.rejected,
+            "rejected": rejected,
             "escalations": self.escalations,
             "dispatch_count": self.dispatch_count,
             "elapsed_seconds": round(self.elapsed_seconds, 3),
@@ -495,10 +509,15 @@ class BSPOrchestrator(object):
                     # the cycle cap. Before this, the graph halted on the first
                     # rejection and an H2 scoring 80 - with actionable findings -
                     # ended the run instead of earning a second attempt.
-                    envelope, result = self._remediate(
+                    envelope, result, outcome = self._remediate(
                         report, superstep, step_def, envelope, result,
                         completed=completed)
                     if envelope is None:
+                        if outcome == OUTCOME_REOPENED:
+                            # Queued to run again once its producers redo the
+                            # work. Marking it failed here is what put one task
+                            # in `completed` and `failed` at the same time.
+                            continue
                         report.failed.append(tid)
                         report.rejected[tid] = result.findings
                         self._mark_failed(
@@ -622,7 +641,7 @@ class BSPOrchestrator(object):
                     }
                     report.escalations.append(escalation)
                     self._emit(report, "EVT_REMEDIATION_ESCALATED", escalation)
-                    return None, result
+                    return None, result, OUTCOME_FAILED
 
                 defect_report["metadata"]["attempt_number"] = decision["attempt"]
                 for producer in producers:
@@ -652,7 +671,10 @@ class BSPOrchestrator(object):
                            {"auditor": task_id, "producers": producers,
                             "contract_types": list(targets),
                             "attempt": decision["attempt"]})
-                return None, result
+                # Reopened, not failed. The auditor returns to the frontier once
+                # its producers finish, and its ledger state stays PENDING -
+                # which is what pending re-execution actually is.
+                return None, result, OUTCOME_REOPENED
 
         # Hard local bound, independent of the controller. The controller derives
         # the attempt number from the history it reads back, so a ledger that
@@ -679,7 +701,7 @@ class BSPOrchestrator(object):
                 }
                 report.escalations.append(escalation)
                 self._emit(report, "EVT_REMEDIATION_ESCALATED", escalation)
-                return None, result
+                return None, result, OUTCOME_FAILED
 
             attempt = decision["attempt"]
             defect_report["metadata"]["attempt_number"] = attempt
@@ -695,7 +717,7 @@ class BSPOrchestrator(object):
                 self._emit(report, "EVT_ERROR",
                            {"phase": "compile_remediation", "task_id": task_id,
                             "error": str(exc)})
-                return None, result
+                return None, result, OUTCOME_FAILED
             report.dispatch_count += 1
 
             try:
@@ -709,12 +731,12 @@ class BSPOrchestrator(object):
                     self.adapter.enforce_circuit_breaker(task_id, None, None)
                 except Exception:
                     pass
-                return None, result
+                return None, result, OUTCOME_FAILED
 
             if (results.get(task_id) or {}).get("state") != "SUCCEEDED":
                 self._emit(report, "EVT_TASK_FAILED",
                            {"task_id": task_id, "state": "REMEDIATION_FAILED"})
-                return None, result
+                return None, result, OUTCOME_FAILED
 
             try:
                 envelope = hc.validate_envelope(
@@ -722,10 +744,10 @@ class BSPOrchestrator(object):
             except hc.ContractEnvelopeError as exc:
                 self._emit(report, "EVT_ENVELOPE_REJECTED",
                            {"task_id": task_id, "error": str(exc)})
-                return None, result
+                return None, result, OUTCOME_FAILED
 
             if not self._stage(report, task_id, superstep, envelope):
-                return None, result
+                return None, result, OUTCOME_FAILED
 
             result = contract_verifier.verify(
                 envelope["contract_type"], envelope["payload"],
@@ -740,7 +762,7 @@ class BSPOrchestrator(object):
                 self._emit(report, "EVT_REMEDIATION_ACCEPTED",
                            {"task_id": task_id, "attempt": attempt,
                             "measurements": result.measurements})
-                return envelope, result
+                return envelope, result, OUTCOME_ACCEPTED
 
             self._emit(report, "EVT_ACCEPTANCE_FAILED",
                        {"task_id": task_id, "attempt": attempt,
@@ -763,7 +785,7 @@ class BSPOrchestrator(object):
         }
         report.escalations.append(escalation)
         self._emit(report, "EVT_REMEDIATION_ESCALATED", escalation)
-        return None, result
+        return None, result, OUTCOME_FAILED
 
     # -- termination --------------------------------------------------------
 

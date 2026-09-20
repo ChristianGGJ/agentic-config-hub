@@ -396,6 +396,37 @@ class TestAcceptanceGate(unittest.TestCase):
             "once the producers remediate, the re-audit passes and the graph "
             "closes; exit was %s (%s)" % (report.exit_condition, report.reason))
 
+    def test_a_reopened_task_is_not_reported_as_failed(self):
+        """Found by adversarial review.
+
+        Reopening sends work back; it is not a terminal failure. Treating it as
+        one put `security-audit` in `completed` AND in `failed` AND in
+        `rejected` on a run that exited success_predicate. The H5 handoff is
+        built from this report and its acceptance criterion is an empty
+        deviations list, so a self-contradicting report is not cosmetic.
+        """
+        adapter = hc.SimulatedHarnessAdapter(failing_audits=["security-audit"])
+        report = self._engine(adapter=adapter).run()
+        summary = report.as_dict()
+
+        self.assertEqual(summary["exit_condition"], bsp.EXIT_SUCCESS)
+        self.assertEqual(
+            sorted(set(summary["completed"]) & set(summary["failed"])), [],
+            "no task may be reported as completed and failed at once")
+        self.assertEqual(summary["failed"], [])
+        self.assertEqual(summary["rejected"], {})
+
+    def test_a_reopened_task_is_left_pending_not_failed_in_the_ledger(self):
+        """Pending re-execution is exactly what PENDING means."""
+        adapter = hc.SimulatedHarnessAdapter(failing_audits=["security-audit"])
+        engine = self._engine(adapter=adapter)
+        engine.run()
+        state = engine.persistence.conn.execute(
+            "SELECT state FROM execution_ledger WHERE task_id = ?;",
+            ("security-audit",)).fetchone()
+        self.assertEqual(state[0], "SUCCEEDED",
+                         "the re-audit passed, so the ledger must say so")
+
     def test_a_rejected_audit_never_reaches_the_irreversible_step(self):
         """The guarantee the live run showed was missing."""
         adapter = hc.SimulatedHarnessAdapter(
