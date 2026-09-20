@@ -394,6 +394,7 @@ class BSPOrchestrator(object):
             pending = self._pending_remediation.pop(entry["id"], None)
             if pending is not None:
                 entry["_remediation"] = pending
+            entry = self._attach_input_contracts(report, entry)
             prepared.append(entry)
 
         if self.persistence is not None:
@@ -561,6 +562,44 @@ class BSPOrchestrator(object):
                     "failed": [t for t in task_ids
                                if t not in staged_ids and t not in contractless_ids]})
         return closed
+
+    #: An `inputs` entry naming a contract type rather than a repository file.
+    _CONTRACT_INPUT = __import__("re").compile(r"^H[1-5](_|$)")
+
+    def _attach_input_contracts(self, report, step):
+        """Hand a step the committed contracts it declares as inputs.
+
+        `inputs` used to resolve only entries naming a file in the repository,
+        so a step whose real input is another step's contract received nothing.
+        The security auditor ran with H2 and H3 both committed, was told
+        "Required inputs: []", went looking on disk, found the repository's own
+        agents and escalated rather than audit the wrong artifacts. It was right
+        to; the plumbing was what failed.
+        """
+        wanted = [i for i in (step.get("inputs") or [])
+                  if self._CONTRACT_INPUT.match(str(i))]
+        if not wanted or self.persistence is None:
+            return step
+        try:
+            contracts = self.persistence.get_committed_contracts(wanted)
+        except Exception as exc:
+            self._emit(report, "EVT_ERROR",
+                       {"phase": "attach_input_contracts",
+                        "task_id": step.get("id"), "error": str(exc)})
+            return step
+        if not contracts:
+            # Say it rather than dispatch silently: a consumer with no artifacts
+            # cannot do its job, and the operator should see why.
+            self._emit(report, "EVT_INPUT_CONTRACTS_MISSING",
+                       {"task_id": step.get("id"), "requested": wanted})
+            return step
+        entry = dict(step)
+        entry["_input_contracts"] = contracts
+        self._emit(report, "EVT_INPUT_CONTRACTS_ATTACHED",
+                   {"task_id": step.get("id"),
+                    "types": sorted({c["contract_type"] for c in contracts}),
+                    "count": len(contracts)})
+        return entry
 
     def _mark_failed(self, report, task_id, reason):
         """Record a terminal failure in the ledger, with why.

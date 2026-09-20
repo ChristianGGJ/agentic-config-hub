@@ -129,6 +129,7 @@ The architect is the only writer of the ledger.
     {
       "id": "security-audit", "type": "action",
       "agent": "cs-agent-security-auditor",
+      "inputs": ["H2_Agent_Spec_Package", "H3_Prompt_Package"],
       "outputs": ["H4_Audit_Verdict"],
       "description": "AUDIT (evaluator-optimizer loop): cs-agent-security-auditor audits every H2/H3 artifact and issues H4 Audit Verdicts (PASS/FAIL, findings with severity, remediation hints). Each retry returns the FAILed artifacts to their producers for remediation and re-audits them (initial audit + 2 retries = the 3-cycle cap); the architect updates the Shared Iteration Ledger every cycle. After the 3rd failed cycle the workflow escalates to the human.",
       "irreversible": false, "requires_approval": false, "rollback": null,
@@ -137,6 +138,7 @@ The architect is the only writer of the ledger.
     {
       "id": "integrate", "type": "action",
       "agent": "cs-agentic-system-architect",
+      "inputs": ["H2_Agent_Spec_Package", "H3_Prompt_Package", "H4_Audit_Verdict"],
       "description": "INTEGRATE: architect assembles the closed components into the ecosystem under ecosystems/<project>/ and commits the integration. Requires success_predicate: every component PASS + integration audit green.",
       "irreversible": true, "requires_approval": true,
       "rollback": "git revert the integration commit",
@@ -145,6 +147,7 @@ The architect is the only writer of the ledger.
     {
       "id": "team-retro-check", "type": "check",
       "agent": "cs-agentic-system-architect",
+      "inputs": ["H1_Component_Inventory", "H4_Audit_Verdict"],
       "outputs": ["H5_Handoff_Report"],
       "description": "SELF-REVIEW & HANDOFF: verify the Shared Iteration Ledger is complete (all components closed, cycles <= 3), and issue the H5 Handoff Report (ledger summary, all scores, deviations empty, open risks) to the human.",
       "irreversible": false, "requires_approval": false, "rollback": null,

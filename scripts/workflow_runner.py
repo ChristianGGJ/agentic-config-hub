@@ -777,6 +777,35 @@ class StatePersistenceEngine:
             cur.execute("ROLLBACK;")
             raise
 
+    def get_committed_contracts(self, contract_types=None) -> List[Dict[str, Any]]:
+        """Committed contracts, optionally filtered by type.
+
+        The engine needs this to hand a step the artifacts it consumes. Until it
+        existed, a produced contract lived in this table and reached nobody: the
+        security auditor ran after H2 and H3 were both committed, received only
+        its own description, found the repository's own agents instead, and
+        correctly refused to invent a scope rather than audit the wrong thing.
+        """
+        cur = self.conn.cursor()
+        cur.execute("""
+            SELECT contract_id, contract_type, producer_task, payload_json,
+                   superstep
+            FROM committed_contracts ORDER BY superstep ASC, contract_id ASC;""")
+        rows = []
+        wanted = ({str(t).split("_")[0].upper() for t in contract_types}
+                  if contract_types else None)
+        for contract_id, ctype, producer, payload, superstep in cur.fetchall():
+            if wanted and str(ctype).split("_")[0].upper() not in wanted:
+                continue
+            try:
+                parsed = json.loads(payload)
+            except Exception:
+                continue
+            rows.append({"contract_id": contract_id, "contract_type": ctype,
+                         "producer_task": producer, "payload": parsed,
+                         "superstep": superstep})
+        return rows
+
     def get_audit_history(self, task_id: str) -> List[Dict[str, Any]]:
         cur = self.conn.cursor()
         cur.execute("""

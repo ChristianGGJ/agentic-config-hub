@@ -292,22 +292,69 @@ class ClaudeCodeHarnessAdapter(hc.IHarnessAdapter):
         is not a nicety: the H1-H5 system depends on producers emitting the right
         type, and nothing was telling them what it was.
         """
+        # `Required inputs: []` was printed unconditionally. Telling an agent
+        # whose job is to audit artifacts that it has no inputs is worse than
+        # saying nothing: it is a false statement about its own task.
+        inputs = [i for i in (task.get("inputs") or []) if str(i).strip()]
+        inputs_line = ("  Required inputs: %s\n" % json.dumps(inputs)
+                       if inputs else "")
+
+        # Only a gated step waits. This instruction used to go out on every
+        # dispatch, and an auditor on an ungated step answered "I'll wait for
+        # your go-ahead" - which is what it had been told to do.
+        approval_note = (
+            "This step declares requires_approval. Present the manifest to the\n"
+            "human reviewer and wait; do not do the work.\n"
+            if task.get("requires_approval") and not task.get("_approved")
+            else "")
+
         return (
             "<task_execution>\n"
             "  Task ID: %s\n"
             "  Description: %s\n"
-            "  Required inputs: %s\n"
+            "%s"
             "</task_execution>\n\n"
             "%s"
             "%s"
             "%s"
-            "At a step with requires_approval true, present the manifest to the\n"
-            "human reviewer and wait instead of doing the work.\n"
+            "%s"
+            "%s"
             % (task.get("id", ""), task.get("description", ""),
-               json.dumps(task.get("inputs", [])),
+               inputs_line,
                self._resolve_inputs(task),
+               self._input_contracts(task),
                self._remediation_mandate(task),
-               self._contract_instruction(task)))
+               self._contract_instruction(task),
+               approval_note))
+
+    def _input_contracts(self, task: Dict[str, Any]) -> str:
+        """Inline the upstream contracts the engine attached to this step.
+
+        A consumer step's real input is another step's contract, which lives in
+        the ledger and not on disk. Without this the auditor received its own
+        description and nothing else, went looking in the working tree, found
+        the repository's own agents and escalated rather than audit artifacts
+        that were not the ones under review.
+        """
+        contracts = task.get("_input_contracts")
+        if not contracts:
+            return ""
+        blocks = ["<input_contracts>",
+                  "  These are the artifacts this step consumes, taken from the",
+                  "  run ledger. They are the ONLY artifacts in scope. Do not",
+                  "  audit, integrate or report on anything else in the working",
+                  "  tree, and do not go looking for more.",
+                  ""]
+        for contract in contracts:
+            blocks.append('  <contract type="%s" producer="%s">'
+                          % (contract.get("contract_type", "?"),
+                             contract.get("producer_task", "?")))
+            blocks.append(json.dumps(contract.get("payload", {}), indent=2))
+            blocks.append("  </contract>")
+        blocks.append("</input_contracts>")
+        blocks.append("")
+        blocks.append("")
+        return "\n".join(blocks)
 
     def _remediation_mandate(self, task: Dict[str, Any]) -> str:
         """Render the defects a previous attempt must fix, if this is a retry.
@@ -476,6 +523,23 @@ class ClaudeCodeHarnessAdapter(hc.IHarnessAdapter):
             "H3": "  `baseline_scores` must report relevance and faithfulness, both\n"
                   "  at or above 0.85.\n",
             "H5": "  `deviations` must be an empty list to certify closure.\n",
+            # The engine already runs loop_auditor over every component before a
+            # contract is promoted, deterministically and for free. An auditor
+            # that recomputes that score is being paid to duplicate arithmetic.
+            # Its value is the judgement no regex makes - on the first live run
+            # it found a prompt-injection path through diff content, markdown
+            # injection into a human-posted comment, and unbounded string fields
+            # in three tool schemas. So ask for that.
+            "H4": "  The deterministic scores are already computed by the engine;\n"
+                  "  do not re-derive them. Spend this audit on what a pattern\n"
+                  "  match cannot see: untrusted input reaching a reasoning step,\n"
+                  "  output rendered somewhere a human will act on, authority a\n"
+                  "  component holds but does not need, and any control that is\n"
+                  "  stated but would not actually hold.\n"
+                  "  `verdict` is PASS only when nothing blocking remains. Every\n"
+                  "  finding names the component it is against, so the engine can\n"
+                  "  route it back to whoever produced it; a FAIL reopens those\n"
+                  "  producers rather than this step.\n",
         }
         return notes.get(contract, "")
 

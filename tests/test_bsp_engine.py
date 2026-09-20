@@ -595,6 +595,126 @@ class TestMultiComponentPackages(unittest.TestCase):
         self.assertTrue(ok, errors)
 
 
+class TestInputContractsReachTheirConsumer(unittest.TestCase):
+    """A step's real input is often another step's contract.
+
+    Those live in the ledger, not on disk, and `_resolve_inputs` only ever
+    inlined repository files. So the security auditor ran with H2 and H3 both
+    committed, was told "Required inputs: []", went looking in the working tree,
+    found the repository's own agents and escalated rather than audit artifacts
+    that were not the ones under review. It was right to; the plumbing failed.
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="bsp-inputs-")
+        self.db = os.path.join(self.tmp, "state.db")
+        self.persistence = wr.StatePersistenceEngine(db_path=self.db)
+        self.dag = load_dag()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _engine(self):
+        return bsp.BSPOrchestrator(self.dag, hc.SimulatedHarnessAdapter(),
+                                   persistence=self.persistence)
+
+    #: Exit conditions every H2 payload must carry to clear staging.
+    EXITS = {"max_iterations": "3", "no_progress": "2", "oscillation": "hash",
+             "budget": "20 calls", "success_predicate": ">= 90",
+             "escalation_trigger": "red line"}
+
+    def _commit(self, task_id, contract_type, payload, superstep=1):
+        self.persistence.register_tasks(self.dag.name, superstep, [{"id": task_id}])
+        ok, errors = self.persistence.stage_artifact(
+            task_id, superstep, contract_type, payload)
+        # Assert rather than ignore: a fixture rejected by staging would make
+        # these tests pass or fail for a reason that has nothing to do with them.
+        assert ok, "fixture rejected by staging: %s" % errors
+        self.persistence.commit_superstep(superstep, [task_id])
+
+    def test_a_declared_contract_input_is_attached(self):
+        self._commit("design-agents", "H2",
+                     {"agent_name": "cs-x", "spec_markdown": "# cs-x",
+                      "tool_schema": {"name": "noop"},
+                      "exit_conditions": dict(self.EXITS)})
+        step = {"id": "security-audit",
+                "inputs": ["H2_Agent_Spec_Package"]}
+        enriched = self._engine()._attach_input_contracts(bsp.RunReport(), step)
+        attached = enriched.get("_input_contracts") or []
+        self.assertEqual(len(attached), 1)
+        self.assertEqual(attached[0]["contract_type"], "H2")
+        self.assertEqual(attached[0]["producer_task"], "design-agents")
+
+    def test_only_the_declared_types_are_attached(self):
+        self._commit("design-agents", "H2",
+                     {"agent_name": "a", "spec_markdown": "x",
+                      "tool_schema": {"name": "noop"},
+                      "exit_conditions": dict(self.EXITS)})
+        self._commit("engineer-prompts", "H3",
+                     {"agent_name": "b", "system_prompt": "y",
+                      "eval_set": [{"input": "i", "expected": "o"}],
+                      "baseline_scores": {"relevance": 0.9,
+                                          "faithfulness": 0.93}},
+                     superstep=2)
+        step = {"id": "security-audit", "inputs": ["H3_Prompt_Package"]}
+        attached = self._engine()._attach_input_contracts(
+            bsp.RunReport(), step).get("_input_contracts") or []
+        self.assertEqual([c["contract_type"] for c in attached], ["H3"])
+
+    def test_a_file_input_is_left_to_the_adapter(self):
+        """Contract inputs and file inputs coexist; neither shadows the other."""
+        step = {"id": "discovery", "inputs": ["context/some-brief.md"]}
+        enriched = self._engine()._attach_input_contracts(bsp.RunReport(), step)
+        self.assertNotIn("_input_contracts", enriched)
+
+    def test_a_consumer_with_nothing_to_consume_is_reported(self):
+        """Dispatching it silently is how the auditor got a task it could not do."""
+        report = bsp.RunReport()
+        step = {"id": "security-audit", "inputs": ["H2_Agent_Spec_Package"]}
+        self._engine()._attach_input_contracts(report, step)
+        self.assertIn("EVT_INPUT_CONTRACTS_MISSING",
+                      [e["event"] for e in report.events])
+
+
+class TestPromptSaysOnlyWhatIsTrue(unittest.TestCase):
+    """Two lines in every prompt were false for most steps that received them."""
+
+    def _prompt(self, task):
+        import claude_code_adapter as cca
+        return cca.ClaudeCodeHarnessAdapter(repo_root=REPO_ROOT)._build_prompt(task)
+
+    def test_an_empty_input_list_is_not_announced(self):
+        """"Required inputs: []" told an auditor its task had no artifacts."""
+        self.assertNotIn("Required inputs",
+                         self._prompt({"id": "x", "inputs": []}))
+
+    def test_a_declared_input_list_is_announced(self):
+        self.assertIn("Required inputs",
+                      self._prompt({"id": "x", "inputs": ["H2_Agent_Spec_Package"]}))
+
+    def test_only_a_gated_step_is_told_to_wait(self):
+        """An auditor on an ungated step replied "I'll wait for your go-ahead"."""
+        self.assertNotIn("wait", self._prompt({"id": "x"}).lower())
+        self.assertIn("wait", self._prompt(
+            {"id": "x", "requires_approval": True}).lower())
+
+    def test_an_approved_gated_step_is_not_told_to_wait(self):
+        """Approval unblocks the work; it must not re-block it in the prompt."""
+        self.assertNotIn("wait", self._prompt(
+            {"id": "x", "requires_approval": True, "_approved": True}).lower())
+
+    def test_attached_contracts_are_inlined_and_scoped(self):
+        prompt = self._prompt({"id": "security-audit",
+                               "inputs": ["H2_Agent_Spec_Package"],
+                               "_input_contracts": [
+                                   {"contract_type": "H2",
+                                    "producer_task": "design-agents",
+                                    "payload": {"agent_name": "cs-x"}}]})
+        self.assertIn("<input_contracts>", prompt)
+        self.assertIn("cs-x", prompt)
+        self.assertIn("ONLY artifacts in scope", prompt)
+
+
 class TestFailuresReachTheLedger(unittest.TestCase):
     """A task that ran and was refused must not be left looking un-attempted."""
 
