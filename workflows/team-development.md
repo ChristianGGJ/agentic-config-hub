@@ -86,42 +86,57 @@ The architect is the only writer of the ledger.
   "steps": [
     {
       "id": "discovery", "type": "action",
+      "inputs": ["context/smoke-brief-pr-review-duo.md"],
+      "agent": "cs-agentic-system-architect",
       "description": "DISCOVERY (read-only): architect maps the product scope, existing ecosystem state, constraints, and boundaries B1-B6. No writes allowed.",
       "irreversible": false, "requires_approval": false, "rollback": null,
       "on_failure": "retry", "max_retries": 2, "depends_on": []
     },
     {
       "id": "component-inventory", "type": "action",
+      "inputs": ["context/smoke-brief-pr-review-duo.md"],
+      "agent": "cs-agentic-system-architect",
+      "outputs": ["H1_Component_Inventory"],
       "description": "MANIFEST: architect decomposes the work into components and produces the H1 Component Inventory (id, type, purpose, assigned role, acceptance criteria, budget share per component) plus the team budget in the ecosystem MANIFEST.md.",
       "irreversible": false, "requires_approval": false, "rollback": null,
       "on_failure": "retry", "max_retries": 2, "depends_on": ["discovery"]
     },
     {
       "id": "manifest-gate", "type": "gate",
+      "agent": "human-reviewer",
       "description": "HUMAN GATE: hard stop. The human-reviewer approves, edits, or rejects the H1 Component Inventory and the declared team budget before any implementation begins.",
       "irreversible": false, "requires_approval": true, "rollback": null,
       "on_failure": "escalate", "max_retries": 0, "depends_on": ["component-inventory"]
     },
     {
       "id": "design-agents", "type": "action",
+      "inputs": ["context/smoke-brief-pr-review-duo.md"],
+      "agent": "cs-agent-designer",
+      "outputs": ["H2_Agent_Spec_Package"],
       "description": "IMPLEMENTATION (parallel): cs-agent-designer produces H2 Agent Spec Packages (draft agent .md + tool schema JSON declaring the 6 canonical exit conditions). Retries cover production errors before any audit runs (initial attempt + 2 retries).",
       "irreversible": false, "requires_approval": false, "rollback": null,
       "on_failure": "retry", "max_retries": 2, "depends_on": ["manifest-gate"]
     },
     {
       "id": "engineer-prompts", "type": "action",
+      "inputs": ["context/smoke-brief-pr-review-duo.md"],
+      "agent": "cs-prompt-engineer",
+      "outputs": ["H3_Prompt_Package"],
       "description": "IMPLEMENTATION (parallel): cs-prompt-engineer produces H3 Prompt Packages (prompt files + eval set + baseline scores; relevance and faithfulness >= 0.85, no regression). Retries cover production errors before any audit runs (initial attempt + 2 retries).",
       "irreversible": false, "requires_approval": false, "rollback": null,
       "on_failure": "retry", "max_retries": 2, "depends_on": ["manifest-gate"]
     },
     {
       "id": "security-audit", "type": "action",
+      "agent": "cs-agent-security-auditor",
+      "outputs": ["H4_Audit_Verdict"],
       "description": "AUDIT (evaluator-optimizer loop): cs-agent-security-auditor audits every H2/H3 artifact and issues H4 Audit Verdicts (PASS/FAIL, findings with severity, remediation hints). Each retry returns the FAILed artifacts to their producers for remediation and re-audits them (initial audit + 2 retries = the 3-cycle cap); the architect updates the Shared Iteration Ledger every cycle. After the 3rd failed cycle the workflow escalates to the human.",
       "irreversible": false, "requires_approval": false, "rollback": null,
       "on_failure": "retry", "max_retries": 2, "depends_on": ["design-agents", "engineer-prompts"]
     },
     {
       "id": "integrate", "type": "action",
+      "agent": "cs-agentic-system-architect",
       "description": "INTEGRATE: architect assembles the closed components into the ecosystem under ecosystems/<project>/ and commits the integration. Requires success_predicate: every component PASS + integration audit green.",
       "irreversible": true, "requires_approval": true,
       "rollback": "git revert the integration commit",
@@ -129,6 +144,8 @@ The architect is the only writer of the ledger.
     },
     {
       "id": "team-retro-check", "type": "check",
+      "agent": "cs-agentic-system-architect",
+      "outputs": ["H5_Handoff_Report"],
       "description": "SELF-REVIEW & HANDOFF: verify the Shared Iteration Ledger is complete (all components closed, cycles <= 3), and issue the H5 Handoff Report (ledger summary, all scores, deviations empty, open risks) to the human.",
       "irreversible": false, "requires_approval": false, "rollback": null,
       "on_failure": "escalate", "max_retries": 0, "depends_on": ["integrate"]
