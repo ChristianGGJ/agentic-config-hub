@@ -437,9 +437,35 @@ class ClaudeCodeHarnessAdapter(hc.IHarnessAdapter):
         notes = {
             "H1": "  `components` must be a non-empty list, each entry carrying id,\n"
                   "  assigned_role and acceptance_criteria.\n",
+            # The producer used to be told one of the fifteen criteria it would
+            # be judged on: the six exit conditions, and nothing else. A sound
+            # 8,646-character spec came back scoring 80 for omitting words
+            # nobody had said mattered. What follows states the CONTROLS the
+            # rubric looks for, deliberately not the regexes that look for them
+            # - handing over the patterns would teach the producer to write the
+            # magic words, and the score would stop measuring anything.
             "H2": "  `exit_conditions` must define all six canonical types, none empty:\n"
                   "  max_iterations, no_progress, oscillation, budget,\n"
-                  "  success_predicate, escalation_trigger.\n",
+                  "  success_predicate, escalation_trigger.\n"
+                  "  `spec_markdown` is scored by the repository's loop-safety\n"
+                  "  rubric and must reach 90 out of 100. State each of these\n"
+                  "  controls in prose, in the agent's own terms - a list of bare\n"
+                  "  keywords earns nothing, and neither does text in a comment:\n"
+                  "    - the four loop brakes above, each with a real threshold;\n"
+                  "    - an approval gate before work the human must sanction, and\n"
+                  "      confirmation before any action that cannot be undone;\n"
+                  "    - an escalation path that names who is escalated to;\n"
+                  "    - the phases it runs: read-only discovery, an explicit\n"
+                  "      manifest of intended changes, a human gate, and a closing\n"
+                  "      self-review;\n"
+                  "    - its boundaries: allowed paths, forbidden paths, and the\n"
+                  "      tools it may use;\n"
+                  "    - the structured handoff it produces when it finishes.\n"
+                  "  If the agent cannot change anything, declare its tools and say\n"
+                  "  plainly that it performs no writes; the irreversible-action and\n"
+                  "  manifest controls are then waived rather than expected. Never\n"
+                  "  claim a control the agent does not actually have - a spec that\n"
+                  "  describes guards it lacks is worse than one that scores low.\n",
             "H3": "  `baseline_scores` must report relevance and faithfulness, both\n"
                   "  at or above 0.85.\n",
             "H5": "  `deviations` must be an empty list to certify closure.\n",
