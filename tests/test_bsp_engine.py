@@ -676,6 +676,73 @@ class TestInputContractsReachTheirConsumer(unittest.TestCase):
                       [e["event"] for e in report.events])
 
 
+class TestFindingsRouteBackToProducers(unittest.TestCase):
+    """A finding must reach whoever produced the artifact it is against.
+
+    The prompt asks each finding to name the component; the extractor matched
+    only `H[1-5]`. A live auditor wrote `"component": "cs-pr-reviewer"`, exactly
+    as asked, nothing matched, and the loop remediated the auditor instead of
+    reopening the producers. The prompt asked for one thing and the parser
+    wanted another.
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="bsp-route-")
+        self.persistence = wr.StatePersistenceEngine(
+            db_path=os.path.join(self.tmp, "state.db"))
+        self.dag = load_dag()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _engine(self):
+        return bsp.BSPOrchestrator(self.dag, hc.SimulatedHarnessAdapter(),
+                                   persistence=self.persistence)
+
+    def test_a_contract_type_is_extracted(self):
+        targets = contract_verifier.remediation_targets(
+            {"findings": [{"component": "H2 - cs-pr-reviewer.md"}]})
+        self.assertEqual(targets, ["H2"])
+
+    def test_a_bare_component_name_is_extracted(self):
+        """The form a real auditor wrote."""
+        targets = contract_verifier.remediation_targets({"findings": [
+            {"component": "cs-pr-reviewer"},
+            {"component": "cs-review-consolidator"}]})
+        self.assertEqual(targets, ["cs-pr-reviewer", "cs-review-consolidator"])
+
+    def test_a_contract_type_resolves_to_its_producing_step(self):
+        self.assertEqual(self._engine()._producers_of(["H2"]), ["design-agents"])
+
+    def test_a_component_name_resolves_through_the_ledger(self):
+        self.persistence.register_tasks(self.dag.name, 1, [{"id": "design-agents"}])
+        self.persistence.stage_artifact(
+            "design-agents", 1, "H2",
+            {"agent_name": "cs-pr-reviewer", "spec_markdown": "# cs-pr-reviewer",
+             "tool_schema": {"name": "noop"},
+             "exit_conditions": {k: "v" for k in
+                                 ("max_iterations", "no_progress", "oscillation",
+                                  "budget", "success_predicate",
+                                  "escalation_trigger")}})
+        self.persistence.commit_superstep(1, ["design-agents"])
+        self.assertEqual(self._engine()._producers_of(["cs-pr-reviewer"]),
+                         ["design-agents"])
+
+    def test_a_non_numeric_score_is_a_finding_not_a_silent_zero(self):
+        """A live auditor put an explanatory object in `score`.
+
+        Every reader then defaulted it to 0, so the ledger recorded a zero the
+        auditor never gave.
+        """
+        result = contract_verifier.verify(
+            "H4", {"verdict": "PASS", "score": {"note": "engine-computed"},
+                   "findings": [], "remediation_hints": []},
+            repo_root=REPO_ROOT)
+        self.assertFalse(result.passed)
+        self.assertTrue(any("not a number" in f for f in result.findings),
+                        result.findings)
+
+
 class TestPromptSaysOnlyWhatIsTrue(unittest.TestCase):
     """Two lines in every prompt were false for most steps that received them."""
 

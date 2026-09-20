@@ -288,9 +288,20 @@ def verify_h4(payload, repo_root, min_score=DEFAULT_AGENT_MIN_SCORE):
     if verdict != "PASS":
         findings.append("audit verdict is %s; the audited components are not "
                         "cleared for integration" % (verdict or "missing"))
-    if isinstance(score, (int, float)) and score < min_score:
-        findings.append("audit score %s is below the %d acceptance floor"
-                        % (score, min_score))
+    if isinstance(score, (int, float)):
+        if score < min_score:
+            findings.append("audit score %s is below the %d acceptance floor"
+                            % (score, min_score))
+    elif score is not None:
+        # Said out loud rather than swallowed. Told not to re-derive the
+        # deterministic scores, a live auditor put an explanatory object in
+        # `score`; every reader then defaulted it to 0 in silence, so the ledger
+        # recorded a zero the auditor never gave. A field that is not the type
+        # it must be is a finding, not a default.
+        findings.append("audit score is %s, not a number; the engine cannot "
+                        "record a verdict it cannot read. Put the numeric score "
+                        "in `score` and any breakdown in `score_breakdown`"
+                        % type(score).__name__)
     for finding in blocking:
         findings.append("%s finding on %s: %s" % (
             str(finding.get("severity", "")).upper(),
@@ -312,22 +323,31 @@ _TARGET_RE = re.compile(r"\b(H[1-5])\b")
 
 
 def remediation_targets(payload):
-    """Contract types an H4's findings point back at, in first-seen order.
+    """What an H4's findings point back at, in first-seen order.
 
-    The auditor names what it rejected ("H2 - cs-pr-reviewer.md and ...") and the
-    engine turns those types into the tasks that produce them. Reading the type
-    out of the finding is more robust than reading the role out of
-    `remediation_hints`, which is free text the auditor writes however it likes.
+    Returns contract types ("H2") and component names ("cs-pr-reviewer") mixed;
+    the engine resolves either to the task that produced it.
+
+    Both forms are read because only one used to be, and a live run showed which
+    one the auditor actually writes. The prompt asks findings to name the
+    component; the auditor duly wrote `"component": "cs-pr-reviewer"`; and this
+    matched only `H[1-5]`, found nothing, and the loop remediated the auditor
+    instead of reopening the producers. The prompt asked for one thing and the
+    parser wanted another, so now it accepts what was asked for.
     """
     seen = []
     for finding in payload.get("findings") or []:
         if not isinstance(finding, dict):
             continue
-        for field in ("component", "contract_type", "target"):
-            match = _TARGET_RE.search(str(finding.get(field, "")))
-            if match and match.group(1) not in seen:
-                seen.append(match.group(1))
-                break
+        for field in ("component", "contract_type", "target", "target_component"):
+            value = str(finding.get(field, "")).strip()
+            if not value:
+                continue
+            match = _TARGET_RE.search(value)
+            token = match.group(1) if match else value.split()[0].strip(":,;")
+            if token and token not in seen:
+                seen.append(token)
+            break
     return seen
 
 

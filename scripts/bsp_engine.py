@@ -184,21 +184,41 @@ class BSPOrchestrator(object):
 
         self._frontier_history: List[str] = []
 
-    def _producers_of(self, contract_types) -> List[str]:
-        """Task ids whose declared outputs are of these contract types.
+    def _producers_of(self, targets) -> List[str]:
+        """Task ids an H4's findings point back at.
 
-        An H4 names what it rejected by contract type ("H2 - cs-pr-reviewer.md"),
-        and the workflow already declares which step produces which type. Reading
-        the type is sturdier than reading the role out of `remediation_hints`,
-        which is prose the auditor phrases however it wants.
+        A target is either a contract type ("H2"), resolved against the steps'
+        declared `outputs`, or a component name ("cs-pr-reviewer"), resolved by
+        looking through the committed payloads for whoever produced it.
+
+        Both, because a live run showed the auditor names the component - which
+        is what the prompt asks of it - while this resolved only contract types.
+        Nothing matched, so the loop remediated the auditor rather than reopening
+        the producers whose work had been rejected.
         """
-        wanted = {str(t).upper() for t in contract_types}
+        wanted = {str(t).upper() for t in targets}
         producers = []
         for step_id, step in self.dag.steps.items():
             for output in step.get("outputs") or []:
                 if str(output).split("_")[0].upper() in wanted:
                     producers.append(step_id)
                     break
+
+        unresolved = {t for t in targets
+                      if not contract_verifier._TARGET_RE.match(str(t).upper())}
+        if unresolved and self.persistence is not None:
+            try:
+                committed = self.persistence.get_committed_contracts()
+            except Exception:
+                committed = []
+            for contract in committed:
+                producer = contract.get("producer_task")
+                if not producer or producer in producers:
+                    continue
+                blob = json.dumps(contract.get("payload", {}),
+                                  ensure_ascii=True).lower()
+                if any(str(name).lower() in blob for name in unresolved):
+                    producers.append(producer)
         return producers
 
     # -- helpers ------------------------------------------------------------

@@ -536,10 +536,16 @@ class ClaudeCodeHarnessAdapter(hc.IHarnessAdapter):
                   "  output rendered somewhere a human will act on, authority a\n"
                   "  component holds but does not need, and any control that is\n"
                   "  stated but would not actually hold.\n"
-                  "  `verdict` is PASS only when nothing blocking remains. Every\n"
-                  "  finding names the component it is against, so the engine can\n"
-                  "  route it back to whoever produced it; a FAIL reopens those\n"
-                  "  producers rather than this step.\n",
+                  "  `verdict` is PASS only when nothing blocking remains.\n"
+                  "  `score` must be a plain integer from 0 to 100, your own\n"
+                  "  judgement of the package. Any breakdown, caveat or note goes\n"
+                  "  in `score_breakdown`; an object in `score` cannot be read\n"
+                  "  and is recorded as a rejection.\n"
+                  "  Every finding carries `component` (the component name, e.g.\n"
+                  "  cs-pr-reviewer) AND `contract_type` (H2 or H3, whichever\n"
+                  "  artifact the defect is in). The engine routes a FAIL back to\n"
+                  "  whoever produced that artifact, so a finding that names\n"
+                  "  neither cannot be sent anywhere.\n",
         }
         return notes.get(contract, "")
 
