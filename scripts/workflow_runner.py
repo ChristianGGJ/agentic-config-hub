@@ -28,6 +28,9 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 # persistence and harness adapters behind it.
 from audit_feedback import (AuditFeedbackController, DEFAULT_MAX_ATTEMPTS,
                             OscillationDetector)
+# Shared contract readers. Staging and the acceptance gate must agree on what a
+# payload field means; they did not, and each rejected work the other accepted.
+import contract_verifier
 
 # ---------------------------------------------------------------------------
 # CONSTANTS AND CANONICAL CONTRACTS
@@ -261,9 +264,34 @@ class ContractValidator:
         if not schema:
             return False, [f"Unknown or unregistered contract: '{contract_type}'"]
         
+        # An H2 may carry its fields at the top level (one component) or inside a
+        # `components` list (several). One step can own several agents, and the
+        # envelope is one per task because staged_artifacts keys on task_id.
+        h2_components = (contract_verifier.spec_components(data)
+                         if contract_type == "H2" else None)
+        h2_packaged = (contract_type == "H2"
+                       and isinstance(data.get("components"), list)
+                       and data.get("components"))
+
         for key in schema["required"]:
+            if h2_packaged:
+                continue
             if key not in data or data[key] is None or data[key] == "":
                 errors.append(f"Required field missing or null: '{key}' in contract {contract_type}")
+
+        if h2_packaged:
+            for index, component in enumerate(data["components"], 1):
+                if not isinstance(component, dict):
+                    errors.append(f"H2 component #{index} is not an object.")
+                    continue
+                label = component.get("agent_name") or f"#{index}"
+                for key in schema["required"]:
+                    if key == "components":
+                        continue
+                    value = component.get(key)
+                    if value is None or value == "":
+                        errors.append(
+                            f"H2 component '{label}' is missing required field '{key}'.")
         
         if contract_type == "H1" and "components" in data:
             comps = data["components"]
@@ -279,25 +307,48 @@ class ContractValidator:
                     if not c.get("acceptance_criteria"):
                         errors.append(f"H1 componente '{c.get('id', idx)}' carece de 'acceptance_criteria'.")
 
-        if contract_type == "H2" and "exit_conditions" in data:
-            ec = data["exit_conditions"]
-            if not isinstance(ec, dict):
-                errors.append("H2 'exit_conditions' must be a dictionary of conditions.")
-            else:
+        if contract_type == "H2":
+            sources = ([(c.get("agent_name") or f"#{i}", c.get("exit_conditions"))
+                        for i, c in enumerate(data.get("components") or [], 1)
+                        if isinstance(c, dict)]
+                       if h2_packaged else
+                       ([("", data["exit_conditions"])] if "exit_conditions" in data
+                        else []))
+            for label, ec in sources:
+                where = f"H2 component '{label}'" if label else "H2"
+                if not isinstance(ec, dict):
+                    errors.append(f"{where} 'exit_conditions' must be a dictionary of conditions.")
+                    continue
                 missing = CANONICAL_EXIT_CONDITIONS - set(ec.keys())
                 if missing:
-                    errors.append(f"H2 is missing canonical exit conditions: {sorted(list(missing))}")
+                    errors.append(f"{where} is missing canonical exit conditions: {sorted(list(missing))}")
                 for cond, val in ec.items():
                     if not str(val).strip():
-                        errors.append(f"H2 exit condition '{cond}' holds an empty value.")
+                        errors.append(f"{where} exit condition '{cond}' holds an empty value.")
                 
         if contract_type == "H3" and "baseline_scores" in data:
             scores = data["baseline_scores"]
             if not isinstance(scores, dict):
                 errors.append("H3 'baseline_scores' must be a dictionary.")
             else:
-                if scores.get("relevance", 0.0) < 0.85 or scores.get("faithfulness", 0.0) < 0.85:
-                    errors.append("H3 baseline scores below the 0.85 acceptance threshold.")
+                # Shared with the acceptance gate, deliberately. This used to do
+                # its own flat `scores.get("relevance")`, so a nested payload -
+                # which is what a live agent returned, with every value between
+                # 0.88 and 0.93 - read 0.0 and was rejected for being below a
+                # floor it cleared comfortably.
+                groups = contract_verifier.baseline_score_groups(scores)
+                if not groups:
+                    errors.append("H3 'baseline_scores' reports no metrics.")
+                for label, entry in groups:
+                    for metric in ("relevance", "faithfulness"):
+                        value = entry.get(metric)
+                        if not isinstance(value, (int, float)):
+                            errors.append(
+                                "H3 '%s' reports no numeric %s." % (label, metric))
+                        elif value < 0.85:
+                            errors.append(
+                                "H3 '%s' %s = %s, below the 0.85 acceptance "
+                                "threshold." % (label, metric, value))
                 
         if contract_type == "H4" and "verdict" in data:
             if data["verdict"] not in ("PASS", "FAIL"):

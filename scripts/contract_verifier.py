@@ -100,33 +100,109 @@ def _run_loop_auditor(spec_text, repo_root, min_score):
             pass
 
 
+def spec_components(payload):
+    """Normalise an H2 payload into [(label, spec_markdown)].
+
+    One step can own several components - the inventory assigned two agents to
+    `design-agents` - and the envelope is one per task, because `staged_artifacts`
+    keys on task_id and the canonical primitive returns a single envelope. So the
+    components travel inside the payload, enumerated.
+
+    A payload without a `components` list is read as a single component, which
+    keeps every artifact produced before this shape existed valid.
+
+    One reader, deliberately: the last field with two shapes ended up with two
+    readers that disagreed, and each rejected work the other accepted.
+    """
+    components = payload.get("components")
+    if isinstance(components, list) and components:
+        out = []
+        for index, component in enumerate(components, 1):
+            if not isinstance(component, dict):
+                continue
+            label = component.get("agent_name") or "component-%d" % index
+            out.append((str(label), component.get("spec_markdown")))
+        return out
+    return [(str(payload.get("agent_name") or "component-1"),
+             payload.get("spec_markdown"))]
+
+
 def verify_h2(payload, repo_root, min_score=DEFAULT_AGENT_MIN_SCORE):
-    """An agent spec package must reach HARDENED, not merely be well formed."""
-    spec = payload.get("spec_markdown")
-    if not isinstance(spec, str) or not spec.strip():
-        return VerificationResult(
-            "H2", False, ["spec_markdown is empty; there is nothing to audit"])
+    """Every agent spec in the package must reach HARDENED on its own.
 
-    report, errors = _run_loop_auditor(spec, repo_root, min_score)
-    if report is None:
-        return VerificationResult("H2", False, errors)
+    Scored per component, not over the concatenation. A package carrying two
+    specs used to be audited as one document, so a single number covered both -
+    and a HARDENED component could carry an unsafe one over the line on the
+    average. The live auditor reported exactly that shape: "loop_auditor.py
+    scores both agent specs at 80/100".
+    """
+    components = spec_components(payload)
+    if not components:
+        return VerificationResult("H2", False, ["the package declares no components"])
 
-    score = report.get("score", 0)
-    grade = report.get("grade", "UNKNOWN")
-    passed = score >= min_score
     findings = []
-    if not passed:
-        findings.append(
-            "agent specification scored %s (%s); the acceptance criterion is "
-            ">= %d (HARDENED)" % (score, grade, min_score))
-        for category in report.get("categories", []) or []:
-            earned = category.get("earned")
-            maximum = category.get("max")
-            if earned is not None and maximum and earned < maximum:
-                findings.append("  %s: %s/%s" % (
-                    category.get("name", "?"), earned, maximum))
-    return VerificationResult("H2", passed, findings,
-                              {"score": score, "grade": grade})
+    measurements = {}
+    scores = []
+    for label, spec in components:
+        if not isinstance(spec, str) or not spec.strip():
+            findings.append("component '%s' carries no spec_markdown; there is "
+                            "nothing to audit" % label)
+            continue
+
+        report, errors = _run_loop_auditor(spec, repo_root, min_score)
+        if report is None:
+            findings.extend("component '%s': %s" % (label, e) for e in errors)
+            continue
+
+        score = report.get("score", 0)
+        grade = report.get("grade", "UNKNOWN")
+        scores.append(score)
+        measurements["%s.score" % label] = score
+        measurements["%s.grade" % label] = grade
+        if score < min_score:
+            findings.append(
+                "component '%s' scored %s (%s); the acceptance criterion is "
+                ">= %d (HARDENED)" % (label, score, grade, min_score))
+            for category in report.get("categories", []) or []:
+                earned = category.get("earned")
+                maximum = category.get("max")
+                if earned is not None and maximum and earned < maximum:
+                    findings.append("  %s %s: %s/%s" % (
+                        label, category.get("name", "?"), earned, maximum))
+
+    # The package's score is its weakest component. An average would let a
+    # HARDENED spec pay for an unsafe one, which is the failure being closed.
+    if scores:
+        measurements["score"] = min(scores)
+        measurements["components_audited"] = len(scores)
+    return VerificationResult("H2", not findings, findings, measurements)
+
+
+def baseline_score_groups(scores):
+    """Normalise `baseline_scores` into [(label, {metric: value})].
+
+    Two shapes are in circulation and both are legitimate: a flat
+    {metric: value} for a single prompt package, and a nested
+    {agent: {metric: value}} when one package covers several agents.
+
+    This lives in one place because the last time it did not, the two readers
+    disagreed and each punished a different producer. First the acceptance gate
+    read only the nested form, so a flat H3 measured nothing and failed on "no
+    numeric values reported". Then that gate was taught both shapes and staging
+    was not, so a live agent returning the nested form - every score between
+    0.88 and 0.93 against a floor of 0.85 - was rejected with "baseline scores
+    below the 0.85 acceptance threshold", which was simply untrue: the flat
+    lookup found no key and read 0.0.
+
+    Every reader of this field calls this function. Adding a third shape means
+    changing one place, and no reader can drift from another again.
+    """
+    if not isinstance(scores, dict) or not scores:
+        return []
+    if any(isinstance(v, dict) for v in scores.values()):
+        return [(name, entry) for name, entry in scores.items()
+                if isinstance(entry, dict)]
+    return [("baseline", scores)]
 
 
 def verify_h3(payload, repo_root, floor=DEFAULT_EVAL_FLOOR):
@@ -135,20 +211,7 @@ def verify_h3(payload, repo_root, floor=DEFAULT_EVAL_FLOOR):
     if not isinstance(scores, dict) or not scores:
         return VerificationResult("H3", False, ["baseline_scores is missing or empty"])
 
-    # Two shapes are in circulation and both are legitimate: a flat
-    # {metric: value} for a single prompt package - which is what
-    # `stage_artifact` enforces and what `_contract_instruction` tells live
-    # agents to emit - and a nested {agent: {metric: value}} when one package
-    # covers several agents. This function previously read only the nested form,
-    # so the flat form measured nothing and failed on "no numeric values
-    # reported": an H3 produced exactly as instructed could never clear its own
-    # acceptance gate. Read both rather than declare one of the two producers
-    # wrong after the fact.
-    if any(isinstance(v, dict) for v in scores.values()):
-        groups = [(name, entry) for name, entry in scores.items()
-                  if isinstance(entry, dict)]
-    else:
-        groups = [("baseline", scores)]
+    groups = baseline_score_groups(scores)
 
     findings = []
     measured = {}
