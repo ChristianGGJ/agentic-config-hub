@@ -1,0 +1,77 @@
+{
+  "initial_capital": 100000.0,
+  "cash": 9944.994999999999,
+  "total_equity": 99854.35870272,
+  "peak_equity": 100000.0,
+  "drawdown_pct": 0.0015,
+  "positions": {
+    "VOO": {
+      "shares": 42.189079,
+      "avg_price": 703.2625599999999
+    },
+    "QQQ": {
+      "shares": 28.63352,
+      "avg_price": 715.5948799999999
+    },
+    "GLD": {
+      "shares": 25.227424,
+      "avg_price": 399.16876999999994
+    },
+    "TLT": {
+      "shares": 111.302077,
+      "avg_price": 80.95087
+    },
+    "BTC": {
+      "shares": 0.164928,
+      "avg_price": 77367.29
+    },
+    "ETH": {
+      "shares": 3.184735,
+      "avg_price": 2515.12261
+    }
+  },
+  "trade_history": [
+    {
+      "action": "BUY",
+      "ticker": "VOO",
+      "shares": 42.1891,
+      "price": 703.26,
+      "fee": 14.84
+    },
+    {
+      "action": "BUY",
+      "ticker": "QQQ",
+      "shares": 28.6335,
+      "price": 715.59,
+      "fee": 10.25
+    },
+    {
+      "action": "BUY",
+      "ticker": "GLD",
+      "shares": 25.2274,
+      "price": 399.17,
+      "fee": 5.04
+    },
+    {
+      "action": "BUY",
+      "ticker": "TLT",
+      "shares": 111.3021,
+      "price": 80.95,
+      "fee": 4.5
+    },
+    {
+      "action": "BUY",
+      "ticker": "BTC",
+      "shares": 0.1649,
+      "price": 77367.29,
+      "fee": 6.38
+    },
+    {
+      "action": "BUY",
+      "ticker": "ETH",
+      "shares": 3.1847,
+      "price": 2515.12,
+      "fee": 4.0
+    }
+  ]
+}
