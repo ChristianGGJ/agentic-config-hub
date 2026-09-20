@@ -1,0 +1,32 @@
+{
+  "$schema": "agentic-config-hub/contracts/v1",
+  "contract_type": "H6_MultiModal_Package",
+  "package_id": "H6_package_1789798689",
+  "title": "Agentic Config Hub — Entregable Ejecutivo de Fase 2",
+  "metadata": {
+    "generated_at": "2026-09-19T06:18:09Z",
+    "source_db": ".workflow_state.db",
+    "environment": "Windows 11 NTFS | Python 3.8+ Stdlib"
+  },
+  "artifacts": {
+    "presentation_deck": {
+      "format": "marp-markdown",
+      "relative_path": "deck.marp.md",
+      "sha256": "f25ae6b9787a178bf7658107bc8920b830cab7daffcdeb047f4d41501aa29c0b",
+      "target_harness": "Claude Slides / Marp CLI"
+    },
+    "architecture_diagram": {
+      "format": "mermaid",
+      "relative_path": "architecture.mermaid",
+      "sha256": "514cc4070d57585dc4459b658398b921713dc97a990215b88006c928799cc5f0",
+      "target_harness": "Google Antigravity Auxiliary Pane"
+    },
+    "executive_brief": {
+      "format": "html5-print-ready",
+      "relative_path": "executive_brief.html",
+      "sha256": "7eed2d5f3e0a3e60ffabaabe1c8dc52bb56f47672b5a410f83337c836ac97469",
+      "target_harness": "Universal Browser / PDF Export"
+    }
+  },
+  "package_sha256": "e2d9ca5a203007fed56cd812d545c0c3ac71b94ef78a4b8ca9dcf6aecf33634e"
+}

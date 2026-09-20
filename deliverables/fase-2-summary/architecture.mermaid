@@ -1,0 +1,32 @@
+flowchart TD
+    subgraph C1["CAPA 1: PRODUCCIÓN DETERMINISTA"]
+        direction TB
+        DAG["WorkflowDAG Engine<br/>(Kahn Algorithm)"] -->|in-degree 0| DISP["Team Dispatcher<br/>(Harness X Adapter)"]
+        DISP -->|add -B & copytree| WT["Git Worktrees Aislados<br/>(.claude/worktrees/)"]
+        WT -->|spawn supervision| JOB["Windows Job Object<br/>(Kernel Auto-Kill 0x2000)"]
+    end
+
+    subgraph C2["CAPA 2: AUDITORÍA ADVERSARIAL"]
+        direction TB
+        STG["Two-Phase Staging<br/>(staged_artifacts)"] --> AUD["Security Auditor<br/>(cs-agent-security-auditor)"]
+        AUD -->|Evaluator-Optimizer| VLD{"Veredicto H4<br/>Score >= 90?"}
+        VLD -->|PASS| PROM["Autorización de Promoción"]
+        VLD -->|FAIL| REM["Remediación Quirúrgica<br/>(Exit Conditions)"]
+        REM -->|Búsqueda Dirigida| DISP
+    end
+
+    subgraph C3["CAPA 3: PERSISTENCIA ACID EN WAL"]
+        direction TB
+        PROM --> COMMIT["Atomic BEGIN IMMEDIATE"]
+        COMMIT --> DB[("SQLite WAL Store<br/>.workflow_state.db")]
+        DB --> LEDGER["committed_contracts<br/>(SHA-256 Verificado)"]
+        DB --> AUDLOG["audit_feedback_log"]
+    end
+
+    subgraph OBS["OBSERVABILIDAD REACTIVA EN O(1)"]
+        direction TB
+        DB -.->|PRAGMA data_version;| MON["Workflow Monitor<br/>(TUI / Web Dashboard)"]
+        DB -.->|mode=ro URI| MCP["Suite de Micro-Servidores MCP<br/>(sqlite_ledger / worktree_manager)"]
+    end
+
+    WT --> STG

@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Agentic Config Hub — Entregable Ejecutivo de Fase 2</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 20mm;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: #24292f;
+      background: #ffffff;
+      line-height: 1.6;
+      margin: 0;
+      padding: 30px;
+    }
+    .header {
+      border-bottom: 3px solid #0969da;
+      padding-bottom: 15px;
+      margin-bottom: 25px;
+    }
+    h1 { color: #0969da; margin: 0 0 10px 0; font-size: 26px; }
+    .meta { font-size: 13px; color: #57606a; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 15px;
+      margin: 25px 0;
+    }
+    .kpi-card {
+      background: #f6f8fa;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      padding: 15px;
+      text-align: center;
+    }
+    .kpi-num {
+      font-size: 28px;
+      font-weight: bold;
+      color: #1a7f37;
+      margin-bottom: 5px;
+    }
+    .kpi-label {
+      font-size: 12px;
+      color: #57606a;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    h2 {
+      color: #1f2328;
+      border-bottom: 1px solid #d0d7de;
+      padding-bottom: 8px;
+      margin-top: 30px;
+      font-size: 18px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 15px 0;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 8px 12px;
+      border: 1px solid #d0d7de;
+      text-align: left;
+    }
+    th { background: #f6f8fa; color: #24292f; }
+    .badge-pass {
+      background: #dafbe1;
+      color: #1a7f37;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-weight: bold;
+      font-size: 11px;
+    }
+    figure.arch {
+      margin: 0 0 24px 0;
+      background: #f6f8fa;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      padding: 12px;
+    }
+    figure.arch svg { display: block; width: 100%; height: auto; }
+    figure.arch figcaption {
+      margin-top: 10px;
+      font-size: 11px;
+      color: #57606a;
+      line-height: 1.5;
+    }
+    .footer {
+      margin-top: 40px;
+      border-top: 1px solid #d0d7de;
+      padding-top: 15px;
+      font-size: 12px;
+      color: #57606a;
+      display: flex;
+      justify-content: space-between;
+    }
+    @media print {
+      body { padding: 0; }
+      .no-print { display: none; }
+    }
+  </style>
+  <!--
+    No script tag here, deliberately.
+
+    This document used to import Mermaid from cdn.jsdelivr.net to render the
+    architecture diagram. That made a deliverable of a repository whose stated
+    guarantee is "deterministic, fast, offline" depend on a live network fetch:
+    the compiler was standard-library-only, but its output was not offline.
+    Phase 3 audit finding F6.
+
+    The diagram source below is already inside a styled <pre> block, so it stays
+    fully legible with no renderer. To view it as a rendered graph, open the
+    sibling architecture.mermaid file in any Mermaid-capable tool.
+  -->
+</head>
+<body>
+  <div class="header">
+    <h1>Agentic Config Hub — Entregable Ejecutivo de Fase 2</h1>
+    <div class="meta">
+      <strong>Proyecto:</strong> agentic-config-hub &nbsp;|&nbsp;
+      <strong>Contrato:</strong> H6_MultiModal_Package &nbsp;|&nbsp;
+      <strong>Fecha:</strong> 2026-09-19 00:18:09 &nbsp;|&nbsp;
+      <strong>Entorno:</strong> Windows 11 NTFS (Python 3.8+ Stdlib)
+    </div>
+  </div>
+
+  <p>Consolidación de capacidades del runtime determinista, micro-servidores MCP, resiliencia Windows NTFS y observabilidad en O(1).</p>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-num">22</div>
+      <div class="kpi-label">Contratos Promovidos</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-num">14</div>
+      <div class="kpi-label">Auditorías Formadas</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-num">85.7%</div>
+      <div class="kpi-label">Tasa de Aprobación</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-num">94.3/100</div>
+      <div class="kpi-label">Score Promedio H4</div>
+    </div>
+  </div>
+
+  <h2>1. Diagrama de Arquitectura del Runtime ('Algorithm Over AI')</h2>
+  <figure class="arch">
+<svg viewBox="0 0 900 654" width="100%" role="img" aria-label="Diagrama de arquitectura del runtime" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, system-ui, sans-serif">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#57606a"/></marker></defs>
+<rect width="900" height="654" fill="#ffffff"/>
+<rect x="52" y="18" width="830" height="132" rx="8" fill="#0969da11" stroke="#0969da" stroke-width="1.5"/>
+<text x="66" y="42" font-size="13" font-weight="700" fill="#0969da">CAPA 1: PRODUCCION DETERMINISTA</text>
+<rect x="50" y="62" width="195" height="58" rx="6" fill="#ffffff" stroke="#0969da" stroke-width="1.2"/>
+<text x="147" y="86" font-size="12" font-weight="600" text-anchor="middle" fill="#1f2328">WorkflowDAG Engine</text>
+<text x="147" y="103" font-size="10.5" text-anchor="middle" fill="#57606a">Kahn Algorithm</text>
+<line x1="247" y1="91" x2="260" y2="91" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/>
+<rect x="263" y="62" width="195" height="58" rx="6" fill="#ffffff" stroke="#0969da" stroke-width="1.2"/>
+<text x="360" y="86" font-size="12" font-weight="600" text-anchor="middle" fill="#1f2328">Team Dispatcher</text>
+<text x="360" y="103" font-size="10.5" text-anchor="middle" fill="#57606a">Harness X Adapter</text>
+<line x1="460" y1="91" x2="473" y2="91" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/>
+<rect x="476" y="62" width="195" height="58" rx="6" fill="#ffffff" stroke="#0969da" stroke-width="1.2"/>
+<text x="573" y="86" font-size="12" font-weight="600" text-anchor="middle" fill="#1f2328">Git Worktrees</text>
+<text x="573" y="103" font-size="10.5" text-anchor="middle" fill="#57606a">aislados por tarea</text>
+<line x1="673" y1="91" x2="686" y2="91" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/>
+<rect x="689" y="62" width="195" height="58" rx="6" fill="#ffffff" stroke="#0969da" stroke-width="1.2"/>
+<text x="786" y="86" font-size="12" font-weight="600" text-anchor="middle" fill="#1f2328">Windows Job Object</text>
+<text x="786" y="103" font-size="10.5" text-anchor="middle" fill="#57606a">auto-kill 0x2000</text>
+<rect x="52" y="180" width="830" height="132" rx="8" fill="#8250df11" stroke="#8250df" stroke-width="1.5"/>
+<text x="66" y="204" font-size="13" font-weight="700" fill="#8250df">CAPA 2: AUDITORIA ADVERSARIAL</text>
+<rect x="50" y="224" width="195" height="58" rx="6" fill="#ffffff" stroke="#8250df" stroke-width="1.2"/>
+<text x="147" y="248" font-size="12" font-weight="600" text-anchor="middle" fill="#1f2328">Two-Phase Staging</text>
+<text x="147" y="265" font-size="10.5" text-anchor="middle" fill="#57606a">staged_artifacts</text>
+<line x1="247" y1="253" x2="260" y2="253" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/>
+<rect x="263" y="224" width="195" height="58" rx="6" fill="#ffffff" stroke="#8250df" stroke-width="1.2"/>
+<text x="360" y="248" font-size="12" font-weight="600" text-anchor="middle" fill="#1f2328">Security Auditor</text>
+<text x="360" y="265" font-size="10.5" text-anchor="middle" fill="#57606a">cs-agent-security-auditor</text>
+<line x1="460" y1="253" x2="473" y2="253" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/>
+<rect x="476" y="224" width="195" height="58" rx="6" fill="#ffffff" stroke="#8250df" stroke-width="1.2"/>
+<text x="573" y="248" font-size="12" font-weight="600" text-anchor="middle" fill="#1f2328">Veredicto H4</text>
+<text x="573" y="265" font-size="10.5" text-anchor="middle" fill="#57606a">score &gt;= 90 ?</text>
+<line x1="673" y1="253" x2="686" y2="253" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/>
+<rect x="689" y="224" width="195" height="58" rx="6" fill="#ffffff" stroke="#8250df" stroke-width="1.2"/>
+<text x="786" y="248" font-size="12" font-weight="600" text-anchor="middle" fill="#1f2328">Remediacion</text>
+<text x="786" y="265" font-size="10.5" text-anchor="middle" fill="#57606a">exit conditions</text>
+<rect x="52" y="342" width="830" height="132" rx="8" fill="#1a7f3711" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="66" y="366" font-size="13" font-weight="700" fill="#1a7f37">CAPA 3: PERSISTENCIA ACID EN WAL</text>
+<rect x="50" y="386" width="195" height="58" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.2"/>
+<text x="147" y="410" font-size="12" font-weight="600" text-anchor="middle" fill="#1f2328">Atomic BEGIN</text>
+<text x="147" y="427" font-size="10.5" text-anchor="middle" fill="#57606a">IMMEDIATE</text>
+<line x1="247" y1="415" x2="260" y2="415" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/>
+<rect x="263" y="386" width="195" height="58" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.2"/>
+<text x="360" y="410" font-size="12" font-weight="600" text-anchor="middle" fill="#1f2328">SQLite WAL Store</text>
+<text x="360" y="427" font-size="10.5" text-anchor="middle" fill="#57606a">.workflow_state.db</text>
+<line x1="460" y1="415" x2="473" y2="415" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/>
+<rect x="476" y="386" width="195" height="58" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.2"/>
+<text x="573" y="410" font-size="12" font-weight="600" text-anchor="middle" fill="#1f2328">committed_contracts</text>
+<text x="573" y="427" font-size="10.5" text-anchor="middle" fill="#57606a">SHA-256 verificado</text>
+<line x1="673" y1="415" x2="686" y2="415" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/>
+<rect x="689" y="386" width="195" height="58" rx="6" fill="#ffffff" stroke="#1a7f37" stroke-width="1.2"/>
+<text x="786" y="410" font-size="12" font-weight="600" text-anchor="middle" fill="#1f2328">audit_feedback_log</text>
+<text x="786" y="427" font-size="10.5" text-anchor="middle" fill="#57606a">veredictos H4</text>
+<rect x="52" y="504" width="830" height="132" rx="8" fill="#bf870011" stroke="#bf8700" stroke-width="1.5"/>
+<text x="66" y="528" font-size="13" font-weight="700" fill="#bf8700">OBSERVABILIDAD REACTIVA EN O(1)</text>
+<rect x="50" y="548" width="195" height="58" rx="6" fill="#ffffff" stroke="#bf8700" stroke-width="1.2"/>
+<text x="147" y="572" font-size="12" font-weight="600" text-anchor="middle" fill="#1f2328">Workflow Monitor</text>
+<text x="147" y="589" font-size="10.5" text-anchor="middle" fill="#57606a">TUI / Web Dashboard</text>
+<line x1="247" y1="577" x2="260" y2="577" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/>
+<rect x="263" y="548" width="195" height="58" rx="6" fill="#ffffff" stroke="#bf8700" stroke-width="1.2"/>
+<text x="360" y="572" font-size="12" font-weight="600" text-anchor="middle" fill="#1f2328">Micro-servidores MCP</text>
+<text x="360" y="589" font-size="10.5" text-anchor="middle" fill="#57606a">sqlite_ledger / worktree</text>
+<line x1="460" y1="577" x2="473" y2="577" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/>
+<rect x="476" y="548" width="195" height="58" rx="6" fill="#ffffff" stroke="#bf8700" stroke-width="1.2"/>
+<text x="573" y="572" font-size="12" font-weight="600" text-anchor="middle" fill="#1f2328">HUMAN GATE</text>
+<text x="573" y="589" font-size="10.5" text-anchor="middle" fill="#57606a">approval_log</text>
+<line x1="673" y1="577" x2="686" y2="577" stroke="#57606a" stroke-width="1.4" marker-end="url(#ah)"/>
+<rect x="689" y="548" width="195" height="58" rx="6" fill="#ffffff" stroke="#bf8700" stroke-width="1.2"/>
+<text x="786" y="572" font-size="12" font-weight="600" text-anchor="middle" fill="#1f2328">PRAGMA data_version</text>
+<text x="786" y="589" font-size="10.5" text-anchor="middle" fill="#57606a">invalidacion O(1)</text>
+<line x1="467" y1="152" x2="467" y2="177" stroke="#57606a" stroke-width="1.6" marker-end="url(#ah)"/>
+<text x="477" y="170" font-size="10.5" fill="#57606a">artefactos staged</text>
+<line x1="467" y1="314" x2="467" y2="339" stroke="#57606a" stroke-width="1.6" marker-end="url(#ah)"/>
+<text x="477" y="332" font-size="10.5" fill="#57606a">PASS: promocion atomica</text>
+<line x1="467" y1="476" x2="467" y2="501" stroke="#57606a" stroke-width="1.6" marker-end="url(#ah)" stroke-dasharray="5 4"/>
+<text x="477" y="494" font-size="10.5" fill="#57606a">PRAGMA data_version (solo lectura)</text>
+<path d="M 52 286 H 30 V 124 H 48" fill="none" stroke="#cf222e" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ah)"/>
+<text x="26" y="174" font-size="10.5" font-weight="600" fill="#cf222e" text-anchor="middle" transform="rotate(-90 26 174)">FAIL: remediacion dirigida</text>
+</svg>
+    <figcaption>Diagrama generado como SVG inline en tiempo de compilacion: sin
+    dependencias externas, sin red, identico en cada ejecucion. La fuente Mermaid
+    equivalente se entrega aparte en <code>architecture.mermaid</code>.</figcaption>
+  </figure>
+
+  <h2>2. Resumen de Auditorías Adversariales Recientes (Capa 2)</h2>
+  <table>
+    <thead>
+      <tr><th>ID</th><th>Tarea Evaluada</th><th>Veredicto</th><th>Score</th><th>Latencia</th><th>Fecha</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>#14</td>
+        <td><strong>opportunity-3-h6-deliverable-compiler</strong></td>
+        <td><span class="badge-pass">PASS</span></td>
+        <td><strong>100/100</strong></td>
+        <td>60.0 ms</td>
+        <td>2026-09-19 04:02:57</td>
+      </tr>
+      <tr>
+        <td>#13</td>
+        <td><strong>opportunity-6-workflow-monitor</strong></td>
+        <td><span class="badge-pass">PASS</span></td>
+        <td><strong>100/100</strong></td>
+        <td>50.0 ms</td>
+        <td>2026-09-19 03:56:24</td>
+      </tr>
+      <tr>
+        <td>#12</td>
+        <td><strong>opportunity-4-tmux-resolution</strong></td>
+        <td><span class="badge-pass">PASS</span></td>
+        <td><strong>100/100</strong></td>
+        <td>200.0 ms</td>
+        <td>2026-09-19 03:43:49</td>
+      </tr>
+      <tr>
+        <td>#11</td>
+        <td><strong>mcp-modular-suite</strong></td>
+        <td><span class="badge-pass">PASS</span></td>
+        <td><strong>100/100</strong></td>
+        <td>342.0 ms</td>
+        <td>2026-09-19 03:09:37</td>
+      </tr>
+      <tr>
+        <td>#10</td>
+        <td><strong>agent-compiler-and-graph-resume</strong></td>
+        <td><span class="badge-pass">PASS</span></td>
+        <td><strong>100/100</strong></td>
+        <td>450.0 ms</td>
+        <td>2026-09-19 02:59:43</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>3. Contratos Inmutables Comprometidos en SQLite WAL (Capa 3)</h2>
+  <table>
+    <thead>
+      <tr><th>Superpaso</th><th>Tipo</th><th>Identificador de Contrato</th><th>Productor</th><th>Checksum SHA-256</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Superpaso 10</td>
+        <td><code>H5</code></td>
+        <td><strong>H5_phase2_closure_handoff</strong></td>
+        <td>antigravity-lead-orchestrator</td>
+        <td><code>93d86c90c7eedf21...</code></td>
+      </tr>
+      <tr>
+        <td>Superpaso 9</td>
+        <td><code>H6</code></td>
+        <td><strong>H6_package_1789790504</strong></td>
+        <td>deliverable-compiler</td>
+        <td><code>49893f0eff01abf1...</code></td>
+      </tr>
+      <tr>
+        <td>Superpaso 9</td>
+        <td><code>H4</code></td>
+        <td><strong>H4_audit-verdict-superstep-9</strong></td>
+        <td>cs-agent-security-auditor</td>
+        <td><code>e3364443d06b3b00...</code></td>
+      </tr>
+      <tr>
+        <td>Superpaso 8</td>
+        <td><code>H2</code></td>
+        <td><strong>H2_opportunity-6-monitor_8</strong></td>
+        <td>opportunity-6-workflow-monitor</td>
+        <td><code>3e47eb0b46d40757...</code></td>
+      </tr>
+      <tr>
+        <td>Superpaso 8</td>
+        <td><code>H4</code></td>
+        <td><strong>H4_audit-verdict-superstep-8</strong></td>
+        <td>cs-agent-security-auditor</td>
+        <td><code>e036f2c90865a5ed...</code></td>
+      </tr>
+      <tr>
+        <td>Superpaso 7</td>
+        <td><code>H2</code></td>
+        <td><strong>H2_opportunity-4-resolution_7</strong></td>
+        <td>opportunity-4-tmux-resolution</td>
+        <td><code>d935c3713490b052...</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="footer">
+    <div>Certificado por Auditor Adversarial Independiente (Capa 2)</div>
+    <div>agentic-config-hub — Página 1 de 1</div>
+  </div>
+</body>
+</html>
