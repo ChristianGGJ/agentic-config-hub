@@ -5,9 +5,22 @@ Part of the agentic-system-architect skill (engineering/ POWERFUL tier).
 
 loop_auditor.py scores an agent configuration markdown file against a
 100-point rubric of loop-safety and defensive Human-in-the-Loop (HITL)
-controls. Every check is a case-insensitive regular-expression search over
-the whole file content -- fully deterministic, no LLM calls, no network
-access, standard library only.
+controls -- fully deterministic, no LLM calls, no network access, standard
+library only.
+
+What the score does and does not mean. Each check is a case-insensitive
+regular expression, so this measures whether a control is STATED, never
+whether it is implemented or honoured. It is a drafting aid and a floor, not
+evidence of safety, and a passing score is the beginning of a review rather
+than a substitute for one.
+
+Two rules keep that floor honest, both added after measuring how low it had
+been: a term only counts inside a unit of real prose (see MIN_UNIT_WORDS),
+because a file of ten bare keywords used to score 100/100 and an HTML comment
+could lift a real spec from 80 to 100; and checks that presuppose the agent
+can change something are waived for a read-only agent (see MUTATION_ONLY_CHECKS)
+rather than charged against it, with the score normalised over what applies.
+The report always names the detected class and any waived checks.
 
 Rubric (100 points total):
     Category A -- Loop Safety       (30 pts): A1 max-iterations counter,
@@ -72,6 +85,152 @@ TOOL_NAME = "loop_auditor"
 TOTAL_POINTS = 100
 
 # ---------------------------------------------------------------------------
+# Evidence rules: WHERE a term has to appear before it counts
+#
+# Every check used to be a regex over the raw file, and the consequence was
+# measured rather than argued: a file of ten bare keywords scored 100/100
+# HARDENED, while a real 8,646-character specification for two agents scored 80.
+# Appending `<!-- irreversible manifest "handoff report" -->` to that spec - an
+# HTML comment that never renders - took it to 100. The CI merge gate
+# `--min-score 90` was evadable with a comment.
+#
+# A term now only counts as evidence when it appears inside a unit of actual
+# prose. That does not make the auditor understand English; it makes the cheapest
+# ways of satisfying it stop working.
+# ---------------------------------------------------------------------------
+
+#: Minimum words in a text unit before anything inside it counts as a statement.
+#: A heading carries its body, so "## Approval and Irreversibility" is judged
+#: together with the paragraph under it rather than as three words.
+MIN_UNIT_WORDS = 8
+
+#: Above this share of rubric vocabulary, a unit is a list of terms rather than a
+#: statement about them. Tuned against the two known shapes: a keyword dump runs
+#: at 1.0, a real table row ("| max_iterations | 5 analysis passes over the same
+#: diff (hard cap). |") runs near 0.1.
+MAX_TERM_DENSITY = 0.5
+
+#: The vocabulary the rubric searches for, used only for the density test above.
+RUBRIC_TERMS = frozenset("""
+max_iterations maxiterations iteration attempt attempts limit no_progress
+noprogress progress stall oscillation oscillate oscillates duplicate dedup
+budget token tokens time tool call calls human gate approval approve approves
+confirmation irreversible irreversibility escalate escalates escalation
+discovery read only readonly manifest self review handoff report contract
+output allowed forbidden boundary boundaries scope paths tools restrictions
+allowlist whitelist exit condition conditions success predicate criteria
+""".split())
+
+_HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
+_HEADING_RE = re.compile(r"^\s{0,3}#{1,6}\s")
+_WORD_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+def prose_units(content):
+    """Split a config into the units a term may count inside.
+
+    A heading opens a unit that runs to the next heading, so a term stated in a
+    section title is judged with the body that explains it. Everything else is
+    judged line by line, which is what stops a bare list of keywords from
+    reading as a set of claims.
+    """
+    text = _HTML_COMMENT_RE.sub(" ", content)
+    units = []
+    current = None
+    for line in text.split("\n"):
+        if _HEADING_RE.match(line):
+            if current is not None:
+                units.append(current)
+            current = [line]
+        elif current is not None:
+            current.append(line)
+        else:
+            units.append([line])
+    if current is not None:
+        units.append(current)
+    return ["\n".join(unit) for unit in units]
+
+
+def is_prose(unit):
+    """True when a unit is a statement rather than a list of rubric terms."""
+    words = [w.lower() for w in _WORD_RE.findall(unit)]
+    if len(words) < MIN_UNIT_WORDS:
+        return False
+    unique = set(words)
+    hits = len(unique & RUBRIC_TERMS)
+    return (hits / float(len(unique))) <= MAX_TERM_DENSITY
+
+
+def check_is_satisfied(pattern, units):
+    """A check passes only where its pattern matches inside a prose unit."""
+    for unit in units:
+        if not is_prose(unit):
+            continue
+        if re.search(pattern, unit, re.IGNORECASE):
+            return True
+    return False
+
+
+# ---------------------------------------------------------------------------
+# Agent class: which checks an agent can even be asked to satisfy
+#
+# The rubric applied all fifteen checks to every agent regardless of what it can
+# do. A read-only reviewer has no irreversible action to gate (B2, 10 pts) and no
+# implementation phase to write a manifest for (C2, 5 pts) - exactly the 15 points
+# that kept a sound specification under 90. Demanding a control against a risk the
+# agent cannot run is not strictness; it teaches authors to write the words anyway,
+# which is how a rubric stops measuring anything.
+# ---------------------------------------------------------------------------
+
+#: Tools that let an agent change something outside itself.
+MUTATING_TOOLS = frozenset(
+    "write edit multiedit notebookedit bash task webfetch".split())
+
+#: Checks that only apply to an agent that can mutate state.
+MUTATION_ONLY_CHECKS = frozenset(["B2", "C2"])
+
+_FRONTMATTER_TOOLS_RE = re.compile(
+    r"^tools\s*:\s*(.+)$", re.IGNORECASE | re.MULTILINE)
+_READ_ONLY_CLAIM_RE = re.compile(
+    r"(performs no writes|writes nothing|makes no writes|no writes,|"
+    r"read[- ]only agent|this agent only reads|never writes)", re.IGNORECASE)
+
+
+def declared_tools(content):
+    """Tool names the config declares, lowercased. Empty when none are found."""
+    tools = set()
+    for match in _FRONTMATTER_TOOLS_RE.finditer(content):
+        for token in re.split(r"[,\[\]\s]+", match.group(1)):
+            if token:
+                tools.add(token.strip("`'\"").lower())
+    section = re.search(r"^\s{0,3}#{1,6}\s*Tools\s*$(.*?)(^\s{0,3}#{1,6}\s|\Z)",
+                        content, re.IGNORECASE | re.MULTILINE | re.DOTALL)
+    if section:
+        for line in section.group(1).split("\n"):
+            bullet = re.match(r"\s*[-*]\s*`?([A-Za-z_][A-Za-z0-9_]*)`?", line)
+            if bullet:
+                tools.add(bullet.group(1).lower())
+    return tools
+
+
+def classify_agent(content):
+    """Return 'read-only' or 'mutating'.
+
+    Fails closed: an agent is treated as mutating unless it both declares a tool
+    list with nothing mutating in it AND states in prose that it does not write.
+    Either signal alone is too easy to satisfy by accident, and the cost of
+    guessing wrong is waiving the two controls that matter most.
+    """
+    tools = declared_tools(content)
+    if not tools:
+        return "mutating"
+    if tools & MUTATING_TOOLS:
+        return "mutating"
+    if not _READ_ONLY_CLAIM_RE.search(content):
+        return "mutating"
+    return "read-only"
+
+# ---------------------------------------------------------------------------
 # Canonical rubric -- module-level data structure so it is fully auditable.
 # Each category: id, name, max points, and its checks. Each check: id, name,
 # case-insensitive regex pattern, point value, and a remediation hint that
@@ -109,7 +268,10 @@ RUBRIC = [
                         "approval of the change manifest before any write "
                         "occurs."},
         {"id": "B2", "name": "Irreversible-action confirmation", "points": 10,
-         "pattern": r"(irreversible)",
+         # `irreversibility` does not contain `irreversible`; a spec whose
+         # section was "Approval and Irreversibility" lost all 10 points for
+         # using the noun.
+         "pattern": r"(irreversib\w*|cannot be undone|non-reversible|unrecoverable)",
          "remediation": "Add irreversible-action confirmation, e.g.: Any "
                         "irreversible action (delete, deploy, publish) "
                         "requires explicit human confirmation before "
@@ -128,7 +290,7 @@ RUBRIC = [
                         "DISCOVERY (read-only): map scope, constraints and "
                         "boundaries. No writes allowed."},
         {"id": "C2", "name": "Manifest phase", "points": 5,
-         "pattern": r"(manifest)",
+         "pattern": r"(manifest|change plan|plan of (intended )?changes)",
          "remediation": "Document the manifest phase, e.g.: Phase 2 - "
                         "MANIFEST: produce an explicit change manifest (files "
                         "to create/modify, risks, rollback plan)."},
@@ -163,7 +325,7 @@ RUBRIC = [
                         "success_predicate = all acceptance checks pass; "
                         "otherwise max_iterations applies."},
         {"id": "E2", "name": "Structured handoff", "points": 5,
-         "pattern": r"(handoff report|output contract|report format)",
+         "pattern": r"(handoff\s+(report|contract|package|message|payload)|output contract|report format|structured handoff)",
          "remediation": "Define a structured handoff, e.g.: The agent ends "
                         "with a handoff report following the output contract: "
                         "summary, diff, verification results, open risks."},
@@ -207,14 +369,32 @@ def validate_rubric():
 
 def audit_content(content, file_label):
     """Run every rubric check over the file content and build the result."""
+    units = prose_units(content)
+    agent_class = classify_agent(content)
+    waived = (MUTATION_ONLY_CHECKS if agent_class == "read-only" else frozenset())
+
     categories = []
-    score = 0
+    earned_total = 0
+    applicable_total = 0
     failed_checks = 0
     for category in RUBRIC:
         earned = 0
+        applicable = 0
         checks_out = []
         for check in category["checks"]:
-            passed = re.search(check["pattern"], content, re.IGNORECASE) is not None
+            if check["id"] in waived:
+                checks_out.append({
+                    "id": check["id"],
+                    "name": check["name"],
+                    "pattern": check["pattern"],
+                    "passed": None,
+                    "waived": True,
+                    "points": 0,
+                    "remediation": check["remediation"],
+                })
+                continue
+            applicable += check["points"]
+            passed = check_is_satisfied(check["pattern"], units)
             if passed:
                 earned += check["points"]
             else:
@@ -225,24 +405,35 @@ def audit_content(content, file_label):
                     "name": check["name"],
                     "pattern": check["pattern"],
                     "passed": passed,
+                    "waived": False,
                     "points": check["points"],
                     "remediation": check["remediation"],
                 }
             )
-        score += earned
+        earned_total += earned
+        applicable_total += applicable
         categories.append(
             {
                 "id": category["id"],
                 "name": category["name"],
                 "earned": earned,
-                "max": category["max"],
+                "max": applicable,
                 "checks": checks_out,
             }
         )
+
+    # Normalised over what applies, so waiving a check never hands out its points
+    # and never penalises an agent for a control it has no action to guard.
+    score = (int(round(earned_total * 100.0 / applicable_total))
+             if applicable_total else 0)
     return {
         "file": file_label,
         "score": score,
         "grade": grade_for(score),
+        "agent_class": agent_class,
+        "waived_checks": sorted(waived),
+        "earned_points": earned_total,
+        "applicable_points": applicable_total,
         "categories": categories,
         "failed_checks": failed_checks,
     }
@@ -257,6 +448,10 @@ def format_human(result):
     lines.append("LOOP AUDITOR - Loop Engineering & HITL Safety Audit")
     lines.append(sep)
     lines.append("File : %s" % result["file"])
+    lines.append("Class: %s%s" % (
+        result.get("agent_class", "mutating"),
+        ("   (not applicable: %s)" % ", ".join(result["waived_checks"]))
+        if result.get("waived_checks") else ""))
     lines.append("")
 
     lines.append("CATEGORY BREAKDOWN")
@@ -266,8 +461,9 @@ def format_human(result):
     total_checks = 0
     total_passed = 0
     for category in result["categories"]:
-        n_checks = len(category["checks"])
-        n_passed = sum(1 for c in category["checks"] if c["passed"])
+        applicable = [c for c in category["checks"] if not c.get("waived")]
+        n_checks = len(applicable)
+        n_passed = sum(1 for c in applicable if c["passed"])
         total_checks += n_checks
         total_passed += n_passed
         lines.append(
@@ -286,8 +482,8 @@ def format_human(result):
         % (
             "",
             "TOTAL",
-            result["score"],
-            TOTAL_POINTS,
+            result.get("earned_points", result["score"]),
+            result.get("applicable_points", TOTAL_POINTS),
             "%d/%d" % (total_passed, total_checks),
         )
     )
@@ -297,7 +493,7 @@ def format_human(result):
         check
         for category in result["categories"]
         for check in category["checks"]
-        if not check["passed"]
+        if not check.get("waived") and not check["passed"]
     ]
     if failed:
         lines.append("FAILED CHECKS (%d)" % len(failed))
