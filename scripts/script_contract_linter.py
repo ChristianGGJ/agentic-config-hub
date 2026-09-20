@@ -244,6 +244,15 @@ def _local_module_names(path, repo_root):
             full = os.path.join(repo_root, entry)
             if os.path.isdir(full) and not entry.startswith(("." , "__")):
                 search_dirs.append(full)
+    # Skill packages keep their tools one level deeper, at
+    # skills/<name>/scripts/. A test importing loop_auditor from there was
+    # flagged as a third-party dependency, which it plainly is not.
+    skills_root = os.path.join(repo_root, "skills")
+    if os.path.isdir(skills_root):
+        for entry in os.listdir(skills_root):
+            candidate = os.path.join(skills_root, entry, "scripts")
+            if os.path.isdir(candidate):
+                search_dirs.append(candidate)
     for d in search_dirs:
         if not d or not os.path.isdir(d):
             continue
