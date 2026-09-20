@@ -20,6 +20,43 @@ site/
 # Claude Code local settings
 .claude/settings.local.json
 
+# Agent worktrees created by claude_code_adapter / team_dispatcher. These are
+# live `git worktree` checkouts on subagent/* branches - committing them would
+# nest 2,000+ files of a second copy of the repository inside the repository.
+# They are execution state, and their forensic value is in the run ledger and
+# its signed export, not in this history.
+.claude/worktrees/
+
 # Product plane: private/client ecosystems (never committed)
 ecosystems/_local/*
 !ecosystems/_local/.gitkeep
+
+# ---------------------------------------------------------------------------
+# Runtime state (Phase 3 audit, finding F7)
+#
+# The transactional ledger is runtime state, not source. It mutates on every
+# run and carries WAL sidecars that are meaningless outside a live session.
+# Its forensic value is preserved instead by a signed, diffable export:
+#   python scripts/ledger_export.py --out documentation/delivery/ledger-export.json
+# That export is text, reviewable in a pull request, and carries every
+# committed_contracts checksum.
+# ---------------------------------------------------------------------------
+.workflow_state.db
+.workflow_state.db-wal
+.workflow_state.db-shm
+# Any ledger opened under another name via --db, so an alternate run never leaves
+# an untracked binary behind.
+.workflow_*.db
+*.db-wal
+*.db-shm
+
+# Pre-migration backups written by workflow_runner's schema migration.
+*.pre-v*.bak
+*.pre-v*.bak-wal
+*.pre-v*.bak-shm
+
+# Product-plane runtime state that lands in the hub root. Written by
+# ecosystems/autonomous-trading-system/skills/paper-broker-simulator/. The
+# ecosystem should write inside its own tree; until it does, it is ignored here
+# so product-plane state never enters the development plane's history.
+/paper_portfolio.json
