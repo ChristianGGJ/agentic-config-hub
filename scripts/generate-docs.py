@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Generate MkDocs documentation pages from SKILL.md files, agents, and commands."""
 
+import argparse
+import json
 import os
 import re
 import shutil
@@ -333,11 +335,11 @@ def generate_skill_page(skill, domain_key):
 
     title = extract_title(skill_md_path) or prettify(skill["name"])
     title = re.sub(r"[*_`]", "", title)
-    title = re.sub(r"\s*[-—]\s*(POWERFUL|Core|Advanced)\s*$", "", title, flags=re.IGNORECASE)
+    title = re.sub(r"\s*[--]\s*(POWERFUL|Core|Advanced)\s*$", "", title, flags=re.IGNORECASE)
 
     domain_name, _, domain_icon, plugin_name = DOMAINS[domain_key]
     seo_suffix = DOMAIN_SEO_SUFFIX.get(domain_key, "Claude Code Plugin & Agent Skill")
-    seo_title = f"{title} — {seo_suffix}"
+    seo_title = f"{title} - {seo_suffix}"
 
     fm_desc = extract_description_from_frontmatter(skill_md_path)
     desc_platforms = "Claude Code, Codex CLI, Gemini CLI, OpenClaw"
@@ -345,14 +347,14 @@ def generate_skill_page(skill, domain_key):
         clean = fm_desc.strip("'\"").replace('"', "'")
         has_platform = any(k in clean.lower() for k in ["claude code", "codex", "gemini"])
         if len(clean) > 150:
-            truncated = clean[:150].rsplit(" ", 1)[0].rstrip(".,;:—-")
+            truncated = clean[:150].rsplit(" ", 1)[0].rstrip(".,;:--")
             description = f"{truncated}." if has_platform else f"{truncated}. Agent skill for {desc_platforms}."
         else:
             desc_text = clean.rstrip(".")
             description = f"{desc_text}." if has_platform else f"{desc_text}. Agent skill for {desc_platforms}."
     else:
         seo_ctx = DOMAIN_SEO_CONTEXT.get(domain_key, f"agent skill for {domain_name}")
-        description = f"{title} — {seo_ctx}. Works with {desc_platforms}."
+        description = f"{title} - {seo_ctx}. Works with {desc_platforms}."
 
     content_clean = strip_content(content)
     content_clean = rewrite_skill_internal_links(content_clean, skill["rel_path"])
@@ -398,7 +400,14 @@ def generate_nav_entry(skills_by_domain):
     return "\n".join(nav_lines)
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Generate the MkDocs documentation tree from skills, agents "
+                    "and commands.")
+    parser.add_argument("--json", action="store_true",
+                        help="Emit the generation summary as machine-readable JSON.")
+    args = parser.parse_args(argv)
+
     # Clean previous generated folders inside docs/
     for sub in ["skills", "agents", "commands"]:
         d = os.path.join(DOCS_DIR, sub)
@@ -450,8 +459,8 @@ def main():
 
         domain_seo_ctx = DOMAIN_SEO_CONTEXT.get(domain_key, f"agent skills for {domain_name}")
         index_content = f'''---
-title: "{domain_name} Skills — Agent Skills & Codex Plugins"
-description: "{skill_count} {domain_name.lower()} skills — {domain_seo_ctx}. Works with Claude Code, Codex CLI, Gemini CLI, and OpenClaw."
+title: "{domain_name} Skills - Agent Skills & Codex Plugins"
+description: "{skill_count} {domain_name.lower()} skills - {domain_seo_ctx}. Works with Claude Code, Codex CLI, Gemini CLI, and OpenClaw."
 ---
 
 <div class="domain-header" markdown>
@@ -501,15 +510,15 @@ description: "{skill_count} {domain_name.lower()} skills — {domain_seo_ctx}. W
             content_clean = rewrite_relative_links(content_clean, rel)
             content_clean = rewrite_repo_links(content_clean, rel)
 
-            agent_seo_title = f"{title} — AI Coding Agent"
+            agent_seo_title = f"{title} - AI Coding Agent"
             agent_fm_desc = extract_description_from_frontmatter(agent_path)
             if agent_fm_desc:
                 agent_clean = agent_fm_desc.strip("'\"").replace('"', "'")
                 if len(agent_clean) > 150:
-                    agent_clean = agent_clean[:150].rsplit(" ", 1)[0].rstrip(".,;:—-")
+                    agent_clean = agent_clean[:150].rsplit(" ", 1)[0].rstrip(".,;:--")
                 agent_desc = f"{agent_clean}. Agent-native orchestrator for Claude Code."
             else:
-                agent_desc = f"{title} — agent-native AI orchestrator. Works with Claude Code."
+                agent_desc = f"{title} - agent-native AI orchestrator. Works with Claude Code."
 
             page = f'''---
 title: "{agent_seo_title}"
@@ -544,7 +553,7 @@ description: "{agent_desc}"
 """
 
         idx = f'''---
-title: "AI Coding Agents — Agent-Native Orchestrators"
+title: "AI Coding Agents - Agent-Native Orchestrators"
 description: "{agent_count} agent-native orchestrators for Claude Code, Codex, and Gemini CLI."
 ---
 
@@ -591,13 +600,13 @@ description: "{agent_count} agent-native orchestrators for Claude Code, Codex, a
             if cmd_fm_desc:
                 cmd_clean = cmd_fm_desc.strip("'\"").replace('"', "'")
                 if len(cmd_clean) > 150:
-                    cmd_clean = cmd_clean[:150].rsplit(" ", 1)[0].rstrip(".,;:—-")
+                    cmd_clean = cmd_clean[:150].rsplit(" ", 1)[0].rstrip(".,;:--")
                 cmd_desc = f"{cmd_clean}. Slash command for Claude Code, Codex CLI, Gemini CLI."
             else:
-                cmd_desc = f"/{cmd_name} — slash command for Claude Code, Codex CLI, and Gemini CLI. Run directly in your AI coding agent."
+                cmd_desc = f"/{cmd_name} - slash command for Claude Code, Codex CLI, and Gemini CLI. Run directly in your AI coding agent."
 
             page = f'''---
-title: "/{cmd_name} — Slash Command for AI Coding Agents"
+title: "/{cmd_name} - Slash Command for AI Coding Agents"
 description: "{cmd_desc}"
 ---
 
@@ -633,7 +642,7 @@ description: "{cmd_desc}"
 """
 
         idx = f'''---
-title: "Slash Commands — AI Coding Agent Commands"
+title: "Slash Commands - AI Coding Agent Commands"
 description: "{cmd_count} slash commands for Claude Code, Codex CLI, and Gemini CLI."
 ---
 
@@ -671,10 +680,20 @@ description: "Curated library of production-ready configurations for AI agents a
             f.write(readme_page)
 
     # Print summary
-    print(f"Generated {total} skill pages across {len(skills_by_domain)} domains.")
-    print(f"Generated {agent_count} agent pages.")
-    print(f"Generated {cmd_count} command pages.")
-    print(f"Total: {total + agent_count + cmd_count} pages.")
+    if args.json:
+        print(json.dumps({
+            "tool": "generate-docs",
+            "skill_pages": total,
+            "domains": len(skills_by_domain),
+            "agent_pages": agent_count,
+            "command_pages": cmd_count,
+            "total_pages": total + agent_count + cmd_count,
+        }, indent=2))
+    else:
+        print(f"Generated {total} skill pages across {len(skills_by_domain)} domains.")
+        print(f"Generated {agent_count} agent pages.")
+        print(f"Generated {cmd_count} command pages.")
+        print(f"Total: {total + agent_count + cmd_count} pages.")
 
 
 if __name__ == "__main__":

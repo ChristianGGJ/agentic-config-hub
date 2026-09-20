@@ -246,6 +246,8 @@ def main():
     parser = argparse.ArgumentParser(description="Sync Gemini skills")
     parser.add_argument("--dry-run", "-n", action="store_true")
     parser.add_argument("--verbose", "-v", action="store_true")
+    parser.add_argument("--json", action="store_true",
+                        help="Emit the sync summary as machine-readable JSON.")
     args = parser.parse_args()
 
     repo_root = Path(__file__).resolve().parent.parent
@@ -258,6 +260,14 @@ def main():
     symlink_results = create_symlinks(repo_root, skills, args.dry_run, args.verbose)
     generate_skills_index(repo_root, skills, args.dry_run)
 
+    if args.json:
+        print(json.dumps({
+            "tool": "sync-gemini-skills",
+            "dry_run": args.dry_run,
+            "synced": len(skills),
+            "created": len(symlink_results["created"]),
+        }, indent=2))
+        return
     print(f"Total items synced for Gemini CLI: {len(skills)}")
     print(f"Created: {len(symlink_results['created'])}")
     print(f"Updated: {len(symlink_results['updated'])}")

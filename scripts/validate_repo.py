@@ -64,6 +64,14 @@ def check_python_syntax(repo_root):
             if eco_scripts.is_dir():
                 python_files.extend(eco_scripts.glob("*.py"))
 
+    # 4. Phase 2 runtime surface. These directories were outside the validator's
+    #    reach entirely until the Phase 3 audit (finding F1), so nothing in them
+    #    was ever compiled by the gate.
+    for extra in ("mcp_servers", "tests"):
+        extra_dir = repo_root / extra
+        if extra_dir.is_dir():
+            python_files.extend(extra_dir.glob("*.py"))
+
     results = []
     all_passed = True
     for py_file in sorted(python_files):
@@ -80,6 +88,40 @@ def check_python_syntax(repo_root):
             "error": stderr.strip() if not passed else ""
         })
     return all_passed, results
+
+def check_script_contract(repo_root):
+    """Run the script contract linter over the repository's Python tooling.
+
+    Compiling a file proves it parses. It proves nothing about the four rules
+    CLAUDE.md actually mandates for scripts: stdlib-only, --help, --json, and
+    ASCII-safe output. Before the Phase 3 audit (finding F1) none of those was
+    checked anywhere, so this gate reported PASS on files it had only parsed.
+
+    Errors fail the gate. Warnings (C7 normalization debt) are reported and do not.
+    """
+    linter = repo_root / "scripts" / "script_contract_linter.py"
+    if not linter.is_file():
+        return True, {"skipped": "script_contract_linter.py not found"}
+
+    targets = [str(repo_root / d) for d in ("scripts", "mcp_servers", "tests")
+               if (repo_root / d).is_dir()]
+    cmd = [sys.executable, str(linter)] + targets + ["--json"]
+    code, stdout, stderr = run_command(cmd)
+    try:
+        report = json.loads(stdout)
+    except (ValueError, TypeError):
+        return False, {"error": "linter produced no parseable JSON",
+                       "stderr": (stderr or "")[:400]}
+
+    return report.get("errors", 0) == 0, {
+        "files_checked": report.get("files_checked", 0),
+        "errors": report.get("errors", 0),
+        "warnings": report.get("warnings", 0),
+        "by_rule": report.get("by_rule", {}),
+        "failing_files": [r["file"] for r in report.get("results", [])
+                          if r.get("errors")],
+    }
+
 
 def check_agents(repo_root):
     """Run loop_auditor.py on all agents/cs-*.md files."""
@@ -250,14 +292,19 @@ def main(argv=None):
     repo_root = Path(__file__).resolve().parent.parent
     
     py_passed, py_res = check_python_syntax(repo_root)
+    contract_passed, contract_res = check_script_contract(repo_root)
     agent_passed, agent_res = check_agents(repo_root)
     wf_passed, wf_res = check_workflows(repo_root)
-    
-    overall_passed = py_passed and agent_passed and wf_passed
-    
+
+    overall_passed = py_passed and contract_passed and agent_passed and wf_passed
+
     if args.json:
         report = {
             "passed": overall_passed,
+            "script_contract": {
+                "passed": contract_passed,
+                "results": contract_res
+            },
             "python_compilation": {
                 "passed": py_passed,
                 "results": py_res
@@ -274,7 +321,24 @@ def main(argv=None):
         print(json.dumps(report, indent=2))
     else:
         print_human_report(py_passed, py_res, agent_passed, agent_res, wf_passed, wf_res)
-        
+        print("")
+        print("SCRIPT CONTRACT (stdlib / --help / --json / ASCII output)")
+        print("-" * 68)
+        if "skipped" in contract_res:
+            print("[SKIP] %s" % contract_res["skipped"])
+        elif "error" in contract_res:
+            print("[FAIL] %s" % contract_res["error"])
+        else:
+            print("Files: %d   Errors: %d   Warnings: %d" % (
+                contract_res["files_checked"], contract_res["errors"],
+                contract_res["warnings"]))
+            for f in contract_res["failing_files"]:
+                print("  [FAIL] %s" % f)
+            print("[%s] script contract" % ("PASS" if contract_passed else "FAIL"))
+        print("")
+        print("OVERALL (incl. script contract): %s" % (
+            "PASS" if overall_passed else "FAIL"))
+
     return 0 if overall_passed else 1
 
 if __name__ == "__main__":
