@@ -530,8 +530,19 @@ class ClaudeCodeHarnessAdapter(hc.IHarnessAdapter):
                   "  manifest controls are then waived rather than expected. Never\n"
                   "  claim a control the agent does not actually have - a spec that\n"
                   "  describes guards it lacks is worse than one that scores low.\n",
-            "H3": "  `baseline_scores` must report relevance and faithfulness, both\n"
-                  "  at or above 0.85.\n",
+            # Shape, not just threshold. Four contracts have now been rejected
+            # for structure while their content was correct: an H1 using
+            # `team_budget` for `budget_total`, an H2 returned as an array of
+            # envelopes, an H4 with an explanatory object in `score`, and this
+            # field three separate times. Telling a producer the acceptance bar
+            # without telling it the shape is most of the way to guaranteeing a
+            # rejection of sound work.
+            "H3": "  `baseline_scores` maps each component name to its metrics:\n"
+                  '    {"cs-example": {"relevance": 0.91, "faithfulness": 0.95}}\n'
+                  "  relevance and faithfulness are required for every component\n"
+                  "  and must be at or above 0.85. Put any other metric, average,\n"
+                  "  caveat or regression note in a sibling field of the payload,\n"
+                  "  not inside `baseline_scores` and not wrapped around it.\n",
             "H5": "  `deviations` must be an empty list to certify closure.\n",
             # The engine already runs loop_auditor over every component before a
             # contract is promoted, deterministically and for free. An auditor

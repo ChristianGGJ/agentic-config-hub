@@ -199,10 +199,32 @@ def baseline_score_groups(scores):
     """
     if not isinstance(scores, dict) or not scores:
         return []
-    if any(isinstance(v, dict) for v in scores.values()):
-        return [(name, entry) for name, entry in scores.items()
-                if isinstance(entry, dict)]
-    return [("baseline", scores)]
+
+    def _has_metrics(entry):
+        return isinstance(entry, dict) and any(
+            isinstance(entry.get(m), (int, float))
+            for m in ("relevance", "faithfulness"))
+
+    if _has_metrics(scores):
+        return [("baseline", scores)]
+
+    # Search downward for the groups that actually carry metrics, rather than
+    # assuming they sit at a fixed depth. A live producer returned
+    # {"by_component": {agent: {...}}, "overall": {...}, "non_blocking_note": ...}
+    # - a correct report, with both agents above the floor - and a fixed-depth
+    # reader treated "by_component" and "overall" as if they were the agents,
+    # found no metrics in them, and rejected sound work. Third shape of this one
+    # field, third rejection.
+    found = []
+    stack = [(name, value) for name, value in scores.items()]
+    while stack:
+        name, value = stack.pop(0)
+        if _has_metrics(value):
+            found.append((str(name), value))
+        elif isinstance(value, dict):
+            stack.extend((child_name, child) for child_name, child in value.items()
+                         if isinstance(child, dict))
+    return found
 
 
 def verify_h3(payload, repo_root, floor=DEFAULT_EVAL_FLOOR):

@@ -507,6 +507,34 @@ class TestContractShapeAgreement(unittest.TestCase):
     def test_flat_scores_above_the_floor_are_accepted_by_both(self):
         self.assertEqual(self._both(self.FLAT), (True, True))
 
+    WRAPPED = {"by_component": {"cs-pr-reviewer": {"relevance": 0.892,
+                                                   "faithfulness": 1.0},
+                                "cs-review-consolidator": {"relevance": 0.95,
+                                                           "faithfulness": 1.0}},
+               "overall": {"avg_groundedness": 0.682, "coverage": 1.0},
+               "non_blocking_note": "groundedness is below target but is not "
+                                    "part of the acceptance bar"}
+
+    def test_metrics_are_found_whatever_depth_they_sit_at(self):
+        """A live producer wrapped correct scores and had them rejected.
+
+        It returned {"by_component": {agent: {...}}, "overall": {...}, note} -
+        both agents above the floor, with the extra metrics kept out of the way.
+        A fixed-depth reader took "by_component" and "overall" for the agents,
+        found no metrics in either, and rejected sound work. Third shape of this
+        one field, third rejection of work that was right.
+        """
+        self.assertEqual(self._both(self.WRAPPED), (True, True))
+        groups = dict(contract_verifier.baseline_score_groups(self.WRAPPED))
+        self.assertIn("cs-pr-reviewer", groups)
+        self.assertIn("cs-review-consolidator", groups)
+
+    def test_a_low_score_is_still_caught_when_wrapped(self):
+        """Tolerating the shape must not stop reading the numbers."""
+        wrapped = {"by_component": {"cs-x": {"relevance": 0.40,
+                                             "faithfulness": 0.99}}}
+        self.assertEqual(self._both(wrapped), (False, False))
+
     def test_a_score_below_the_floor_is_rejected_by_both(self):
         self.assertEqual(
             self._both({"a": {"relevance": 0.40, "faithfulness": 0.95}}),
