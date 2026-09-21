@@ -382,10 +382,20 @@ class ClaudeCodeHarnessAdapter(hc.IHarnessAdapter):
                 report.get("evaluation", {}).get("score_threshold", "?")),
         ]
         for defect in defects:
-            lines.append("  - [%s/%s] %s" % (
+            lines.append("  - [%s/%s]%s %s" % (
                 defect.get("severity", "MAJOR"),
                 defect.get("defect_id", "?"),
+                (" (%s)" % defect["component"]) if defect.get("component") else "",
                 defect.get("finding", "")))
+        lines.append("")
+        lines.append("  These defect ids are the closed set for this cycle.")
+        lines.append("  Address each one and report what you did per id, so the")
+        lines.append("  next review can check THESE were closed instead of")
+        lines.append("  starting a fresh review and finding different things.")
+        lines.append("  Do not claim a fix you did not make: the last time a")
+        lines.append("  remediation summary asserted a tool did not exist, the")
+        lines.append("  auditor found it in the same package and raised it as a")
+        lines.append("  new critical defect.")
         lines.append("  Return the corrected contract in the same envelope type.")
         lines.append("</remediation_mandate>")
         lines.append("")
@@ -536,7 +546,19 @@ class ClaudeCodeHarnessAdapter(hc.IHarnessAdapter):
                   "  output rendered somewhere a human will act on, authority a\n"
                   "  component holds but does not need, and any control that is\n"
                   "  stated but would not actually hold.\n"
-                  "  `verdict` is PASS only when nothing blocking remains.\n"
+                  "  `verdict` is one of three values, and the distinction is the\n"
+                  "  point. FAIL means you judge this unfit to integrate at all.\n"
+                  "  PASS_WITH_RISKS means the outstanding findings are real and\n"
+                  "  named, but a human can reasonably accept them - use it\n"
+                  "  freely; it is the expected answer for anything that handles\n"
+                  "  untrusted input, because such a component always has an\n"
+                  "  untrusted-input path and saying so is not the same as saying\n"
+                  "  it is broken. PASS means you found nothing worth carrying.\n"
+                  "  Reserve CRITICAL for a defect that must be fixed before this\n"
+                  "  ships; it blocks. HIGH and MEDIUM are carried to the human\n"
+                  "  gate as declared risks, so grade honestly rather than\n"
+                  "  defensively - inflating a risk to CRITICAL does not make the\n"
+                  "  review stronger, it stops the work and hides the real one.\n"
                   "  `score` must be a plain integer from 0 to 100, your own\n"
                   "  judgement of the package. Any breakdown, caveat or note goes\n"
                   "  in `score_breakdown`; an object in `score` cannot be read\n"

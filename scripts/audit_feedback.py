@@ -296,13 +296,53 @@ def build_defect_report(task_id: str, verdict: str, score: int,
         # `verdict`, `score` and `defects` from the top level of the contract.
         "verdict": verdict,
         "score": score,
-        "defects": [
+        "defects": _defects_from(findings, measurements),
+    }
+
+
+def _defects_from(findings, measurements):
+    """Build the defect list, keeping the severity the auditor assigned.
+
+    Every entry used to be stamped MAJOR. An auditor reporting 2 CRITICAL, 2
+    HIGH, 2 MEDIUM and 2 LOW therefore reached the producer as eight identical
+    items, so nothing could be prioritised and the ledger recorded none of the
+    gravity. Severity is the whole point of a finding: it is what tells a
+    producer which one to fix first.
+    """
+    detailed = (measurements or {}).get("blocking_details") or []
+    if detailed:
+        defects = [
             {
-                "defect_id": "ACC-%03d" % (i + 1),
+                "defect_id": d.get("defect_id") or "ACC-%03d" % (i + 1),
+                "severity": d.get("severity") or "MAJOR",
+                "category": "SECURITY",
+                "component": d.get("component", ""),
+                "finding": d.get("finding", ""),
+            }
+            for i, d in enumerate(detailed)
+        ]
+        # `findings` carries a rendered sentence per blocking detail ("CRITICAL
+        # finding on X: <description>"), so a plain set difference kept both and
+        # handed the producer every defect twice - once graded, once as MAJOR.
+        # Match on the description the two share.
+        described = [str(d.get("finding", "")) for d in detailed if d.get("finding")]
+        extra = [f for f in findings
+                 if not any(desc[:60] and desc[:60] in f for desc in described)]
+        defects.extend(
+            {
+                "defect_id": "ACC-%03d" % (len(defects) + i + 1),
                 "severity": "MAJOR",
                 "category": "ACCEPTANCE_CRITERIA",
                 "finding": finding,
             }
-            for i, finding in enumerate(findings)
-        ],
-    }
+            for i, finding in enumerate(extra))
+        return defects
+    return [
+        {
+            "defect_id": "ACC-%03d" % (i + 1),
+            "severity": "MAJOR",
+            "category": "ACCEPTANCE_CRITERIA",
+            "finding": finding,
+        }
+        for i, finding in enumerate(findings)
+    ]

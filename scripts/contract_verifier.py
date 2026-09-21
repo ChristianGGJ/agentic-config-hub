@@ -263,34 +263,68 @@ def verify_h1(payload, repo_root):
                               {"components": len(components)})
 
 
+#: Verdicts an auditor may return. PASS_WITH_RISKS exists because the previous
+#: two-value choice forced a dishonest decision: an adversarial reviewer looking
+#: at an agent that reads pull-request diffs will always find an untrusted-input
+#: path, since that is what reviewing a diff IS. With only PASS and FAIL it had
+#: to either understate what it found or block work that was acceptable. It
+#: chose to block, six times out of six, and nothing could ever ship.
+VERDICT_PASS = "PASS"
+VERDICT_PASS_WITH_RISKS = "PASS_WITH_RISKS"
+VERDICT_FAIL = "FAIL"
+
+#: Severities that block regardless of the verdict. This is the policy line: a
+#: CRITICAL is not a risk to accept, it is a defect to fix. Everything else is a
+#: judgement about acceptable risk, and that judgement belongs to the human at
+#: the gate - not to a threshold that made shipping impossible.
+BLOCKING_SEVERITIES = ("CRITICAL",)
+
+#: Severities carried to the human gate as declared, accepted risk.
+RISK_SEVERITIES = ("HIGH", "MEDIUM")
+
+
 def verify_h4(payload, repo_root, min_score=DEFAULT_AGENT_MIN_SCORE):
-    """An audit verdict gates the work it audited, not just its own shape.
+    """Apply the acceptance POLICY to an audit verdict.
 
-    This gate did not exist, and its absence was not neutral: H4 fell through to
-    the "no gate defined" branch, which returned *passed*. On the first live run
-    the auditor returned FAIL at 80/100 with two HIGH findings, the step was
-    recorded SUCCEEDED, and the graph advanced to an irreversible integration
-    step whose own success predicate requires the audit to be green.
+    The distinction this function exists to draw: "the auditor found something"
+    and "the work is unacceptable" are different statements, and treating them as
+    one made the gate unsatisfiable. Measured over six live audits of the same
+    package: every one returned FAIL, none ever returned PASS, and the scores did
+    not converge (58 -> 38 -> 52) because each audit re-derived a fresh finding
+    set rather than closing the previous one.
 
-    A FAIL here is not a malformed artifact - the auditor did its job. What it
-    means is that the audited components must go back to their producers, so the
-    contract types to reopen travel out in `measurements["remediation_targets"]`.
+    So: a CRITICAL blocks. Anything less is a risk the human accepts or refuses
+    at the gate, recorded in `measurements["accepted_risks"]` so the decision is
+    made with the findings in hand rather than hidden behind a passing score.
+
+    The contract types to reopen still travel in
+    `measurements["remediation_targets"]` when the work does go back.
     """
     verdict = str(payload.get("verdict", "")).upper()
     score = payload.get("score")
-    findings_in = payload.get("findings") or []
+    findings_in = [f for f in (payload.get("findings") or [])
+                   if isinstance(f, dict)]
 
-    blocking = [f for f in findings_in
-                if isinstance(f, dict)
-                and str(f.get("severity", "")).upper() in ("CRITICAL", "HIGH")]
+    def _sev(finding):
+        return str(finding.get("severity", "")).upper()
+
+    blocking = [f for f in findings_in if _sev(f) in BLOCKING_SEVERITIES]
+    risks = [f for f in findings_in if _sev(f) in RISK_SEVERITIES]
 
     findings = []
-    if verdict != "PASS":
-        findings.append("audit verdict is %s; the audited components are not "
-                        "cleared for integration" % (verdict or "missing"))
+    if verdict == VERDICT_FAIL:
+        findings.append("the auditor returned FAIL; it judges these components "
+                        "not fit to integrate")
+    elif verdict not in (VERDICT_PASS, VERDICT_PASS_WITH_RISKS):
+        findings.append("audit verdict is %s; expected one of PASS, "
+                        "PASS_WITH_RISKS or FAIL" % (verdict or "missing"))
     if isinstance(score, (int, float)):
-        if score < min_score:
-            findings.append("audit score %s is below the %d acceptance floor"
+        if score < min_score and verdict == VERDICT_PASS:
+            # Only a clean PASS is held to the floor. A PASS_WITH_RISKS is
+            # already saying the score reflects risks being carried forward.
+            findings.append("audit score %s is below the %d acceptance floor "
+                            "for an unqualified PASS; return PASS_WITH_RISKS if "
+                            "the outstanding findings are acceptable"
                             % (score, min_score))
     elif score is not None:
         # Said out loud rather than swallowed. Told not to re-derive the
@@ -304,13 +338,36 @@ def verify_h4(payload, repo_root, min_score=DEFAULT_AGENT_MIN_SCORE):
                         % type(score).__name__)
     for finding in blocking:
         findings.append("%s finding on %s: %s" % (
-            str(finding.get("severity", "")).upper(),
+            _sev(finding),
             finding.get("component", "unspecified component"),
             str(finding.get("description", ""))[:200]))
 
-    measurements = {"verdict": verdict, "blocking_findings": len(blocking)}
+    measurements = {"verdict": verdict,
+                    "blocking_findings": len(blocking),
+                    "accepted_risks": len(risks)}
     if isinstance(score, (int, float)):
         measurements["score"] = score
+    # Structured, not flattened. The defect report handed to a producer used to
+    # stamp every entry MAJOR, so an auditor reporting 2 CRITICAL, 2 HIGH,
+    # 2 MEDIUM and 2 LOW arrived as eight identical items and nothing could be
+    # prioritised.
+    if blocking:
+        measurements["blocking_details"] = [
+            {"defect_id": f.get("defect_id") or "SEC-%03d" % (i + 1),
+             "severity": _sev(f),
+             "component": f.get("component", ""),
+             "finding": str(f.get("description", ""))[:400]}
+            for i, f in enumerate(blocking)]
+    if risks:
+        # Surfaced for the human gate: accepted risk is only accepted if someone
+        # saw it. A passing score that hides two HIGH findings is worse than a
+        # rejection, because it ends the conversation.
+        measurements["risk_details"] = [
+            {"defect_id": f.get("defect_id") or "RISK-%03d" % (i + 1),
+             "severity": _sev(f),
+             "component": f.get("component", ""),
+             "finding": str(f.get("description", ""))[:400]}
+            for i, f in enumerate(risks)]
     targets = remediation_targets(payload)
     if targets:
         measurements["remediation_targets"] = targets

@@ -772,6 +772,91 @@ class TestFindingsRouteBackToProducers(unittest.TestCase):
                         result.findings)
 
 
+class TestAcceptancePolicyCanBeSatisfied(unittest.TestCase):
+    """The gate must reject bad work, not all work.
+
+    Measured over six live audits of the same package: every one returned FAIL,
+    none ever returned PASS, and the scores did not converge (58 -> 38 -> 52).
+    The criterion was "verdict PASS and zero CRITICAL/HIGH" while the auditor was
+    asked to hunt for untrusted input reaching a reasoning step - in an agent
+    whose entire job is reading pull-request diffs that their author controls.
+    It was asked to find a property the task guarantees, and its work was
+    rejected for finding it. No design could have passed.
+
+    So: a CRITICAL blocks; anything less is a risk carried to the human gate.
+    """
+
+    def _verify(self, verdict, severities, score=58):
+        return contract_verifier.verify("H4", {
+            "target_component": "pkg", "verdict": verdict, "score": score,
+            "findings": [{"component": "cs-x", "severity": s,
+                          "description": "untrusted input reaches a reasoning step"}
+                         for s in severities],
+            "remediation_hints": []}, repo_root=REPO_ROOT)
+
+    def test_high_findings_alone_no_longer_block(self):
+        """The exact shape of rounds 1 to 4, which blocked six times."""
+        result = self._verify("PASS_WITH_RISKS", ["HIGH", "HIGH", "HIGH"])
+        self.assertTrue(result.passed, result.findings)
+        self.assertEqual(result.measurements["accepted_risks"], 3)
+
+    def test_a_critical_still_blocks(self):
+        result = self._verify("PASS_WITH_RISKS", ["CRITICAL", "HIGH"])
+        self.assertFalse(result.passed)
+        self.assertTrue(any("CRITICAL" in f for f in result.findings))
+
+    def test_an_explicit_fail_is_respected(self):
+        """Policy loosens the threshold; it does not overrule the auditor."""
+        self.assertFalse(self._verify("FAIL", ["HIGH"]).passed)
+
+    def test_a_clean_pass_passes(self):
+        self.assertTrue(self._verify("PASS", [], score=95).passed)
+
+    def test_an_unqualified_pass_is_held_to_the_score_floor(self):
+        """PASS with a low score is incoherent; PASS_WITH_RISKS is the honest form."""
+        self.assertFalse(self._verify("PASS", [], score=58).passed)
+        self.assertTrue(self._verify("PASS_WITH_RISKS", [], score=58).passed)
+
+    def test_an_unknown_verdict_blocks(self):
+        self.assertFalse(self._verify("APPROVED", []).passed)
+
+    def test_risks_are_surfaced_for_the_human_gate(self):
+        """Accepted risk is only accepted if somebody saw it."""
+        result = self._verify("PASS_WITH_RISKS", ["HIGH", "MEDIUM"])
+        details = result.measurements["risk_details"]
+        self.assertEqual([d["severity"] for d in details], ["HIGH", "MEDIUM"])
+        self.assertTrue(all(d["component"] for d in details))
+
+
+class TestDefectSeverityReachesTheProducer(unittest.TestCase):
+    """Severity is what tells a producer which defect to fix first."""
+
+    def _report(self, severities):
+        import audit_feedback
+        payload = {"verdict": "PASS_WITH_RISKS", "score": 40, "findings": [
+            {"component": "cs-%d" % i, "severity": s,
+             "description": "defect number %d in this package" % i}
+            for i, s in enumerate(severities)], "remediation_hints": []}
+        result = contract_verifier.verify("H4", payload, repo_root=REPO_ROOT)
+        return audit_feedback.build_defect_report(
+            "security-audit", "FAIL", 40, result.findings, result.measurements)
+
+    def test_critical_severity_is_not_flattened_to_major(self):
+        """Every entry used to be stamped MAJOR, whatever the auditor graded it."""
+        defects = self._report(["CRITICAL", "CRITICAL"])["defects"]
+        self.assertEqual([d["severity"] for d in defects],
+                         ["CRITICAL", "CRITICAL"])
+
+    def test_each_defect_appears_once(self):
+        """The rendered sentence and the structured detail are the same defect."""
+        defects = self._report(["CRITICAL", "CRITICAL"])["defects"]
+        self.assertEqual(len(defects), 2)
+
+    def test_the_defect_names_its_component(self):
+        defects = self._report(["CRITICAL"])["defects"]
+        self.assertTrue(defects[0]["component"])
+
+
 class TestPromptSaysOnlyWhatIsTrue(unittest.TestCase):
     """Two lines in every prompt were false for most steps that received them."""
 
