@@ -430,6 +430,10 @@ class BSPOrchestrator(object):
             if pending is not None:
                 entry["_remediation"] = pending
             entry = self._attach_input_contracts(report, entry)
+            # Checked before dispatch: an inconsistency between a step's inputs
+            # is decidable here, and discovering it downstream costs an audit.
+            if not self._check_input_consistency(report, entry, completed):
+                continue
             prepared.append(entry)
 
         if self.persistence is not None:
@@ -635,6 +639,56 @@ class BSPOrchestrator(object):
                     "types": sorted({c["contract_type"] for c in contracts}),
                     "count": len(contracts)})
         return entry
+
+    def _check_input_consistency(self, report, step, completed):
+        """Refuse to dispatch a consumer whose inputs contradict each other.
+
+        Run here, before the harness, because it is decidable in code and the
+        alternative is paying a model to notice it. Each round of divergence
+        between the specification and the prompt for one agent cost an audit to
+        discover, and there was a fresh one every round: first the consolidator's
+        diff access, then the reviewer's tool-call budget.
+
+        Returns True when the step may be dispatched.
+        """
+        contracts = step.get("_input_contracts")
+        if not contracts:
+            return True
+        result = contract_verifier.verify_cross_contract(contracts)
+        if result.passed:
+            return True
+
+        task_id = step.get("id")
+        report.rejected[task_id] = result.findings
+        self._emit(report, "EVT_INPUT_CONTRACTS_INCONSISTENT",
+                   {"task_id": task_id, "findings": result.findings})
+
+        producers = sorted({c.get("producer_task") for c in contracts
+                            if c.get("producer_task")} - {task_id})
+        if not producers or completed is None:
+            return False
+
+        defect_report = audit_feedback.build_defect_report(
+            task_id, "FAIL", 0, result.findings, result.measurements,
+            auditor_role="cross-contract-check")
+        for producer in producers:
+            completed.discard(producer)
+            self._pending_remediation[producer] = defect_report
+            if self.persistence is not None:
+                try:
+                    self.persistence.mark_task_state(producer, "PENDING")
+                except Exception:
+                    pass
+            try:
+                self.adapter.release_worker(producer)
+            except Exception:
+                pass
+        self._generation += 1
+        self._reopened_this_superstep = True
+        self._emit(report, "EVT_PRODUCERS_REOPENED",
+                   {"auditor": task_id, "producers": producers,
+                    "contract_types": ["cross-contract"], "attempt": 0})
+        return False
 
     def _apply_human_rejections(self, report, completed):
         """Send work back when a human rejected the gate that guards it.

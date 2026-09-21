@@ -952,6 +952,91 @@ class TestPromptSaysOnlyWhatIsTrue(unittest.TestCase):
         self.assertIn("ONLY artifacts in scope", prompt)
 
 
+class TestContractsAgreeAboutTheSameAgent(unittest.TestCase):
+    """Two contracts describing one agent must not contradict each other.
+
+    `design-agents` and `engineer-prompts` both describe the same agents - one as
+    a specification, the other as the prompt that deploys it - and nothing
+    compared them. They diverged every round, and every divergence cost an audit
+    to find: first the consolidator could read the diff in H2 and could not in
+    H3; once that was fixed, H2 declared a budget of 8 tool calls and 5 minutes
+    while H3's prompt said 5 calls and 90 seconds.
+
+    It is decidable in code, so it is checked in code.
+    """
+
+    EXITS = {"max_iterations": "3 cycles", "no_progress": "2 cycles",
+             "oscillation": "hash repeat", "budget": "8 tool calls, 5 minutes",
+             "success_predicate": "all triaged", "escalation_trigger": "red line"}
+
+    def _pair(self, h2_exits=None, h3_exits=None, h2_agents=("cs-a",),
+              h3_agents=("cs-a",)):
+        h2 = {"components": [{"agent_name": n, "spec_markdown": "# %s" % n,
+                              "exit_conditions": dict(h2_exits or self.EXITS)}
+                             for n in h2_agents]}
+        h3 = {"agent_name": list(h3_agents),
+              "system_prompt": {n: "prompt" for n in h3_agents},
+              "exit_conditions": {n: dict(h3_exits or self.EXITS)
+                                  for n in h3_agents}}
+        return [{"contract_type": "H2", "producer_task": "design-agents",
+                 "payload": h2},
+                {"contract_type": "H3", "producer_task": "engineer-prompts",
+                 "payload": h3}]
+
+    def test_matching_contracts_pass(self):
+        result = contract_verifier.verify_cross_contract(self._pair())
+        self.assertTrue(result.passed, result.findings)
+
+    def test_a_differing_exit_condition_is_caught(self):
+        """The exact divergence a live audit spent money to discover."""
+        drifted = dict(self.EXITS, budget="5 tool calls, 90s")
+        result = contract_verifier.verify_cross_contract(
+            self._pair(h3_exits=drifted))
+        self.assertFalse(result.passed)
+        self.assertTrue(any("budget" in f for f in result.findings),
+                        result.findings)
+
+    def test_a_spec_without_a_prompt_is_caught(self):
+        result = contract_verifier.verify_cross_contract(
+            self._pair(h2_agents=("cs-a", "cs-b"), h3_agents=("cs-a",)))
+        self.assertFalse(result.passed)
+        self.assertTrue(any("cs-b" in f and "no prompt" in f
+                            for f in result.findings), result.findings)
+
+    def test_a_prompt_without_a_spec_is_caught(self):
+        result = contract_verifier.verify_cross_contract(
+            self._pair(h2_agents=("cs-a",), h3_agents=("cs-a", "cs-ghost")))
+        self.assertFalse(result.passed)
+        self.assertTrue(any("cs-ghost" in f for f in result.findings),
+                        result.findings)
+
+    def test_one_contract_alone_is_not_judged(self):
+        """Nothing to cross-check against is not a finding."""
+        only_h2 = [c for c in self._pair() if c["contract_type"] == "H2"]
+        self.assertTrue(contract_verifier.verify_cross_contract(only_h2).passed)
+
+    def test_an_inconsistent_consumer_is_not_dispatched(self):
+        """And the producers are reopened without paying an agent to notice."""
+        tmp = tempfile.mkdtemp(prefix="bsp-cross-")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        dag = load_dag()
+        engine = bsp.BSPOrchestrator(
+            dag, hc.SimulatedHarnessAdapter(),
+            persistence=wr.StatePersistenceEngine(
+                db_path=os.path.join(tmp, "state.db")))
+        step = dict(dag.steps["security-audit"])
+        step["_input_contracts"] = self._pair(
+            h3_exits=dict(self.EXITS, budget="5 tool calls, 90s"))
+        report = bsp.RunReport()
+        completed = {"design-agents", "engineer-prompts"}
+
+        self.assertFalse(engine._check_input_consistency(report, step, completed))
+        self.assertNotIn("design-agents", completed)
+        self.assertNotIn("engineer-prompts", completed)
+        self.assertIn("EVT_INPUT_CONTRACTS_INCONSISTENT",
+                      [e["event"] for e in report.events])
+
+
 class TestHumanRejectionReturnsWork(unittest.TestCase):
     """The most authoritative evaluator was the only one who could not send work back.
 

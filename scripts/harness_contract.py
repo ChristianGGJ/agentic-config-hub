@@ -251,6 +251,23 @@ def missing_primitives(adapter: Any) -> List[str]:
     return missing
 
 
+#: The component the simulated H2 and H3 both describe. They are two views of
+#: one agent, so they must name it the same way; keying either on the producing
+#: agent instead made the pair look inconsistent to the cross-contract check.
+SIMULATED_COMPONENT = "cs-simulated-component"
+
+#: The six canonical conditions, shared by both contracts for that component.
+#: A prompt package that restates them in its own words is how a specification
+#: saying "8 tool calls" shipped as a prompt saying "5".
+SIMULATED_EXITS = {
+    "max_iterations": "3 audit cycles",
+    "no_progress": "2 cycles without score increase",
+    "oscillation": "SHA-256 payload hash repeats within 3 cycles",
+    "budget": "20000 tokens per component",
+    "success_predicate": "loop_auditor score >= 90",
+    "escalation_trigger": "any Red Line hit or 3 failed cycles",
+}
+
 #: A specification that genuinely reaches HARDENED on `loop_auditor.py`. The
 #: simulated producer emits this only after a remediation cycle, so a test can
 #: observe the loop converging on the repository's own rubric rather than on a
@@ -465,7 +482,15 @@ class SimulatedHarnessAdapter(IHarnessAdapter):
             })
         elif contract_type == "H3":
             base.update({
-                "system_prompt": "Simulated prompt for %s." % agent_name,
+                # Keyed on the COMPONENT, not on the agent that produced this
+                # contract. H2 and H3 describe the same component from two
+                # sides, and a double that names them differently makes the
+                # cross-contract check reject its own fixtures - while a real
+                # pair that disagreed would look no different.
+                "agent_name": [SIMULATED_COMPONENT],
+                "system_prompt": {SIMULATED_COMPONENT:
+                                  "Simulated prompt for %s." % SIMULATED_COMPONENT},
+                "exit_conditions": {SIMULATED_COMPONENT: dict(SIMULATED_EXITS)},
                 "eval_set": [{"input": "case-1", "expected": "ok"}],
                 # Flat, matching what `stage_artifact` enforces and what live
                 # agents are instructed to emit. The double must produce the
@@ -517,14 +542,8 @@ class SimulatedHarnessAdapter(IHarnessAdapter):
                     HARDENED_SPEC_MARKDOWN % agent_name if remediated
                     else lines_deficient_spec(agent_name)),
                 "tool_schema": {"name": "noop", "input_schema": {"type": "object"}},
-                "exit_conditions": {
-                    "max_iterations": "3 audit cycles",
-                    "no_progress": "2 cycles without score increase",
-                    "oscillation": "SHA-256 payload hash repeats within 3 cycles",
-                    "budget": "20000 tokens per component",
-                    "success_predicate": "loop_auditor score >= 90",
-                    "escalation_trigger": "any Red Line hit or 3 failed cycles",
-                },
+                "agent_name": SIMULATED_COMPONENT,
+                "exit_conditions": dict(SIMULATED_EXITS),
             })
         return base
 

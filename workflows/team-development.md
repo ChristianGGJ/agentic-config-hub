@@ -119,12 +119,12 @@ The architect is the only writer of the ledger.
     },
     {
       "id": "engineer-prompts", "type": "action",
-      "inputs": ["context/smoke-brief-pr-review-duo.md"],
+      "inputs": ["context/smoke-brief-pr-review-duo.md", "H2_Agent_Spec_Package"],
       "agent": "cs-prompt-engineer",
       "outputs": ["H3_Prompt_Package"],
       "description": "IMPLEMENTATION (parallel): cs-prompt-engineer produces H3 Prompt Packages (prompt files + eval set + baseline scores; relevance and faithfulness >= 0.85, no regression). Retries cover production errors before any audit runs (initial attempt + 2 retries).",
       "irreversible": false, "requires_approval": false, "rollback": null,
-      "on_failure": "retry", "max_retries": 2, "depends_on": ["manifest-gate"]
+      "on_failure": "retry", "max_retries": 2, "depends_on": ["design-agents"]
     },
     {
       "id": "security-audit", "type": "action",

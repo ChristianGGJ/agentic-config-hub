@@ -542,7 +542,16 @@ class ClaudeCodeHarnessAdapter(hc.IHarnessAdapter):
                   "  relevance and faithfulness are required for every component\n"
                   "  and must be at or above 0.85. Put any other metric, average,\n"
                   "  caveat or regression note in a sibling field of the payload,\n"
-                  "  not inside `baseline_scores` and not wrapped around it.\n",
+                  "  not inside `baseline_scores` and not wrapped around it.\n"
+                  "  `exit_conditions` maps each component name to the six\n"
+                  "  canonical conditions, copied VERBATIM from the H2 agent\n"
+                  "  specification you were given. You are writing the prompt that\n"
+                  "  deploys an agent someone else specified; where the two\n"
+                  "  disagree, the specification is not true of the thing that\n"
+                  "  ships. Restating them in your own words is how a spec saying\n"
+                  "  '8 tool calls, 5 minutes' shipped as a prompt saying '5 tool\n"
+                  "  calls, 90s'. If a condition is genuinely wrong, say so in\n"
+                  "  `spec_objections` rather than silently changing it.\n",
             "H5": "  `deviations` must be an empty list to certify closure.\n",
             # The engine already runs loop_auditor over every component before a
             # contract is promoted, deterministically and for free. An auditor

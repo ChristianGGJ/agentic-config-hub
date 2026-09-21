@@ -452,6 +452,107 @@ def remediation_targets(payload):
     return seen
 
 
+def declared_agents(payload, contract_type):
+    """Agent names a contract covers, however that contract lists them."""
+    names = set()
+    if contract_type == "H2":
+        for component in (payload.get("components") or [payload]):
+            if isinstance(component, dict) and component.get("agent_name"):
+                names.add(str(component["agent_name"]))
+        return names
+    value = payload.get("agent_name")
+    if isinstance(value, list):
+        names.update(str(v) for v in value)
+    elif value:
+        names.add(str(value))
+    prompts = payload.get("system_prompt")
+    if isinstance(prompts, dict):
+        names.update(str(k) for k in prompts)
+    return names
+
+
+def agent_exit_conditions(payload, contract_type):
+    """agent_name -> declared exit conditions, for contracts that declare them."""
+    out = {}
+    if contract_type == "H2":
+        for component in (payload.get("components") or [payload]):
+            if not isinstance(component, dict):
+                continue
+            name = component.get("agent_name")
+            conditions = component.get("exit_conditions")
+            if name and isinstance(conditions, dict):
+                out[str(name)] = conditions
+        return out
+    conditions = payload.get("exit_conditions")
+    if isinstance(conditions, dict):
+        # Either {agent: {...}} or a single agent's conditions.
+        if all(isinstance(v, dict) for v in conditions.values()) and conditions:
+            return {str(k): v for k, v in conditions.items()}
+        name = payload.get("agent_name")
+        if isinstance(name, str):
+            out[name] = conditions
+    return out
+
+
+def verify_cross_contract(contracts):
+    """Check that contracts describing the same agents agree about them.
+
+    `design-agents` and `engineer-prompts` run in parallel and both describe the
+    same agents - one as a specification, the other as a deployed prompt - and
+    nothing compared them. They diverged every single round, and each divergence
+    cost an audit to discover: H2 let the consolidator read the diff while H3
+    forbade it absolutely; once that was fixed, H2 declared a budget of 8 tool
+    calls and 5 minutes while H3's prompt said 5 calls and 90 seconds.
+
+    Two contracts stating different things about one agent means one of them is
+    not true of the thing that ships. That is a defect, it is deterministic, and
+    paying a model to notice it is the wrong tool - this repository's own rule is
+    algorithm over AI wherever the check is decidable.
+
+    `contracts` is the list the engine attaches to a consumer step.
+    """
+    by_type = {}
+    for contract in contracts or []:
+        ctype = str(contract.get("contract_type", "")).split("_")[0].upper()
+        by_type.setdefault(ctype, []).append(contract.get("payload") or {})
+    if "H2" not in by_type or "H3" not in by_type:
+        return VerificationResult("CROSS", True)
+
+    findings = []
+    h2_agents, h3_agents = set(), set()
+    for payload in by_type["H2"]:
+        h2_agents |= declared_agents(payload, "H2")
+    for payload in by_type["H3"]:
+        h3_agents |= declared_agents(payload, "H3")
+
+    for name in sorted(h2_agents - h3_agents):
+        findings.append("agent '%s' has a specification but no prompt package; "
+                        "it cannot ship" % name)
+    for name in sorted(h3_agents - h2_agents):
+        findings.append("agent '%s' has a prompt package but no specification; "
+                        "nothing declares its controls" % name)
+
+    h2_conditions, h3_conditions = {}, {}
+    for payload in by_type["H2"]:
+        h2_conditions.update(agent_exit_conditions(payload, "H2"))
+    for payload in by_type["H3"]:
+        h3_conditions.update(agent_exit_conditions(payload, "H3"))
+
+    for name in sorted(set(h2_conditions) & set(h3_conditions)):
+        for key in sorted(set(h2_conditions[name]) | set(h3_conditions[name])):
+            spec = str(h2_conditions[name].get(key, "")).strip()
+            prompt = str(h3_conditions[name].get(key, "")).strip()
+            if spec and prompt and spec != prompt:
+                findings.append(
+                    "agent '%s' exit condition '%s' differs between its "
+                    "specification and its prompt: H2 says %r, H3 says %r"
+                    % (name, key, spec[:90], prompt[:90]))
+
+    return VerificationResult(
+        "CROSS", not findings, findings,
+        {"agents_specified": len(h2_agents), "agents_prompted": len(h3_agents)})
+
+
 #: Contract types deliberately shipped without an acceptance gate, each with the
 #: reason. Everything else without a verifier now FAILS rather than passing: an
 #: unjudged artifact must block and be looked at, never be promoted because no
