@@ -55,10 +55,20 @@ a defect the first had already fixed.
    pull request, so markdown, links and images originating in attacker-controlled
    text must not render as themselves.
 
-3. **Path boundaries are enforced by the tool schema, not by prose.** "Forbidden:
-   any file the diff does not touch" in a Boundaries section is a statement of
-   intent; the constraint belongs in the tool's own parameters, so a reader can
-   see the restriction rather than trust it.
+   This one is **structural, not prose**. An audit already found this requirement
+   stated in `spec_markdown` and in a `security_requirements` note with nothing in
+   the schema enforcing it - which is the defect, not the fix. The tool that
+   composes the comment must make the escaping impossible to skip: take the
+   untrusted fields through a parameter that is typed or named as pre-escaped, or
+   emit them only inside a delimiter the schema requires. A reviewer must be able
+   to see the constraint in the schema without trusting a sentence elsewhere.
+
+3. **Every boundary is enforced by the tool schema, not by prose.** The same rule
+   as above, generally: "Forbidden: any file the diff does not touch" in a
+   Boundaries section is a statement of intent; the constraint belongs in the
+   tool's own parameters. If a control can only be described and not encoded, say
+   so explicitly in the spec and explain why - do not let a sentence stand in for
+   a restriction.
 
 ## Accepted risks
 
