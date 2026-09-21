@@ -574,11 +574,15 @@ class ClaudeCodeHarnessAdapter(hc.IHarnessAdapter):
                   "  judgement of the package. Any breakdown, caveat or note goes\n"
                   "  in `score_breakdown`; an object in `score` cannot be read\n"
                   "  and is recorded as a rejection.\n"
-                  "  Every finding carries `component` (the component name, e.g.\n"
-                  "  cs-pr-reviewer) AND `contract_type` (H2 or H3, whichever\n"
-                  "  artifact the defect is in). The engine routes a FAIL back to\n"
-                  "  whoever produced that artifact, so a finding that names\n"
-                  "  neither cannot be sent anywhere.\n",
+                  "  Every finding is an object with exactly these fields:\n"
+                  "    severity      CRITICAL | HIGH | MEDIUM | LOW\n"
+                  "    component     the component name, e.g. cs-pr-reviewer\n"
+                  "    contract_type H2 or H3, whichever artifact holds the defect\n"
+                  "    description   what is wrong, in one or two sentences\n"
+                  "  The engine routes a FAIL back to whoever produced that\n"
+                  "  artifact, so a finding naming neither cannot be sent\n"
+                  "  anywhere, and one with no description reaches the human gate\n"
+                  "  as a severity with no reason attached.\n",
         }
         return notes.get(contract, "")
 

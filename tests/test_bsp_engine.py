@@ -540,6 +540,34 @@ class TestContractShapeAgreement(unittest.TestCase):
             self._both({"a": {"relevance": 0.40, "faithfulness": 0.95}}),
             (False, False))
 
+    def test_staging_and_acceptance_agree_on_every_h4_verdict(self):
+        """Neither reader may reject a verdict the other accepts.
+
+        This has now gone wrong five times in this codebase, each time the same
+        way: two places read one contract field, one was updated, the other was
+        not. Most recently PASS_WITH_RISKS was added to the acceptance gate; the
+        auditor used it, the gate approved, and staging rejected it a step
+        earlier for not being one of two hardcoded values. The run reported
+        FAILED with no audit record at all.
+
+        Asserting agreement is the guard; a matching edit is not.
+        """
+        for verdict in sorted(contract_verifier.VALID_H4_VERDICTS):
+            payload = {"target_component": "pkg", "verdict": verdict,
+                       "score": 95, "findings": [], "remediation_hints": []}
+            staged = wr.ContractValidator.validate("H4", payload)
+            self.assertTrue(
+                staged[0],
+                "staging rejects %s, which the acceptance gate knows: %s"
+                % (verdict, staged[1]))
+
+    def test_an_unknown_verdict_is_rejected_by_staging_too(self):
+        ok, errors = wr.ContractValidator.validate("H4", {
+            "target_component": "pkg", "verdict": "LGTM", "score": 95,
+            "findings": [], "remediation_hints": []})
+        self.assertFalse(ok)
+        self.assertTrue(any("verdict" in e for e in errors), errors)
+
     def test_the_rejection_names_the_metric_it_measured(self):
         """"Below the threshold" without a number is how a false rejection hides."""
         _ok, errors = wr.ContractValidator.validate(

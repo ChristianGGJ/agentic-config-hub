@@ -295,6 +295,13 @@ VERDICT_PASS = "PASS"
 VERDICT_PASS_WITH_RISKS = "PASS_WITH_RISKS"
 VERDICT_FAIL = "FAIL"
 
+#: The single definition of what an H4 may say. Staging and the acceptance gate
+#: both read it. They used to each carry their own list, and adding a verdict to
+#: one left the other rejecting it a step earlier - the fifth time two readers of
+#: one contract field disagreed here.
+VALID_H4_VERDICTS = frozenset(
+    (VERDICT_PASS, VERDICT_PASS_WITH_RISKS, VERDICT_FAIL))
+
 #: Severities that block regardless of the verdict. This is the policy line: a
 #: CRITICAL is not a risk to accept, it is a defect to fix. Everything else is a
 #: judgement about acceptable risk, and that judgement belongs to the human at
@@ -303,6 +310,21 @@ BLOCKING_SEVERITIES = ("CRITICAL",)
 
 #: Severities carried to the human gate as declared, accepted risk.
 RISK_SEVERITIES = ("HIGH", "MEDIUM")
+
+
+def finding_text(finding):
+    """The prose of a finding, whatever the auditor called the field.
+
+    A live auditor used `finding`; this module read `description`; the risks
+    reached the human gate with empty text. A risk nobody can read is not a
+    declared risk, it is a number. The field name is also stated in the dispatch
+    note now, but reading both is what makes the report survive either choice.
+    """
+    for key in ("description", "finding", "detail", "summary", "text"):
+        value = finding.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return ""
 
 
 def verify_h4(payload, repo_root, min_score=DEFAULT_AGENT_MIN_SCORE):
@@ -362,7 +384,7 @@ def verify_h4(payload, repo_root, min_score=DEFAULT_AGENT_MIN_SCORE):
         findings.append("%s finding on %s: %s" % (
             _sev(finding),
             finding.get("component", "unspecified component"),
-            str(finding.get("description", ""))[:200]))
+            finding_text(finding)[:200]))
 
     measurements = {"verdict": verdict,
                     "blocking_findings": len(blocking),
@@ -378,7 +400,7 @@ def verify_h4(payload, repo_root, min_score=DEFAULT_AGENT_MIN_SCORE):
             {"defect_id": f.get("defect_id") or "SEC-%03d" % (i + 1),
              "severity": _sev(f),
              "component": f.get("component", ""),
-             "finding": str(f.get("description", ""))[:400]}
+             "finding": finding_text(f)[:400]}
             for i, f in enumerate(blocking)]
     if risks:
         # Surfaced for the human gate: accepted risk is only accepted if someone
@@ -388,7 +410,7 @@ def verify_h4(payload, repo_root, min_score=DEFAULT_AGENT_MIN_SCORE):
             {"defect_id": f.get("defect_id") or "RISK-%03d" % (i + 1),
              "severity": _sev(f),
              "component": f.get("component", ""),
-             "finding": str(f.get("description", ""))[:400]}
+             "finding": finding_text(f)[:400]}
             for i, f in enumerate(risks)]
     targets = remediation_targets(payload)
     if targets:

@@ -351,8 +351,16 @@ class ContractValidator:
                                 "threshold." % (label, metric, value))
                 
         if contract_type == "H4" and "verdict" in data:
-            if data["verdict"] not in ("PASS", "FAIL"):
-                errors.append("H4 verdict must be strictly 'PASS' or 'FAIL'.")
+            # The allowed set is imported, not restated. Written out here as
+            # ("PASS", "FAIL") it went stale the moment PASS_WITH_RISKS was
+            # added to the acceptance gate: the auditor returned the new verdict,
+            # the gate approved it, and staging rejected it one step earlier for
+            # not being one of two values. Fifth time two readers of one contract
+            # field have disagreed in this codebase; the cure is one definition,
+            # not a matching edit.
+            if data["verdict"] not in contract_verifier.VALID_H4_VERDICTS:
+                errors.append("H4 verdict must be one of %s."
+                              % ", ".join(sorted(contract_verifier.VALID_H4_VERDICTS)))
 
         if contract_type == "H4_DEFECT_REPORT":
             defects = data.get("defects", [])
