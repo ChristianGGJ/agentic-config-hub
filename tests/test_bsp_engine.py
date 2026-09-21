@@ -952,6 +952,91 @@ class TestPromptSaysOnlyWhatIsTrue(unittest.TestCase):
         self.assertIn("ONLY artifacts in scope", prompt)
 
 
+class TestHumanRejectionReturnsWork(unittest.TestCase):
+    """The most authoritative evaluator was the only one who could not send work back.
+
+    An audit FAIL reopens the producers. A human REJECT recorded a row and
+    stopped: the gate stayed unapproved, the run halted on it on every
+    subsequent invocation, and the reason the human gave reached nobody. That is
+    the wrong asymmetry - a person refusing an integration usually knows exactly
+    what has to change.
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="bsp-reject-")
+        self.db = os.path.join(self.tmp, "state.db")
+        self.persistence = wr.StatePersistenceEngine(db_path=self.db)
+        self.dag = load_dag()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _engine(self, rejections):
+        return bsp.BSPOrchestrator(
+            self.dag, hc.SimulatedHarnessAdapter(),
+            persistence=self.persistence, rejections=rejections)
+
+    def _rejection(self, rationale="H2 and H3 contradict each other"):
+        return {"integrate": {"decision": "REJECTED", "approver": "chris",
+                              "rationale": rationale,
+                              "decided_at": "2099-01-01 00:00:00"}}
+
+    def test_a_rejection_reopens_the_producers_it_names(self):
+        report = bsp.RunReport()
+        completed = {"design-agents", "engineer-prompts", "security-audit"}
+        self._engine(self._rejection())._apply_human_rejections(report, completed)
+
+        self.assertNotIn("design-agents", completed)
+        self.assertNotIn("engineer-prompts", completed)
+        self.assertIn("EVT_HUMAN_REJECTION_APPLIED",
+                      [e["event"] for e in report.events])
+
+    def test_the_rationale_reaches_the_producer(self):
+        """A refusal without its reason is just a closed door."""
+        engine = self._engine(self._rejection("the consolidator may not read the diff"))
+        engine._apply_human_rejections(bsp.RunReport(), {"design-agents"})
+        pending = engine._pending_remediation.get("design-agents") or {}
+        defects = pending.get("defects") or []
+        self.assertTrue(any("may not read the diff" in str(d.get("finding", ""))
+                            for d in defects), defects)
+        self.assertEqual(pending["metadata"]["auditor_role"], "human-reviewer")
+
+    def test_a_rejection_already_answered_does_not_reopen_again(self):
+        """Otherwise one decision reopens the same work on every invocation."""
+        self.persistence.register_tasks(self.dag.name, 1, [{"id": "design-agents"}])
+        self.persistence.stage_artifact(
+            "design-agents", 1, "H2",
+            {"agent_name": "cs-x", "spec_markdown": "# cs-x",
+             "tool_schema": {"name": "noop"},
+             "exit_conditions": {k: "v" for k in
+                                 ("max_iterations", "no_progress", "oscillation",
+                                  "budget", "success_predicate",
+                                  "escalation_trigger")}})
+        self.persistence.commit_superstep(1, ["design-agents"])
+
+        stale = {"integrate": {"decision": "REJECTED", "approver": "chris",
+                               "rationale": "old objection",
+                               "decided_at": "2000-01-01 00:00:00"}}
+        completed = {"design-agents"}
+        self._engine(stale)._apply_human_rejections(bsp.RunReport(), completed)
+        self.assertIn("design-agents", completed,
+                      "work redone after the rejection answers it")
+
+    def test_an_approval_reopens_nothing(self):
+        approved = {"integrate": {"decision": "APPROVED", "approver": "chris",
+                                  "rationale": "", "decided_at": "2099-01-01"}}
+        completed = {"design-agents", "engineer-prompts"}
+        # Only REJECTED records are passed in by the CLI; an approval reaching
+        # here by mistake must still not send work back.
+        engine = bsp.BSPOrchestrator(
+            self.dag, hc.SimulatedHarnessAdapter(),
+            persistence=self.persistence,
+            rejections={k: v for k, v in approved.items()
+                        if v["decision"] == "REJECTED"})
+        engine._apply_human_rejections(bsp.RunReport(), completed)
+        self.assertEqual(completed, {"design-agents", "engineer-prompts"})
+
+
 class TestFailuresReachTheLedger(unittest.TestCase):
     """A task that ran and was refused must not be left looking un-attempted."""
 

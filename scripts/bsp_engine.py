@@ -125,6 +125,7 @@ class BSPOrchestrator(object):
                  adapter: hc.IHarnessAdapter,
                  persistence=None,
                  approved: Optional[Set[str]] = None,
+                 rejections: Optional[Dict[str, Dict[str, Any]]] = None,
                  seed_completed: Optional[Set[str]] = None,
                  max_supersteps: int = 20,
                  max_dispatches: int = 200,
@@ -141,6 +142,9 @@ class BSPOrchestrator(object):
         #: itself: approval is a fact recorded elsewhere, not a judgement the
         #: orchestrator is entitled to make.
         self.approved = set(approved or ())
+        #: gate id -> the recorded rejection. Like `approved`, this is a fact
+        #: recorded elsewhere, never a judgement the orchestrator makes.
+        self.rejections = dict(rejections or {})
         #: Steps treated as already done at start-up, on top of whatever the ledger
         #: records. Lets an operator resume mid-graph, or exercise one step without
         #: re-running its predecessors.
@@ -196,7 +200,17 @@ class BSPOrchestrator(object):
         Nothing matched, so the loop remediated the auditor rather than reopening
         the producers whose work had been rejected.
         """
-        wanted = {str(t).upper() for t in targets}
+        # A target arrives either as a bare type from a finding ("H2") or as the
+        # full output name from a step's `inputs` ("H2_Agent_Spec_Package").
+        # Comparing the long form against the step's own `split("_")[0]` matched
+        # nothing, so a rejection reopened no one. Only contract-type targets are
+        # shortened; a component name keeps its underscores.
+        def _norm(target):
+            text = str(target)
+            return (text.split("_")[0].upper()
+                    if self._CONTRACT_INPUT.match(text) else text.upper())
+
+        wanted = {_norm(t) for t in targets}
         producers = []
         for step_id, step in self.dag.steps.items():
             for output in step.get("outputs") or []:
@@ -271,6 +285,7 @@ class BSPOrchestrator(object):
         report = RunReport()
         started = time.time()
         completed = self._completed_from_state() | set(self.seed_completed)
+        self._apply_human_rejections(report, completed)
         stagnant_rounds = 0
         total_steps = len(self.dag.steps)
 
@@ -620,6 +635,63 @@ class BSPOrchestrator(object):
                     "types": sorted({c["contract_type"] for c in contracts}),
                     "count": len(contracts)})
         return entry
+
+    def _apply_human_rejections(self, report, completed):
+        """Send work back when a human rejected the gate that guards it.
+
+        `--reject` recorded the decision and stopped there: the gate stayed
+        unapproved, the run halted on it forever, and the reason the human gave
+        reached nobody. A human at a gate is the most authoritative evaluator in
+        the system and was the only one whose verdict could not return work.
+
+        A rejection is spent once the producers have redone their contracts
+        after it - compared by timestamp - so re-running does not reopen the
+        same work twice over one decision.
+        """
+        if self.persistence is None or not self.rejections:
+            return
+        for gate_id, record in self.rejections.items():
+            step = self.dag.steps.get(gate_id) or {}
+            # `_CONTRACT_INPUT`, not the finding-text pattern: the latter is
+            # word-bounded, and "H2_Agent_Spec_Package" has no word boundary
+            # after the 2, so it matched nothing and no producer was reopened.
+            targets = [i for i in (step.get("inputs") or [])
+                       if self._CONTRACT_INPUT.match(str(i))]
+            producers = [p for p in self._producers_of(targets) if p != gate_id]
+            if not producers:
+                continue
+
+            decided_at = str(record.get("decided_at") or "")
+            try:
+                contracts = self.persistence.get_committed_contracts(targets)
+            except Exception:
+                contracts = []
+            newest = max((str(c.get("promoted_at") or "") for c in contracts),
+                         default="")
+            if newest and decided_at and newest > decided_at:
+                continue    # already answered
+
+            defect_report = audit_feedback.build_defect_report(
+                gate_id, "FAIL", 0,
+                ["human rejected %s: %s" % (gate_id, record.get("rationale", ""))],
+                {"rejected_by": record.get("approver", "")},
+                auditor_role="human-reviewer")
+            for producer in producers:
+                completed.discard(producer)
+                self._pending_remediation[producer] = defect_report
+                try:
+                    self.persistence.mark_task_state(producer, "PENDING")
+                except Exception:
+                    pass
+                try:
+                    self.adapter.release_worker(producer)
+                except Exception:
+                    pass
+            self._generation += 1
+            self._emit(report, "EVT_HUMAN_REJECTION_APPLIED",
+                       {"gate": gate_id, "producers": producers,
+                        "approver": record.get("approver", ""),
+                        "rationale": record.get("rationale", "")})
 
     def _mark_failed(self, report, task_id, reason):
         """Record a terminal failure in the ledger, with why.

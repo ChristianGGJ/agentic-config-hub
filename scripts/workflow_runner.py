@@ -217,7 +217,8 @@ def latest_approval(task_id: str, db_path: str = ".workflow_state.db"
         return None
     try:
         row = conn.execute(
-            "SELECT decision, approver, rationale, approved_payload_sha256 "
+            "SELECT decision, approver, rationale, approved_payload_sha256, "
+            "decided_at "
             "FROM approval_log WHERE task_id=? ORDER BY approval_id DESC LIMIT 1;",
             (task_id,)).fetchone()
     except sqlite3.Error:
@@ -227,7 +228,7 @@ def latest_approval(task_id: str, db_path: str = ".workflow_state.db"
     if not row:
         return None
     return {"decision": row[0], "approver": row[1], "rationale": row[2],
-            "approved_payload_sha256": row[3]}
+            "approved_payload_sha256": row[3], "decided_at": row[4]}
 
 
 def approval_is_valid(task_id: str, current_payload_sha256: str,
@@ -797,12 +798,13 @@ class StatePersistenceEngine:
         cur = self.conn.cursor()
         cur.execute("""
             SELECT contract_id, contract_type, producer_task, payload_json,
-                   superstep
+                   superstep, promoted_at
             FROM committed_contracts ORDER BY superstep ASC, contract_id ASC;""")
         rows = []
         wanted = ({str(t).split("_")[0].upper() for t in contract_types}
                   if contract_types else None)
-        for contract_id, ctype, producer, payload, superstep in cur.fetchall():
+        for (contract_id, ctype, producer, payload, superstep,
+             promoted_at) in cur.fetchall():
             if wanted and str(ctype).split("_")[0].upper() not in wanted:
                 continue
             try:
@@ -811,7 +813,7 @@ class StatePersistenceEngine:
                 continue
             rows.append({"contract_id": contract_id, "contract_type": ctype,
                          "producer_task": producer, "payload": parsed,
-                         "superstep": superstep})
+                         "superstep": superstep, "promoted_at": promoted_at})
         return rows
 
     def get_audit_history(self, task_id: str) -> List[Dict[str, Any]]:
@@ -1601,10 +1603,23 @@ def main():
             sys.stderr.flush()
         else:
             adapter = harness_contract.SimulatedHarnessAdapter()
+        # A recorded rejection is as much a fact as a recorded approval, and it
+        # used to reach the engine as neither: `--reject` wrote a row nothing
+        # read, so the reason a human gave for refusing a gate returned no work
+        # to anyone and the run simply halted on that gate forever.
+        rejections = {}
+        for step_id, step in dag.steps.items():
+            if not step_requires_approval(step):
+                continue
+            record = latest_approval(step_id, args.db)
+            if record and record.get("decision") == "REJECTED":
+                rejections[step_id] = record
+
         engine = bsp_engine.BSPOrchestrator(
             dag, adapter,
             persistence=StatePersistenceEngine(db_path=args.db),
             approved=approved,
+            rejections=rejections,
             # --completed was only honoured by the plan-printing path, so there was
             # no way to start an execution part-way through a graph. Needed to
             # re-run one step in isolation without paying for its predecessors.
