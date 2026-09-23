@@ -202,6 +202,18 @@ class IHarnessAdapter(object):
     # expressible in terms of primitive 3 - which is why it ships with a working
     # default rather than a NotImplementedError. An adapter that can dispatch a
     # frontier can already re-dispatch one task carrying its defect report.
+    def worker_workspace(self, task_id: str) -> Optional[str]:
+        """Where this worker's files are, or None if it has no filesystem.
+
+        Needed because an isolated worker's output is isolated too. An
+        integration targeting a git-ignored path produced twelve correct files
+        inside a worktree on a branch, where - as the agent itself pointed out -
+        merging that branch would carry them nowhere. Isolation protects the
+        repository during the work; it must not swallow the work afterwards.
+        """
+        worker = getattr(self, "workers", {}).get(task_id) or {}
+        return worker.get("workspace")
+
     def release_worker(self, task_id: str) -> None:
         """Release a finished worker so the task can be dispatched again.
 

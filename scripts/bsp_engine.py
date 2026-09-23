@@ -25,6 +25,8 @@ Python 3.8+ standard library only.
 
 import hashlib
 import json
+import os
+import shutil
 import time
 from typing import Any, Dict, List, Optional, Set, Tuple
 
@@ -569,6 +571,7 @@ class BSPOrchestrator(object):
                            {"task_id": tid,
                             "measurements": result.measurements})
 
+            self._promote_files(report, tid, envelope)
             staged_ids.append(tid)
             report.staged.append(tid)
 
@@ -746,6 +749,63 @@ class BSPOrchestrator(object):
                        {"gate": gate_id, "producers": producers,
                         "approver": record.get("approver", ""),
                         "rationale": record.get("rationale", "")})
+
+    def _promote_files(self, report, task_id, envelope):
+        """Copy an accepted integration's files out of the worker's workspace.
+
+        A private ecosystem lives in the working tree, not in the history, so
+        committing is not how it persists - and an isolated worker's files are
+        isolated from the repository too. Twelve correct files sat inside a
+        worktree on `subagent/integrate`, at a git-ignored path, where merging
+        the branch would carry them nowhere.
+
+        The engine copies, not the agent: isolation holds during the work, the
+        promotion is one explicit auditable step afterwards, and each path is
+        checked to be inside the declared target before anything is written.
+        """
+        payload = envelope.get("payload") or {}
+        if envelope.get("contract_type", "").split("_")[0].upper() != "H7":
+            return
+        if not payload.get("integrated"):
+            return
+
+        workspace = None
+        try:
+            workspace = self.adapter.worker_workspace(task_id)
+        except Exception:
+            pass
+        if not workspace or not os.path.isdir(workspace):
+            return
+
+        target = str(payload.get("target_path") or "").strip().rstrip("/")
+        if not target:
+            return
+        repo_root = os.path.abspath(self.repo_root)
+        promoted, refused = [], []
+        for rel in payload.get("files_written") or []:
+            rel = str(rel).replace("\\", "/").lstrip("/")
+            # Refuse anything outside the declared target. A record that names a
+            # path it was not authorised to touch is the one case where copying
+            # would be worse than losing the file.
+            if not rel.startswith(target + "/") and rel != target:
+                refused.append(rel)
+                continue
+            source = os.path.join(workspace, rel)
+            if not os.path.isfile(source):
+                refused.append(rel)
+                continue
+            destination = os.path.join(repo_root, rel)
+            try:
+                os.makedirs(os.path.dirname(destination), exist_ok=True)
+                shutil.copy2(source, destination)
+                promoted.append(rel)
+            except OSError as exc:
+                self._emit(report, "EVT_ERROR",
+                           {"phase": "promote_files", "task_id": task_id,
+                            "path": rel, "error": str(exc)})
+        self._emit(report, "EVT_FILES_PROMOTED",
+                   {"task_id": task_id, "target_path": target,
+                    "promoted": len(promoted), "refused": refused})
 
     def _mark_failed(self, report, task_id, reason):
         """Record a terminal failure in the ledger, with why.

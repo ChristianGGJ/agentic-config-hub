@@ -272,6 +272,9 @@ def verify_h7(payload, repo_root):
     if not isinstance(files, list) or not files:
         findings.append("files_written is empty; nothing was assembled")
 
+    target = str(payload.get("target_path") or "").strip()
+    committable = target_is_committable(target, repo_root)
+
     integrated = payload.get("integrated")
     if integrated is not True:
         reasons = payload.get("blocked_by") or []
@@ -283,7 +286,7 @@ def verify_h7(payload, repo_root):
             findings.append("integrated is not true and no blocking condition "
                             "was given; an integration that did not happen must "
                             "say why")
-    elif not str(payload.get("commit_sha") or "").strip():
+    elif committable and not str(payload.get("commit_sha") or "").strip():
         findings.append("integrated is true but no commit_sha is recorded; the "
                         "claim cannot be checked against the repository")
 
@@ -291,7 +294,35 @@ def verify_h7(payload, repo_root):
         "H7", not findings, findings,
         {"files_written": len(files) if isinstance(files, list) else 0,
          "integrated": bool(integrated),
+         "target_committable": committable,
          "commit_sha": str(payload.get("commit_sha") or "")[:12]})
+
+
+def target_is_committable(target_path, repo_root):
+    """Whether the repository's own policy allows committing this path.
+
+    Asked of git rather than of the agent. The brief targeted
+    `ecosystems/_local/<project>/` while `.gitignore` marks that tree "never
+    committed", and the integrate step demanded a commit - so the step was
+    impossible as specified and three live attempts correctly refused it, each
+    citing the policy. An agent cannot resolve a contradiction in its own task;
+    the system has to know which kind of destination it is dealing with.
+
+    A private destination is integrated by materialising the files where they
+    live. A public one is integrated by committing them. Requiring a sha for
+    both meant the private case could never pass.
+    """
+    if not target_path:
+        return True
+    try:
+        proc = subprocess.run(
+            ["git", "check-ignore", "-q", target_path.rstrip("/") + "/probe"],
+            cwd=os.path.abspath(repo_root), capture_output=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        # Unknown means treated as committable: the stricter of the two, since
+        # it still demands a sha rather than waiving the requirement silently.
+        return True
+    return proc.returncode != 0
 
 
 def verify_h5(payload, repo_root):

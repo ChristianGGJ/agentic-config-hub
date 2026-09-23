@@ -1053,9 +1053,15 @@ class TestIntegrationMustProveItHappened(unittest.TestCase):
     saying which of the two happened is not.
     """
 
+    #: A public destination: git will commit it, so a sha is required.
+    PUBLIC = "ecosystems/demo/"
+    #: A private one: .gitignore marks ecosystems/_local as never committed, so
+    #: integration means materialising the files, not committing them.
+    PRIVATE = "ecosystems/_local/demo/"
+
     def _record(self, **overrides):
-        payload = {"target_path": "ecosystems/_local/demo/",
-                   "files_written": ["ecosystems/_local/demo/agents/cs-a.md"],
+        payload = {"target_path": self.PUBLIC,
+                   "files_written": ["ecosystems/demo/agents/cs-a.md"],
                    "integrated": True, "commit_sha": "a" * 40,
                    "blocked_by": [],
                    "verification": {"loop_auditor": "100 HARDENED"}}
@@ -1093,6 +1099,29 @@ class TestIntegrationMustProveItHappened(unittest.TestCase):
         self.assertFalse(result.passed)
         self.assertTrue(any("commit_sha" in f for f in result.findings),
                         result.findings)
+
+    def test_a_private_destination_needs_no_commit(self):
+        """The contradiction three live attempts refused to resolve.
+
+        The brief targeted ecosystems/_local/<project>/ while .gitignore marks
+        that tree "never committed", and the step demanded a commit. The agent
+        cited the policy and stopped, three times, correctly - the task was
+        impossible as specified. A private ecosystem is integrated by existing
+        where it lives.
+        """
+        result = contract_verifier.verify("H7", self._record(
+            target_path=self.PRIVATE,
+            files_written=["ecosystems/_local/demo/agents/cs-a.md"],
+            commit_sha=""), repo_root=REPO_ROOT)
+        self.assertTrue(result.passed, result.findings)
+        self.assertFalse(result.measurements["target_committable"])
+
+    def test_git_decides_which_kind_of_destination_it_is(self):
+        """Asked of git, not of the agent whose task depends on the answer."""
+        self.assertFalse(
+            contract_verifier.target_is_committable(self.PRIVATE, REPO_ROOT))
+        self.assertTrue(
+            contract_verifier.target_is_committable(self.PUBLIC, REPO_ROOT))
 
     def test_an_integration_that_wrote_nothing_is_rejected(self):
         self.assertFalse(self._verify(files_written=[]).passed)
