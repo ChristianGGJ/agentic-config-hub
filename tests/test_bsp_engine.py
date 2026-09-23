@@ -985,6 +985,46 @@ class TestPromptSaysOnlyWhatIsTrue(unittest.TestCase):
         self.assertIn("ONLY artifacts in scope", prompt)
 
 
+class TestRejectionsMustNameTheRealDefect(unittest.TestCase):
+    """A rejection that misnames the defect cannot be remediated.
+
+    An inventory declared each acceptance criterion as a runnable command, in a
+    list - more useful than a sentence, not less. The verifier demanded a string
+    and reported "declares no acceptance_criteria", which was false. The producer
+    retried three times against a description of a problem it did not have,
+    scoring 0, 0, 0, until no_progress stopped it.
+    """
+
+    def _inventory(self, criteria):
+        return {"components": [{"id": "C1", "type": "agent", "purpose": "review",
+                                "assigned_role": "cs-agent-designer",
+                                "acceptance_criteria": criteria}],
+                "budget_total": 20}
+
+    def _verify(self, criteria):
+        return contract_verifier.verify("H1", self._inventory(criteria),
+                                        repo_root=REPO_ROOT)
+
+    def test_a_list_of_criteria_is_accepted(self):
+        """The shape a real producer chose, and the better of the two."""
+        self.assertTrue(self._verify(
+            ["loop_auditor.py path --min-score 90 exits 0",
+             "json.tool parses the tool schema"]).passed)
+
+    def test_a_single_string_is_still_accepted(self):
+        self.assertTrue(self._verify("loop_auditor score >= 90").passed)
+
+    def test_an_empty_list_is_rejected(self):
+        self.assertFalse(self._verify([]).passed)
+
+    def test_the_rejection_says_what_it_actually_found(self):
+        """"Declares none" and "declares an empty list" are different repairs."""
+        findings = self._verify([]).findings
+        self.assertTrue(any("empty list" in f for f in findings), findings)
+        findings = self._verify(None).findings
+        self.assertTrue(any("nothing" in f for f in findings), findings)
+
+
 class TestContractsAgreeAboutTheSameAgent(unittest.TestCase):
     """Two contracts describing one agent must not contradict each other.
 

@@ -351,11 +351,27 @@ def verify_h1(payload, repo_root):
         label = component.get("id") or "#%d" % index
         for field in ("assigned_role", "acceptance_criteria"):
             value = component.get(field)
-            if not (isinstance(value, str) and value.strip()):
+            # A list is as valid as a string, and better: a component usually
+            # has several acceptance criteria. Demanding a string rejected an H1
+            # that declared each criterion as a runnable command - and said
+            # "declares no acceptance_criteria", which was false. The producer
+            # retried three times against a message describing a problem it did
+            # not have, scoring 0, 0, 0. A rejection that misnames the defect
+            # cannot be remediated.
+            if isinstance(value, str):
+                present = bool(value.strip())
+            elif isinstance(value, (list, tuple)):
+                present = any(str(v).strip() for v in value)
+            else:
+                present = False
+            if not present:
                 findings.append(
-                    "component '%s' declares no %s; an unassigned component "
-                    "cannot be produced and an unjudgeable one cannot be closed"
-                    % (label, field))
+                    "component '%s' declares no usable %s (found %s); an "
+                    "unassigned component cannot be produced and an unjudgeable "
+                    "one cannot be closed"
+                    % (label, field,
+                       "nothing" if value is None
+                       else "an empty %s" % type(value).__name__))
     return VerificationResult("H1", not findings, findings,
                               {"components": len(components)})
 

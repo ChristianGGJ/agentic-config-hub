@@ -492,8 +492,15 @@ class ClaudeCodeHarnessAdapter(hc.IHarnessAdapter):
     def _schema_notes(contract: str) -> str:
         """Validation rules beyond field presence, stated up front."""
         notes = {
-            "H1": "  `components` must be a non-empty list, each entry carrying id,\n"
-                  "  assigned_role and acceptance_criteria.\n",
+            "H1": "  `components` is a non-empty list. Each entry carries `id`,\n"
+                  "  `type`, `purpose`, `assigned_role` (which agent produces it)\n"
+                  "  and `acceptance_criteria` - a string, or a list of them when\n"
+                  "  the component has several. Make each criterion something a\n"
+                  "  machine can run and get a verdict from, not a sentiment:\n"
+                  '    "loop_auditor.py <path> --min-score 90 exits 0"\n'
+                  "  beats \"the agent is well designed\". Ambiguous criteria are\n"
+                  "  the documented root cause of audit oscillation, because the\n"
+                  "  producer and the auditor end up disagreeing about done.\n",
             # The producer used to be told one of the fifteen criteria it would
             # be judged on: the six exit conditions, and nothing else. A sound
             # 8,646-character spec came back scoring 80 for omitting words
