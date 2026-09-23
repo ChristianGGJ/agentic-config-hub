@@ -66,7 +66,7 @@ Team exit conditions (the canonical 6 types applied at team scope):
 | `no_progress` | A full team cycle closes zero components -> stop and escalate |
 | `oscillation` | The same artifact bounced between two roles twice -> human decides |
 | `budget` | Declared in the MANIFEST (total tool calls / wall-clock for the engagement); architect halts the team when exhausted |
-| `success_predicate` | Every component PASS + integration audit green |
+| `success_predicate` | Every component accepted and the integration audit clear of CRITICAL findings. A `PASS_WITH_RISKS` verdict whose outstanding risks were accepted at the human gate satisfies this; a CRITICAL never does. |
 | `escalation_trigger` | Any Red Line hit or 3 failed audit cycles |
 
 **Shared Iteration Ledger** (a table in the ecosystem MANIFEST.md), one row per component:
@@ -150,7 +150,7 @@ The architect is the only writer of the ledger.
       "agent": "cs-agentic-system-architect",
       "inputs": ["H1_Component_Inventory", "H4_Audit_Verdict"],
       "outputs": ["H5_Handoff_Report"],
-      "description": "SELF-REVIEW & HANDOFF: verify the Shared Iteration Ledger is complete (all components closed, cycles <= 3), and issue the H5 Handoff Report (ledger summary, all scores, deviations empty, open risks) to the human.",
+      "description": "SELF-REVIEW & HANDOFF: verify the Shared Iteration Ledger is complete (all components closed, cycles <= 3), and issue the H5 Handoff Report (ledger summary, all scores, deviations, open risks) to the human. A risk accepted at a human gate is an open risk, not a deviation - record it under open_risks. `deviations` is for what departed from the approved plan without a decision behind it; it must be empty to certify closure, so do not populate it with things the human already decided.",
       "irreversible": false, "requires_approval": false, "rollback": null,
       "on_failure": "escalate", "max_retries": 0, "depends_on": ["integrate"]
     }

@@ -654,7 +654,31 @@ class BSPOrchestrator(object):
 
         Returns True when the step may be dispatched.
         """
-        contracts = step.get("_input_contracts")
+        # A consumer missing a declared input cannot do its job, and dispatching
+        # it anyway spends an agent to be told so. `_attach_input_contracts`
+        # already emitted EVT_INPUT_CONTRACTS_MISSING with the comment "say it
+        # rather than dispatch silently" - and then dispatched silently. A
+        # warning that stops nothing is not a control. The H5 author found this
+        # from the other side: it was handed no H1, so it had no component list,
+        # no per-component criteria and no budget shares, and it reported the
+        # whole handoff as uncertifiable.
+        declared = [i for i in (step.get("inputs") or [])
+                    if self._CONTRACT_INPUT.match(str(i))]
+        contracts = step.get("_input_contracts") or []
+        if declared:
+            have = {str(c.get("contract_type", "")).split("_")[0].upper()
+                    for c in contracts}
+            missing = sorted({str(i).split("_")[0].upper() for i in declared} - have)
+            if missing:
+                task_id = step.get("id")
+                reason = ("declared input contract(s) %s were never produced; "
+                          "this step cannot be run without them"
+                          % ", ".join(missing))
+                report.rejected[task_id] = [reason]
+                report.failed.append(task_id)
+                self._mark_failed(report, task_id, reason)
+                return False
+
         if not contracts:
             return True
         result = contract_verifier.verify_cross_contract(contracts)

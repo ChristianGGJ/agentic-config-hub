@@ -731,6 +731,39 @@ class TestInputContractsReachTheirConsumer(unittest.TestCase):
         self.assertIn("EVT_INPUT_CONTRACTS_MISSING",
                       [e["event"] for e in report.events])
 
+    def test_a_consumer_missing_a_declared_input_is_not_dispatched(self):
+        """A warning that stops nothing is not a control.
+
+        The engine emitted EVT_INPUT_CONTRACTS_MISSING under a comment reading
+        "say it rather than dispatch silently" - and then dispatched silently.
+        The H5 author found it from the other side: handed no H1, it had no
+        component list, no per-component criteria and no budget shares, and
+        reported the entire handoff as uncertifiable.
+        """
+        report = bsp.RunReport()
+        step = {"id": "team-retro-check",
+                "inputs": ["H1_Component_Inventory", "H4_Audit_Verdict"]}
+        enriched = self._engine()._attach_input_contracts(report, step)
+
+        self.assertFalse(
+            self._engine()._check_input_consistency(report, enriched, set()),
+            "a step whose declared inputs were never produced must not run")
+        self.assertIn("team-retro-check", report.rejected)
+        self.assertTrue(any("H1" in f for f in report.rejected["team-retro-check"]),
+                        report.rejected)
+
+    def test_a_consumer_with_all_its_inputs_is_dispatched(self):
+        """The guard must not block a step whose inputs are actually there."""
+        self._commit("design-agents", "H2",
+                     {"agent_name": "cs-x", "spec_markdown": "# cs-x",
+                      "tool_schema": {"name": "noop"},
+                      "exit_conditions": dict(self.EXITS)})
+        report = bsp.RunReport()
+        step = {"id": "security-audit", "inputs": ["H2_Agent_Spec_Package"]}
+        enriched = self._engine()._attach_input_contracts(report, step)
+        self.assertTrue(
+            self._engine()._check_input_consistency(report, enriched, set()))
+
 
 class TestFindingsRouteBackToProducers(unittest.TestCase):
     """A finding must reach whoever produced the artifact it is against.
