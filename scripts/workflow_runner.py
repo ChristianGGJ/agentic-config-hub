@@ -46,7 +46,11 @@ CONTRACT_SCHEMAS = {
     "H3": {"required": ["agent_name", "system_prompt", "eval_set", "baseline_scores"]},
     "H4": {"required": ["target_component", "verdict", "score", "findings", "remediation_hints"]},
     "H4_DEFECT_REPORT": {"required": ["target_task", "verdict", "score", "defects"]},
-    "H5": {"required": ["ledger_summary", "all_scores", "deviations", "open_risks"]}
+    "H5": {"required": ["ledger_summary", "all_scores", "deviations", "open_risks"]},
+    # H6 belongs to the deliverable compiler, a different subsystem; H7 is the
+    # next free number in the orchestration contracts.
+    "H7": {"required": ["target_path", "files_written", "integrated",
+                        "blocked_by", "verification"]},
 }
 
 RE_JSON_BLOCK = re.compile(r"```json\s*(.*?)```", re.DOTALL)

@@ -553,6 +553,23 @@ class ClaudeCodeHarnessAdapter(hc.IHarnessAdapter):
                   "  calls, 90s'. If a condition is genuinely wrong, say so in\n"
                   "  `spec_objections` rather than silently changing it.\n",
             "H5": "  `deviations` must be an empty list to certify closure.\n",
+            # This step had no output contract at all, so "the process exited"
+            # and "the integration happened" were the same signal - in the one
+            # step that cannot be undone. On its first live run the architect
+            # assembled the files, audited them itself, found a blocking
+            # condition and correctly did not commit; the ledger recorded
+            # SUCCEEDED.
+            "H7": "  `files_written` lists every path you created or changed.\n"
+                  "  `integrated` is true only if you actually committed, and\n"
+                  "  then `commit_sha` carries that commit's sha so the claim can\n"
+                  "  be checked against the repository.\n"
+                  "  If you decide not to commit, that is a legitimate outcome and\n"
+                  "  the record must say so: `integrated: false` with every\n"
+                  "  blocking condition in `blocked_by`. What is not acceptable is\n"
+                  "  reporting completion without saying which of the two happened.\n"
+                  "  `verification` holds the checks you ran and their results -\n"
+                  "  the ones you ran yourself, not the ones an upstream contract\n"
+                  "  claims to have run.\n",
             # The engine already runs loop_auditor over every component before a
             # contract is promoted, deterministically and for free. An auditor
             # that recomputes that score is being paid to duplicate arithmetic.

@@ -139,7 +139,8 @@ The architect is the only writer of the ledger.
       "id": "integrate", "type": "action",
       "agent": "cs-agentic-system-architect",
       "inputs": ["H2_Agent_Spec_Package", "H3_Prompt_Package", "H4_Audit_Verdict"],
-      "description": "INTEGRATE: architect assembles the closed components into the ecosystem under ecosystems/<project>/ and commits the integration. Requires success_predicate: every component PASS + integration audit green.",
+      "outputs": ["H7_Integration_Record"],
+      "description": "INTEGRATE: architect assembles the closed components into the ecosystem under ecosystems/<project>/ and commits the integration. Proceed when the audit verdict is PASS, or PASS_WITH_RISKS whose outstanding risks were accepted at the human gate that approved this step - a CRITICAL finding always blocks. Return an H7_Integration_Record: the files written, whether the commit was made, its sha, and any condition that blocked it. Refusing to commit is a legitimate outcome; recording that you finished without saying which is not.",
       "irreversible": true, "requires_approval": true,
       "rollback": "git revert the integration commit",
       "on_failure": "escalate", "max_retries": 0, "depends_on": ["security-audit"]

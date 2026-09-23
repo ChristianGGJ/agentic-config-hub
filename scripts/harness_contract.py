@@ -525,6 +525,17 @@ class SimulatedHarnessAdapter(IHarnessAdapter):
                     ],
                     "remediation_hints": ["to_producer"],
                 })
+        elif contract_type == "H7":
+            base.update({
+                "target_path": "ecosystems/_local/%s/" % task_id,
+                "files_written": ["ecosystems/_local/%s/agents/%s.md"
+                                  % (task_id, SIMULATED_COMPONENT)],
+                "integrated": True,
+                "commit_sha": "0" * 40,
+                "blocked_by": [],
+                "verification": {"loop_auditor": "100 HARDENED",
+                                 "scope_check": "no file outside the target path"},
+            })
         elif contract_type == "H5":
             base.update({
                 "ledger_summary": {"closed": 1},

@@ -1037,6 +1037,78 @@ class TestContractsAgreeAboutTheSameAgent(unittest.TestCase):
                       [e["event"] for e in report.events])
 
 
+class TestIntegrationMustProveItHappened(unittest.TestCase):
+    """"I finished" and "I did it" were the same signal in the one step that
+    cannot be undone.
+
+    `integrate` declared no outputs, so there was no contract to verify and the
+    engine marked it SUCCEEDED on a clean exit. On its first live run the
+    architect assembled the files, ran the audit itself rather than trusting the
+    upstream contract's own "100/100", found the step's success predicate unmet
+    and deliberately did not commit - saying so plainly. The ledger recorded
+    SUCCEEDED, and `team-retro-check` then refused to certify closure, which is
+    the only reason anyone would have noticed.
+
+    Refusing to commit is a legitimate outcome. Reporting completion without
+    saying which of the two happened is not.
+    """
+
+    def _record(self, **overrides):
+        payload = {"target_path": "ecosystems/_local/demo/",
+                   "files_written": ["ecosystems/_local/demo/agents/cs-a.md"],
+                   "integrated": True, "commit_sha": "a" * 40,
+                   "blocked_by": [],
+                   "verification": {"loop_auditor": "100 HARDENED"}}
+        payload.update(overrides)
+        return payload
+
+    def _verify(self, **overrides):
+        return contract_verifier.verify("H7", self._record(**overrides),
+                                        repo_root=REPO_ROOT)
+
+    def test_a_real_integration_passes(self):
+        result = self._verify()
+        self.assertTrue(result.passed, result.findings)
+        self.assertTrue(result.measurements["integrated"])
+
+    def test_a_considered_refusal_does_not_advance_the_graph(self):
+        """The exact shape of the live run: assembled, audited, did not commit."""
+        result = self._verify(
+            integrated=False, commit_sha="",
+            blocked_by=["success_predicate not met: H4 is PASS_WITH_RISKS with "
+                        "two HIGH findings open"])
+        self.assertFalse(result.passed)
+        self.assertTrue(any("blocked by" in f for f in result.findings),
+                        result.findings)
+
+    def test_a_refusal_with_no_reason_is_rejected(self):
+        result = self._verify(integrated=False, commit_sha="", blocked_by=[])
+        self.assertFalse(result.passed)
+        self.assertTrue(any("must say why" in f for f in result.findings),
+                        result.findings)
+
+    def test_claiming_a_commit_without_a_sha_is_rejected(self):
+        """An unverifiable claim about an irreversible act is not evidence."""
+        result = self._verify(commit_sha="")
+        self.assertFalse(result.passed)
+        self.assertTrue(any("commit_sha" in f for f in result.findings),
+                        result.findings)
+
+    def test_an_integration_that_wrote_nothing_is_rejected(self):
+        self.assertFalse(self._verify(files_written=[]).passed)
+
+    def test_staging_requires_the_record_to_be_complete(self):
+        ok, errors = wr.ContractValidator.validate("H7", {"target_path": "x/"})
+        self.assertFalse(ok)
+        self.assertTrue(any("files_written" in e for e in errors), errors)
+
+    def test_the_workflow_asks_integrate_for_this_record(self):
+        """The step must declare the output, or none of the above runs."""
+        step = load_dag().steps["integrate"]
+        self.assertIn("H7_Integration_Record", step.get("outputs") or [],
+                      "the irreversible step must owe a contract like any other")
+
+
 class TestHumanRejectionReturnsWork(unittest.TestCase):
     """The most authoritative evaluator was the only one who could not send work back.
 

@@ -250,6 +250,50 @@ def verify_h3(payload, repo_root, floor=DEFAULT_EVAL_FLOOR):
     return VerificationResult("H3", not findings, findings, measured)
 
 
+def verify_h7(payload, repo_root):
+    """An integration step must prove it integrated, not merely that it ran.
+
+    `integrate` declared no outputs, so there was no contract to check and the
+    engine marked it SUCCEEDED because the process exited cleanly. On the first
+    live run of that step the architect assembled the files, ran the audit
+    itself, found the step's own success predicate unmet and **deliberately did
+    not commit** - reporting exactly that. The ledger recorded SUCCEEDED.
+
+    An agent that integrates correctly and one that decides not to integrate
+    were indistinguishable to the engine, in the one step that cannot be undone.
+    This is what makes "I finished" and "I did it" different states.
+
+    A refusal is a legitimate outcome and must be legible: `integrated: false`
+    with `blocked_by` populated is a well-formed record of a considered decision.
+    It simply does not let the graph advance.
+    """
+    findings = []
+    files = payload.get("files_written")
+    if not isinstance(files, list) or not files:
+        findings.append("files_written is empty; nothing was assembled")
+
+    integrated = payload.get("integrated")
+    if integrated is not True:
+        reasons = payload.get("blocked_by") or []
+        if reasons:
+            findings.append("the integration was not performed; the step "
+                            "reported %d blocking condition(s)" % len(reasons))
+            findings.extend("  blocked by: %s" % str(r)[:200] for r in reasons)
+        else:
+            findings.append("integrated is not true and no blocking condition "
+                            "was given; an integration that did not happen must "
+                            "say why")
+    elif not str(payload.get("commit_sha") or "").strip():
+        findings.append("integrated is true but no commit_sha is recorded; the "
+                        "claim cannot be checked against the repository")
+
+    return VerificationResult(
+        "H7", not findings, findings,
+        {"files_written": len(files) if isinstance(files, list) else 0,
+         "integrated": bool(integrated),
+         "commit_sha": str(payload.get("commit_sha") or "")[:12]})
+
+
 def verify_h5(payload, repo_root):
     """A handoff certifies closure only with an empty deviations list."""
     deviations = payload.get("deviations")
@@ -571,6 +615,7 @@ VERIFIERS = {
     "H3": verify_h3,
     "H4": verify_h4,
     "H5": verify_h5,
+    "H7": verify_h7,
 }
 
 
