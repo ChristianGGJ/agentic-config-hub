@@ -1009,7 +1009,7 @@ class TestRejectionsMustNameTheRealDefect(unittest.TestCase):
         return {"components": [{"id": "C1", "type": "agent", "purpose": "review",
                                 "assigned_role": "cs-agent-designer",
                                 "acceptance_criteria": criteria}],
-                "budget_total": 20}
+                "budget_total": 20, "budget_unit": "dispatches"}
 
     def _verify(self, criteria):
         return contract_verifier.verify("H1", self._inventory(criteria),

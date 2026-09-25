@@ -65,7 +65,7 @@ Team exit conditions (the canonical 6 types applied at team scope):
 | `max_iterations` | 3 audit cycles per component |
 | `no_progress` | A full team cycle closes zero components -> stop and escalate |
 | `oscillation` | The same artifact bounced between two roles twice -> human decides |
-| `budget` | Declared in the MANIFEST (total tool calls / wall-clock for the engagement); architect halts the team when exhausted |
+| `budget` | Declared in the approved H1 as `budget_total` in `dispatches` (agent runs, remediation included), counted across every run of the engagement; the engine halts the team when it is spent |
 | `success_predicate` | Every component accepted and the integration audit clear of CRITICAL findings. A `PASS_WITH_RISKS` verdict whose outstanding risks were accepted at the human gate satisfies this; a CRITICAL never does. |
 | `escalation_trigger` | Any Red Line hit or 3 failed audit cycles |
 
@@ -75,7 +75,7 @@ Team exit conditions (the canonical 6 types applied at team scope):
 id | owner | state (draft / in-audit / remediation / closed) | audit cycles used (n/3) | current score | last verdict
 ```
 
-The architect is the only writer of the ledger.
+The ledger is rendered, never restated: at integration the engine writes the approved inventory and this table into the MANIFEST.md from the run ledger, between generated-section markers, and the architect writes the prose around them. A hand-written restatement is how the live run's MANIFEST reduced seven criteria per component to two and reported the wrong owner and budget.
 
 **The approved criteria are what gets checked.** Every acceptance criterion in the H1 is a typed check (`scripts/acceptance_checks.py`), validated before the human gate; prose is rejected. The approved H1 is an input to the producers and the auditor, and the acceptance gate runs each component criterion on the files an H2 becomes (`agents/<agent_name>.md`, `agents/tools/<agent_name>.tools.json`), on top of the loop-safety floor. The engagement criteria run on what `integrate` ships, which must carry the audited artifacts verbatim.
 

@@ -33,6 +33,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 import audit_feedback
 import contract_verifier
 import harness_contract as hc
+import manifest_tables
 
 
 # ---------------------------------------------------------------------------
@@ -166,6 +167,9 @@ class BSPOrchestrator(object):
         #: Gates approved earlier in this run whose approval stopped covering
         #: their content, so the halt can say why a signed gate is waiting again.
         self._lapsed: Set[str] = set()
+        #: integrate task -> the MANIFEST.md text the gate verified, with the
+        #: generated inventory and ledger in it; promotion writes exactly this.
+        self._generated_manifests: Dict[str, str] = {}
         #: gate id -> the recorded rejection. Like `approved`, this is a fact
         #: recorded elsewhere, never a judgement the orchestrator makes.
         self.rejections = dict(rejections or {})
@@ -262,12 +266,81 @@ class BSPOrchestrator(object):
     # -- helpers ------------------------------------------------------------
 
     def _completed_from_state(self) -> Set[str]:
+        """What the ledger says is already done, so a resumed run starts past it.
+
+        A step that owes no contract finishes with a ledger state and nothing
+        else. `get_completed_tasks` joins on committed contracts, so such a step
+        was re-dispatched on every run: an earlier fix wrote its SUCCEEDED state
+        and nothing read it back. On a live engagement every resume paid an
+        agent to repeat a read-only discovery.
+
+        Pure gates are excluded on purpose. They are re-checked on every run,
+        and that is what lets an approval lapse when the content it covered has
+        changed since.
+        """
         if self.persistence is None:
             return set()
         try:
-            return set(self.persistence.get_completed_tasks(self.dag.name))
+            done = set(self.persistence.get_completed_tasks(self.dag.name))
         except Exception:
             return set()
+        try:
+            states = self.persistence.get_task_states(self.dag.name)
+        except Exception:
+            states = {}
+        for sid, step in self.dag.steps.items():
+            if (states.get(sid) == "SUCCEEDED" and not step.get("outputs")
+                    and not self._is_pure_gate(step)):
+                done.add(sid)
+        return done
+
+    def _record_dispatches(self, report: RunReport, task_ids: List[str]) -> None:
+        """Count dispatches in the ledger, where an engagement budget reads them."""
+        if self.persistence is None or not task_ids:
+            return
+        try:
+            self.persistence.record_dispatches(task_ids)
+        except Exception as exc:
+            self._emit(report, "EVT_ERROR",
+                       {"phase": "record_dispatches", "error": str(exc)})
+
+    def _routing(self) -> Dict[str, List[str]]:
+        """contract type -> the agents of the steps that produce it.
+
+        What an inventory's assignments are checked against: a component
+        assigned to a role the workflow never routes its contract to cannot be
+        built by that role.
+        """
+        routes = {}
+        for step in self.dag.steps.values():
+            for output in step.get("outputs") or []:
+                routes.setdefault(str(output).split("_")[0].upper(),
+                                  set()).add(step.get("agent"))
+        return {k: sorted(a for a in v if a) for k, v in routes.items()}
+
+    def _engagement_budget_spent(self) -> Optional[str]:
+        """Why the approved inventory's budget stops the team, or None.
+
+        Metered across every run of the engagement. The live inventory declared
+        20 tool calls, a unit the engine cannot count, and nothing ever fired.
+        """
+        if self.persistence is None:
+            return None
+        inventory, problem = self._approved_inventory()
+        if problem or not inventory or inventory.get("budget_unit") != "dispatches":
+            return None
+        total = inventory.get("budget_total")
+        if isinstance(total, bool) or not isinstance(total, (int, float)):
+            return None
+        try:
+            used = self.persistence.engagement_dispatches(self.dag.name)
+        except Exception:
+            return None
+        if used >= total:
+            return ("the engagement budget of %s dispatches declared by the "
+                    "approved inventory is spent: %d used across this "
+                    "engagement's runs" % (total, used))
+        return None
 
     @staticmethod
     def _frontier_signature(steps: List[Dict[str, Any]],
@@ -423,6 +496,12 @@ class BSPOrchestrator(object):
     # -- what a contract is judged against ----------------------------------
 
     def _approved_inventory(self) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+        """(the approved inventory's payload, or why there is none)."""
+        contract, problem = self._approved_inventory_contract()
+        return (contract["payload"] if contract else None), problem
+
+    def _approved_inventory_contract(self) -> Tuple[Optional[Dict[str, Any]],
+                                                    Optional[str]]:
         """(the inventory to judge a contract against, or why there is none).
 
         The approved one, by checksum. The acceptance gate used to receive only
@@ -447,7 +526,7 @@ class BSPOrchestrator(object):
                  and any(str(i).split("_")[0].upper() == "H1"
                          for i in step.get("inputs") or [])]
         if self.approval_source is None or not gates:
-            return (inventories[-1]["payload"] if inventories else None), None
+            return (inventories[-1] if inventories else None), None
         for gate in gates:
             record = self._approval_records.get(gate) or {}
             for bound in record.get("reviewed_contracts") or []:
@@ -457,7 +536,7 @@ class BSPOrchestrator(object):
                     if (inventory.get("contract_id") == bound.get("contract_id")
                             and (inventory.get("sha256") or "")
                             == (bound.get("sha256") or "")):
-                        return inventory["payload"], None
+                        return inventory, None
         current = inventories[-1]["contract_id"] if inventories else "none"
         return None, ("no valid approval at %s covers the current inventory (%s); "
                       "judging this contract against it would apply criteria "
@@ -511,15 +590,100 @@ class BSPOrchestrator(object):
                              envelope: Dict[str, Any]) -> Dict[str, Any]:
         """What the acceptance gate needs beyond the contract it judges."""
         ctype = str(envelope.get("contract_type", "")).split("_")[0].upper()
+        if ctype == "H1":
+            # Assignments are checked against what this workflow can route.
+            return {"routing": self._routing()}
         if ctype not in ("H2", "H7"):
             return {}
-        inventory, problem = self._approved_inventory()
+        contract, problem = self._approved_inventory_contract()
+        inventory = contract["payload"] if contract else None
         kwargs = {"inventory": inventory, "inventory_problem": problem}
         if ctype == "H7":
             kwargs["audited"] = self._audited_tree()
-            kwargs["shipped"] = self._shipped_tree(task_id,
-                                                   envelope.get("payload") or {})
+            shipped = self._shipped_tree(task_id, envelope.get("payload") or {})
+            if (shipped is not None and contract is not None
+                    and shipped.get("MANIFEST.md") is not None):
+                # The inventory and the ledger are rendered, never restated. The
+                # gate checks the manifest with them in it, and promotion then
+                # writes exactly the text that was checked.
+                merged = manifest_tables.merge(shipped["MANIFEST.md"],
+                                               self._ledger_section(contract))
+                shipped["MANIFEST.md"] = merged
+                self._generated_manifests[task_id] = merged
+            kwargs["shipped"] = shipped
         return kwargs
+
+    # -- the rendered ledger --------------------------------------------------
+
+    @staticmethod
+    def _ledger_state(state: Optional[str], results: List[Dict[str, Any]],
+                      history: List[Dict[str, Any]]) -> str:
+        if state == "SUCCEEDED":
+            return ("closed" if all(r["passed"] for r in results)
+                    else "open: criteria failing")
+        if state in ("ESCALATED", "FAILED"):
+            return state.lower()
+        if any(h.get("verdict") == "FAIL" for h in history):
+            return "remediation"
+        return "draft" if state else "not started"
+
+    def _ledger_rows(self, inventory: Dict[str, Any]) -> List[Dict[str, Any]]:
+        """One row per component, every value read from the ledger or computed."""
+        producers = {}
+        for sid, step in self.dag.steps.items():
+            for output in step.get("outputs") or []:
+                producers.setdefault(str(output).split("_")[0].upper(), []).append(sid)
+        try:
+            states = self.persistence.get_task_states(self.dag.name)
+        except Exception:
+            states = {}
+        tree = self._audited_tree()
+        try:
+            audits = self.persistence.get_committed_contracts(["H4"])
+        except Exception:
+            audits = []
+        verdict = ("%s, score %s" % (audits[-1]["payload"].get("verdict"),
+                                     audits[-1]["payload"].get("score"))
+                   if audits else "no audit yet")
+        results = contract_verifier.component_criteria_results(
+            inventory, tree, self.repo_root)
+
+        rows = []
+        for index, component in enumerate(inventory.get("components") or [], 1):
+            if not isinstance(component, dict):
+                continue
+            label = str(component.get("id") or "#%d" % index)
+            contract = contract_verifier.COMPONENT_CONTRACTS.get(
+                str(component.get("type") or "").strip().lower())
+            task = (producers.get(contract) or [None])[0] if contract else None
+            try:
+                history = self.persistence.get_audit_history(task) if task else []
+            except Exception:
+                history = []
+            cycle = audit_feedback.AuditFeedbackController.cycle_history(history)
+            agent = manifest_tables.agent_of(component)
+            spec = tree.get(contract_verifier.spec_path(agent)) if agent else None
+            score, grade = (contract_verifier.loop_auditor_score(spec, self.repo_root)
+                            if spec else (None, "no spec"))
+            own = results.get(label, [])
+            rows.append({
+                "id": label,
+                "owner": component.get("assigned_role"),
+                "state": self._ledger_state(states.get(task), own, cycle),
+                "cycles": "%d/%d" % (len(cycle), self.max_attempts),
+                "score": "%s (%s)" % (score, grade) if score is not None else "n/a",
+                "criteria": "%d/%d passing" % (sum(1 for r in own if r["passed"]),
+                                               len(own)),
+                "verdict": verdict,
+            })
+        return rows
+
+    def _ledger_section(self, contract: Dict[str, Any]) -> str:
+        provenance = ("Rendered from %s (sha256 %s) and the run ledger."
+                      % (contract.get("contract_id", "?"),
+                         str(contract.get("sha256") or "")[:12]))
+        return manifest_tables.render_section(
+            contract["payload"], self._ledger_rows(contract["payload"]), provenance)
 
     # -- the loop -----------------------------------------------------------
 
@@ -581,6 +745,11 @@ class BSPOrchestrator(object):
                 return self._finish(report, EXIT_SUCCESS,
                                     "all %d steps completed" % total_steps,
                                     completed, started)
+
+            # --- budget: the engagement's own, as the approved H1 declares it -
+            spent = self._engagement_budget_spent()
+            if spent:
+                return self._finish(report, EXIT_BUDGET, spent, completed, started)
 
             # --- no_progress: nothing runnable, yet work remains -------------
             if not dispatchable:
@@ -708,6 +877,7 @@ class BSPOrchestrator(object):
             return closed
         report.dispatch_count += len(prepared)
         task_ids = [s["id"] for s in prepared]
+        self._record_dispatches(report, task_ids)
 
         # --- PRIMITIVE 4: synchronization barrier (fan-in) -----------------
         try:
@@ -1090,9 +1260,17 @@ class BSPOrchestrator(object):
                 refused.append(rel)
                 continue
             destination = os.path.join(repo_root, rel)
+            generated = self._generated_manifests.get(task_id)
             try:
                 os.makedirs(os.path.dirname(destination), exist_ok=True)
-                shutil.copy2(source, destination)
+                if generated is not None and rel == target + "/MANIFEST.md":
+                    # The manifest the gate verified, generated ledger included:
+                    # not the worker's copy, which never had those tables.
+                    with open(destination, "w", encoding="utf-8",
+                              newline="\n") as fh:
+                        fh.write(generated)
+                else:
+                    shutil.copy2(source, destination)
                 promoted.append(rel)
             except OSError as exc:
                 self._emit(report, "EVT_ERROR",
@@ -1259,6 +1437,7 @@ class BSPOrchestrator(object):
                             "error": str(exc)})
                 return None, result, OUTCOME_FAILED
             report.dispatch_count += 1
+            self._record_dispatches(report, [task_id])
 
             try:
                 results = self.adapter.await_synchronization_barrier(

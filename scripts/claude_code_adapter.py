@@ -574,7 +574,18 @@ class ClaudeCodeHarnessAdapter(hc.IHarnessAdapter):
                   '     "target": "agents/cs-example.md", "min_score": 90}\n'
                   "  Before you submit, confirm that a correct artifact would pass\n"
                   "  each check. A check that correct work cannot meet is a defect\n"
-                  "  in the inventory, and a human will be asked to approve it.\n",
+                  "  in the inventory, and a human will be asked to approve it.\n"
+                  "  Each component also carries `type` and `agent_name`. `agent`\n"
+                  "  is the only type this workflow builds, and its spec arrives\n"
+                  "  as an H2. `assigned_role` must be the owner of the step that\n"
+                  "  returns that contract, or the inventory is rejected: a role\n"
+                  "  the workflow never routes the work to cannot do it.\n"
+                  "  `budget_total` with `budget_unit: \"dispatches\"` is the\n"
+                  "  ENGAGEMENT budget: how many agent runs the team may spend\n"
+                  "  building this, counted across every run, remediation\n"
+                  "  included. Exhausting it stops the team. An agent's own runtime\n"
+                  "  budget (tool calls per pull request, say) is not this one; it\n"
+                  "  belongs in that agent's spec.\n",
             # The producer used to be told one of the fifteen criteria it would
             # be judged on: the six exit conditions, and nothing else. A sound
             # 8,646-character spec came back scoring 80 for omitting words
@@ -677,6 +688,10 @@ class ClaudeCodeHarnessAdapter(hc.IHarnessAdapter):
                   "  something no auditor has seen. Nothing may be written outside\n"
                   "  `target_path`, and the approved inventory's engagement\n"
                   "  criteria are run on exactly what you ship.\n"
+                  "  Ship a MANIFEST.md, but do not write the inventory or the\n"
+                  "  iteration ledger tables in it. The engine renders both from\n"
+                  "  the run ledger between its BEGIN/END GENERATED markers, and\n"
+                  "  anything you write between those markers is replaced.\n"
                   "  `verification` holds the checks you ran and their results -\n"
                   "  the ones you ran yourself, not the ones an upstream contract\n"
                   "  claims to have run.\n",

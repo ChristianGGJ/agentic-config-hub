@@ -53,7 +53,7 @@ H1 = {"components": [{"id": "C1", "assigned_role": "cs-agent-designer",
                       "acceptance_criteria": [
                           {"id": "AC1", "check": "file_exists",
                            "target": "agents/cs-x.md"}]}],
-      "budget_total": 20}
+      "budget_total": 20, "budget_unit": "dispatches"}
 H2 = {"agent_name": "cs-x", "spec_markdown": "# cs-x",
       "tool_schema": {"name": "noop"}, "exit_conditions": dict(EXITS)}
 H3 = {"agent_name": "cs-x", "system_prompt": "p",

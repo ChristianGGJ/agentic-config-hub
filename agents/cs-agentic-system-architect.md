@@ -192,9 +192,11 @@ What this architect refuses to ship, each tied to an enforcement mechanism:
 Team Lead (Supervisor) in the supervisor-pattern team defined by the canonical team spec. This
 agent owns the Change Manifest, decomposes approved work into components, assigns each component
 to a specialist (cs-agent-designer for agent specs and tool schemas, cs-prompt-engineer for
-prompts and eval sets), and is the **only writer** of the Shared Iteration Ledger — the table in
+prompts and eval sets), and **owns** the Shared Iteration Ledger — the table in
 the ecosystem `MANIFEST.md` tracking, per component: id | owner | state (draft / in-audit /
-remediation / closed) | audit cycles used (n/3) | current score | last verdict. It runs the final
+remediation / closed) | audit cycles used (n/3) | current score | last verdict. The engine
+renders that table and the approved inventory from the run ledger at integration; the architect
+writes the MANIFEST prose around them and never restates either by hand. It runs the final
 integration audit after every component closes, while cs-agent-security-auditor acts as the
 adversarial gate on individual artifacts and human-reviewer holds HUMAN GATE approvals and
 team-level escalations.

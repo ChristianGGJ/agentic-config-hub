@@ -279,7 +279,10 @@ LIVE_INVENTORY = {
          "acceptance_criteria": [c for c in LIVE_COMPONENT_CRITERIA
                                  if c["id"].startswith("AC2")]}],
     "engagement_acceptance_criteria": LIVE_ENGAGEMENT_CRITERIA,
+    # The live inventory said 20 "tool_calls", which nothing meters; the typed
+    # translation states the budget in the unit the engine can count.
     "budget_total": 20,
+    "budget_unit": "dispatches",
 }
 
 #: The live pair's shapes: thresholds in words, a paraphrased mitigation, no
@@ -391,7 +394,7 @@ class TestTheInventoryMustBeExecutable(unittest.TestCase):
     def verify(self, criteria=None, engagement=None):
         payload = {"components": [{"id": "C1", "assigned_role": "cs-agent-designer",
                                    "acceptance_criteria": criteria}],
-                   "budget_total": 20}
+                   "budget_total": 20, "budget_unit": "dispatches"}
         if engagement is not None:
             payload["engagement_acceptance_criteria"] = engagement
         return cv.verify("H1", payload, repo_root=REPO_ROOT)
@@ -436,7 +439,7 @@ class TestTheApprovedCriteriaJudgeTheH2(unittest.TestCase):
     def inventory(self, *criteria):
         return {"components": [{"id": "C1", "assigned_role": "cs-agent-designer",
                                 "acceptance_criteria": list(criteria)}],
-                "budget_total": 20}
+                "budget_total": 20, "budget_unit": "dispatches"}
 
     def test_without_an_inventory_only_the_floor_applies(self):
         result = self.verify(self.hardened("cs-a"))
@@ -554,7 +557,7 @@ class TestTheIntegrationShipsWhatWasAudited(unittest.TestCase):
         """DEV-6: the retro found evals/ by reading the directory itself."""
         shipped = {"agents/cs-pr-reviewer.md": "x", "agents/cs-review-consolidator.md": "y",
                    "evals/baseline-report.json": "{}", "MANIFEST.md": "m"}
-        inventory = {"components": [], "budget_total": 20,
+        inventory = {"components": [], "budget_total": 20, "budget_unit": "dispatches",
                      "engagement_acceptance_criteria": [LIVE_ENGAGEMENT_CRITERIA[-1]]}
         result = self.verify(self.record(*shipped), shipped=shipped,
                              inventory=inventory)
@@ -656,7 +659,7 @@ class TestTheEngineJudgesAgainstTheApprovedInventory(unittest.TestCase):
         criteria = [{"id": "K1", "check": "file_exists", "target": "agents/cs-x.md"}]
         payload = {"components": [{"id": "C1", "assigned_role": "cs-agent-designer",
                                    "acceptance_criteria": criteria + list(extra)}],
-                   "budget_total": 20}
+                   "budget_total": 20, "budget_unit": "dispatches"}
         payload.update(engagement)
         return payload
 

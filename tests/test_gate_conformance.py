@@ -300,7 +300,7 @@ class TestBatchedDecisionsAreRecordedInFull(unittest.TestCase):
                                   "acceptance_criteria": [
                                       {"id": "AC1", "check": "file_exists",
                                        "target": "agents/cs-x.md"}]}],
-                  "budget_total": 20}),
+                  "budget_total": 20, "budget_unit": "dispatches"}),
                 ("design-agents", "H2",
                  {"agent_name": "cs-x", "spec_markdown": "# cs-x",
                   "tool_schema": {"name": "noop"},

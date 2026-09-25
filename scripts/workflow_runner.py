@@ -41,7 +41,10 @@ CANONICAL_EXIT_CONDITIONS = {
 }
 
 CONTRACT_SCHEMAS = {
-    "H1": {"required": ["components", "budget_total"]},
+    # budget_unit is required because a budget in a unit nobody meters can never
+    # fire: the full live run declared 20 "tool_calls", which the engine cannot
+    # count, and the team spent far more without any exit condition noticing.
+    "H1": {"required": ["components", "budget_total", "budget_unit"]},
     "H2": {"required": ["agent_name", "spec_markdown", "tool_schema", "exit_conditions"]},
     "H3": {"required": ["agent_name", "system_prompt", "eval_set", "baseline_scores"]},
     "H4": {"required": ["target_component", "verdict", "score", "findings", "remediation_hints"]},
@@ -1249,6 +1252,38 @@ class StatePersistenceEngine:
         cur.execute("PRAGMA data_version;")
         row = cur.fetchone()
         return row[0] if row else 0
+
+    def get_task_states(self, workflow_name: Optional[str] = None) -> Dict[str, str]:
+        """task_id -> ledger state, for the tasks of one workflow or of all."""
+        cur = self.conn.cursor()
+        if workflow_name:
+            cur.execute("SELECT task_id, state FROM execution_ledger "
+                        "WHERE workflow_name = ?;", (workflow_name,))
+        else:
+            cur.execute("SELECT task_id, state FROM execution_ledger;")
+        return {row[0]: row[1] for row in cur.fetchall()}
+
+    def record_dispatches(self, task_ids: List[str]) -> None:
+        """Count one dispatch against each task.
+
+        This is what an engagement budget declared in dispatches meters. The
+        count lives in the ledger, so it spans every run of the engagement
+        rather than resetting with each process. `attempt_count` existed from
+        the first schema and nothing ever wrote to it.
+        """
+        if not task_ids:
+            return
+        cur = self.conn.cursor()
+        cur.executemany("UPDATE execution_ledger SET attempt_count = attempt_count + 1 "
+                        "WHERE task_id = ?;", [(t,) for t in task_ids])
+        self.conn.commit()
+
+    def engagement_dispatches(self, workflow_name: str) -> int:
+        """Dispatches spent so far by every task of this workflow, across runs."""
+        row = self.conn.execute(
+            "SELECT COALESCE(SUM(attempt_count), 0) FROM execution_ledger "
+            "WHERE workflow_name = ?;", (workflow_name,)).fetchone()
+        return int(row[0] or 0)
 
     def get_completed_tasks(self, workflow_name: Optional[str] = None) -> Set[str]:
         """Return the task_ids whose contracts were promoted successfully (SUCCEEDED)."""

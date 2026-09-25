@@ -206,8 +206,9 @@ remediation: producers fix, the auditor re-audits.
 
 ### Shared Iteration Ledger
 
-A table in the ecosystem MANIFEST.md, one row per component. **The architect is the
-only writer of the ledger.**
+A table in the ecosystem MANIFEST.md, one row per component. **The architect owns it,
+and no agent restates it by hand:** the engine renders it, with the approved inventory,
+from the run ledger at the architect's integration step.
 
 | id | owner | state (draft / in-audit / remediation / closed) | audit cycles used (n/3) | current score | last verdict |
 |----|-------|--------------------------------------------------|--------------------------|---------------|--------------|

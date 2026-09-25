@@ -501,7 +501,10 @@ class SimulatedHarnessAdapter(IHarnessAdapter):
                 "components": [{
                     "id": "%s-component" % task_id,
                     "type": "agent",
-                    "assigned_role": agent_name,
+                    # The role that builds agents in team-development. Assigning
+                    # it to whoever wrote the inventory would be the DEV-8
+                    # defect, and the routing check now rejects exactly that.
+                    "assigned_role": "cs-agent-designer",
                     # Typed, as every real inventory's criteria must be, and met
                     # only by the remediated specification: the first draft fails
                     # SIM-1, so the loop converges on a criterion the gate
@@ -515,7 +518,10 @@ class SimulatedHarnessAdapter(IHarnessAdapter):
                          "pointer": "/name", "op": "equals", "value": "noop"},
                     ],
                 }],
+                # Generous enough never to stop a simulated cycle, and in the
+                # one unit the engine meters.
                 "budget_total": 100,
+                "budget_unit": "dispatches",
             })
         elif contract_type == "H3":
             base.update({

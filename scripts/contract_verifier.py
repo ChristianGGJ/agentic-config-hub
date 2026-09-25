@@ -671,7 +671,67 @@ def _typed_criteria_findings(criteria, where, seen_ids, component_level):
     return findings
 
 
-def verify_h1(payload, repo_root):
+#: What each component type is built as. Only agents are laid out today (see
+#: `materialise`), so an agent is the only component this workflow can produce.
+COMPONENT_CONTRACTS = {"agent": "H2"}
+
+#: Units in which the engine can meter an engagement budget. A dispatch is one
+#: agent run, remediation included, and the count spans every run of the
+#: engagement. Tool calls happen inside an agent where the engine cannot see
+#: them, and spend in dollars is not captured until the live result format has
+#: been verified; a budget in either could never fire.
+METERED_BUDGET_UNITS = ("dispatches",)
+
+
+def _budget_findings(payload):
+    """Why the engagement budget cannot be metered or does not add up."""
+    findings = []
+    total = payload.get("budget_total")
+    if isinstance(total, bool) or not isinstance(total, (int, float)) or total <= 0:
+        findings.append("budget_total must be a positive number, found %s"
+                        % _found(total))
+        total = None
+    unit = payload.get("budget_unit")
+    if unit not in METERED_BUDGET_UNITS:
+        findings.append(
+            "budget_unit %s is not a unit the engine meters, so the budget could "
+            "never fire; use one of: %s. This is the engagement's budget, what the "
+            "team may spend building the ecosystem. An agent's own runtime budget "
+            "(per pull request, say) belongs in its spec's exit_conditions, not "
+            "here." % (_quoted(unit), ", ".join(METERED_BUDGET_UNITS)))
+    allocation = payload.get("budget_allocation")
+    if isinstance(allocation, dict) and total is not None:
+        shares = [v for v in allocation.values()
+                  if isinstance(v, (int, float)) and not isinstance(v, bool)]
+        if sum(shares) > total:
+            findings.append("budget_allocation sums to %s, more than budget_total %s"
+                            % (sum(shares), total))
+    return findings
+
+
+def _routing_findings(label, component, routing):
+    """Why the DAG cannot honour this component's assignment, if it cannot."""
+    kind = str(component.get("type") or "").strip().lower()
+    contract = COMPONENT_CONTRACTS.get(kind)
+    role = component.get("assigned_role")
+    if contract is None:
+        return ["component '%s' has type %s, which this workflow cannot build; it "
+                "builds: %s" % (label, _quoted(component.get("type")),
+                                ", ".join("%s (as an %s)" % (k, c) for k, c in
+                                          sorted(COMPONENT_CONTRACTS.items())))]
+    owners = routing.get(contract) or []
+    if not owners:
+        return ["component '%s' is an %s, built as an %s, and no step of this "
+                "workflow produces an %s" % (label, kind, contract, contract)]
+    if role not in owners:
+        return ["component '%s' is assigned to %s, but an %s is built as an %s "
+                "by %s. The workflow cannot honour that assignment, so the ledger "
+                "would show someone else doing the work (DEV-8)."
+                % (label, role, kind, contract, ", ".join(owners))]
+    return []
+
+
+def verify_h1(payload, repo_root, routing=None):
     """An inventory is only actionable if every row can be assigned and judged.
 
     Judged means executed. Criteria used to be accepted as prose - a string, or
@@ -688,6 +748,14 @@ def verify_h1(payload, repo_root):
 
     Rejections name the criterion and what was found: a message that misnames
     its defect once cost three retries scoring 0, 0, 0.
+
+    With `routing` (contract type -> the agents of the steps that produce it,
+    which the engine derives from the workflow), every assignment must be one
+    the workflow can honour. The live inventory gave C2, an agent, to
+    cs-prompt-engineer. Only cs-agent-designer produces agents in that workflow,
+    so the ledger reported the truth and the inventory did not. The engagement
+    budget must be in a unit the engine meters, and its allocation must fit
+    inside it.
     """
     components = payload.get("components")
     if not isinstance(components, list) or not components:
@@ -706,6 +774,8 @@ def verify_h1(payload, repo_root):
             findings.append("component '%s' declares no usable assigned_role "
                             "(found %s); an unassigned component cannot be "
                             "produced" % (label, _found(role)))
+        elif routing is not None:
+            findings.extend(_routing_findings(label, component, routing))
         criteria = component.get("acceptance_criteria")
         findings.extend(_typed_criteria_findings(
             criteria, "component '%s'" % label, seen_ids, component_level=True))
@@ -716,8 +786,37 @@ def verify_h1(payload, repo_root):
         findings.extend(_typed_criteria_findings(
             engagement, "engagement", seen_ids, component_level=False))
         counted += len(engagement) if isinstance(engagement, list) else 0
+    findings.extend(_budget_findings(payload))
     return VerificationResult("H1", not findings, findings,
                               {"components": len(components), "criteria": counted})
+
+
+def loop_auditor_score(text, repo_root):
+    """(score, grade) on the repository's rubric, or (None, reason)."""
+    report, errors = _run_loop_auditor(text, repo_root, DEFAULT_AGENT_MIN_SCORE)
+    if report is None:
+        return None, "; ".join(errors)
+    return report.get("score"), report.get("grade", "?")
+
+
+def component_criteria_results(inventory, tree, repo_root):
+    """component id -> the results of its own criteria over `tree`.
+
+    Per component, for the ledger. A criterion that cannot be run is reported
+    as failed, like everywhere else: an unreadable criterion is not a pass.
+    """
+    out = {}
+    context = _checks_context(repo_root)
+    for index, component in enumerate((inventory or {}).get("components") or [], 1):
+        if not isinstance(component, dict):
+            continue
+        label = str(component.get("id") or "#%d" % index)
+        criteria = [c if isinstance(c, dict)
+                    else {"id": "#%d" % position, "check": "prose"}
+                    for position, c in enumerate(
+                        _as_list(component.get("acceptance_criteria")), 1)]
+        out[label] = acceptance_checks.run_criteria(criteria, tree, context)
+    return out
 
 
 #: Verdicts an auditor may return. PASS_WITH_RISKS exists because the previous
