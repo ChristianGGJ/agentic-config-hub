@@ -89,20 +89,32 @@ def kind_names():
     return sorted(KINDS)
 
 
+#: The shape of each parameter kind, as a producer has to write it.
+PARAM_SHAPES = {
+    "text": "string", "text_list": "list of strings", "list": "list",
+    "bool": "true|false", "positive": "integer >= 1", "index": "integer >= 0",
+    "score": "integer 0-100", "regex": "regular expression",
+    "pointer": "JSON pointer, e.g. /tools/0/name", "any": "any JSON value",
+    "flags": "list of " + "|".join(sorted(REGEX_FLAGS)),
+}
+
+
 def describe_vocabulary():
     """One line per check, generated from KINDS so a prompt cannot drift from it.
 
-    `?` marks an optional parameter; an enumeration shows its values.
+    `?` marks an optional parameter, and every parameter shows its shape. The
+    first live inventory after typed criteria existed was rejected four times
+    over `flags`, which this line showed only as a name: a producer told the
+    field but not its shape gets the shape wrong.
     """
     lines = []
     for name in kind_names():
         takes_target, params = KINDS[name]
-        parts = ["target"] if takes_target else []
+        parts = ["target (path in the ecosystem)"] if takes_target else []
         for param, (kind, required) in sorted(params.items()):
-            label = param + ("" if required else "?")
-            if kind.startswith("enum:") and param != "type":
-                label += " (%s)" % kind[5:].replace(",", "|")
-            parts.append(label)
+            shape = (kind[5:].replace(",", "|") if kind.startswith("enum:")
+                     else PARAM_SHAPES.get(kind, kind))
+            parts.append("%s%s (%s)" % (param, "" if required else "?", shape))
         lines.append("%s: %s" % (name, ", ".join(parts) or "(no parameters)"))
     return lines
 
