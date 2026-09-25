@@ -500,8 +500,20 @@ class SimulatedHarnessAdapter(IHarnessAdapter):
             base.update({
                 "components": [{
                     "id": "%s-component" % task_id,
+                    "type": "agent",
                     "assigned_role": agent_name,
-                    "acceptance_criteria": "loop_auditor score >= 90",
+                    # Typed, as every real inventory's criteria must be, and met
+                    # only by the remediated specification: the first draft fails
+                    # SIM-1, so the loop converges on a criterion the gate
+                    # actually runs rather than on one this double invented.
+                    "acceptance_criteria": [
+                        {"id": "SIM-1", "check": "loop_auditor_min_score",
+                         "target": "agents/%s.md" % SIMULATED_COMPONENT,
+                         "min_score": 90},
+                        {"id": "SIM-2", "check": "json_pointer",
+                         "target": "agents/tools/%s.tools.json" % SIMULATED_COMPONENT,
+                         "pointer": "/name", "op": "equals", "value": "noop"},
+                    ],
                 }],
                 "budget_total": 100,
             })

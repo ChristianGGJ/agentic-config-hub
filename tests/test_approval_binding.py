@@ -50,7 +50,9 @@ EXITS = {k: "declared" for k in ("max_iterations", "no_progress", "oscillation",
                                  "escalation_trigger")}
 
 H1 = {"components": [{"id": "C1", "assigned_role": "cs-agent-designer",
-                      "acceptance_criteria": ["loop_auditor >= 90"]}],
+                      "acceptance_criteria": [
+                          {"id": "AC1", "check": "file_exists",
+                           "target": "agents/cs-x.md"}]}],
       "budget_total": 20}
 H2 = {"agent_name": "cs-x", "spec_markdown": "# cs-x",
       "tool_schema": {"name": "noop"}, "exit_conditions": dict(EXITS)}
@@ -268,13 +270,24 @@ class TestRisksAreAcceptedOneByOne(LedgerCase):
         self.assertTrue(record["all_risks_accepted"])
         self.assertTrue(all(r["accepted"] for r in record["risks"]))
 
-    def test_a_bare_id_shared_by_two_verdicts_is_ambiguous(self):
+    def test_a_superseded_verdict_needs_no_acceptance(self):
+        """Only the current verdict reaches the step, so only its risks count."""
         self.seed_upstream()
         self.commit("security-audit", "H4", dict(H4_RISKS, score=81), 5)
+        result = self.decide("integrate", accepted=ALL_RISKS)
+        self.assertEqual(result["accepted_risks"],
+                         ["H4_security-audit_5:%s" % r for r in ALL_RISKS])
+
+    def test_a_bare_id_shared_by_two_verdicts_is_ambiguous(self):
+        """Two auditors, both current: a bare id names two different risks."""
+        self.seed_upstream()
+        self.commit("second-audit", "H4", dict(H4_RISKS, score=81), 5)
         with self.assertRaises(wr.ApprovalError) as ctx:
             self.decide("integrate", accepted=ALL_RISKS)
         self.assertIn("more than one", str(ctx.exception))
-        keys = ["H4_security-audit_%d:%s" % (n, r) for n in (4, 5) for r in ALL_RISKS]
+        keys = ["%s:%s" % (cid, r)
+                for cid in ("H4_security-audit_4", "H4_second-audit_5")
+                for r in ALL_RISKS]
         self.assertTrue(self.decide("integrate", accepted=keys))
 
     def test_risks_cannot_be_accepted_by_rejecting(self):

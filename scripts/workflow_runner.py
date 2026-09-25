@@ -1175,7 +1175,8 @@ class StatePersistenceEngine:
             cur.execute("ROLLBACK;")
             raise
 
-    def get_committed_contracts(self, contract_types=None) -> List[Dict[str, Any]]:
+    def get_committed_contracts(self, contract_types=None,
+                                current_only: bool = True) -> List[Dict[str, Any]]:
         """Committed contracts, optionally filtered by type.
 
         The engine needs this to hand a step the artifacts it consumes. Until it
@@ -1183,18 +1184,27 @@ class StatePersistenceEngine:
         security auditor ran after H2 and H3 were both committed, received only
         its own description, found the repository's own agents instead, and
         correctly refused to invent a scope rather than audit the wrong thing.
+
+        `current_only` keeps the latest contract per producer and type. A
+        remediated producer commits a new row under a new superstep. Every old
+        version kept reaching consumers, so an auditor was handed two H2s for one
+        agent, and an approval had to cover the risks of a superseded verdict.
+        "Latest" means inserted last: `INSERT OR REPLACE` re-inserts, so rowid
+        order is insertion order, which a timestamp with one-second resolution
+        is not.
         """
         cur = self.conn.cursor()
         cur.execute("""
             SELECT contract_id, contract_type, producer_task, payload_json,
                    superstep, promoted_at, sha256_checksum
-            FROM committed_contracts ORDER BY superstep ASC, contract_id ASC;""")
-        rows = []
+            FROM committed_contracts ORDER BY rowid ASC;""")
         wanted = ({str(t).split("_")[0].upper() for t in contract_types}
                   if contract_types else None)
+        latest = collections.OrderedDict()
         for (contract_id, ctype, producer, payload, superstep,
              promoted_at, checksum) in cur.fetchall():
-            if wanted and str(ctype).split("_")[0].upper() not in wanted:
+            short = str(ctype).split("_")[0].upper()
+            if wanted and short not in wanted:
                 continue
             try:
                 parsed = json.loads(payload)
@@ -1202,11 +1212,14 @@ class StatePersistenceEngine:
                 continue
             # The checksum travels with the payload so an approval can bind the
             # exact contract a step receives, not a contract of the same type.
-            rows.append({"contract_id": contract_id, "contract_type": ctype,
-                         "producer_task": producer, "payload": parsed,
-                         "superstep": superstep, "promoted_at": promoted_at,
-                         "sha256": checksum})
-        return rows
+            row = {"contract_id": contract_id, "contract_type": ctype,
+                   "producer_task": producer, "payload": parsed,
+                   "superstep": superstep, "promoted_at": promoted_at,
+                   "sha256": checksum}
+            key = (short, producer) if current_only else contract_id
+            latest.pop(key, None)
+            latest[key] = row
+        return list(latest.values())
 
     def get_audit_history(self, task_id: str) -> List[Dict[str, Any]]:
         cur = self.conn.cursor()

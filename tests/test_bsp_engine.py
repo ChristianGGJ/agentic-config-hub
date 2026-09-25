@@ -989,11 +989,21 @@ class TestRejectionsMustNameTheRealDefect(unittest.TestCase):
     """A rejection that misnames the defect cannot be remediated.
 
     An inventory declared each acceptance criterion as a runnable command, in a
-    list - more useful than a sentence, not less. The verifier demanded a string
-    and reported "declares no acceptance_criteria", which was false. The producer
-    retried three times against a description of a problem it did not have,
-    scoring 0, 0, 0, until no_progress stopped it.
+    list. The verifier demanded a string and reported "declares no
+    acceptance_criteria", which was false. The producer retried three times
+    against a description of a problem it did not have, scoring 0, 0, 0, until
+    no_progress stopped it.
+
+    Prose is now rejected on purpose, because nothing can run it: the full live
+    run's fourteen prose criteria were approved and never executed. The lesson
+    above still holds for the rejection itself. It must say that the criterion is
+    prose, which one it is, and what would be accepted instead.
     """
+
+    TYPED = [{"id": "AC1", "check": "loop_auditor_min_score",
+              "target": "agents/cs-a.md", "min_score": 90},
+             {"id": "AC2", "check": "file_exists",
+              "target": "agents/tools/cs-a.tools.json"}]
 
     def _inventory(self, criteria):
         return {"components": [{"id": "C1", "type": "agent", "purpose": "review",
@@ -1005,14 +1015,19 @@ class TestRejectionsMustNameTheRealDefect(unittest.TestCase):
         return contract_verifier.verify("H1", self._inventory(criteria),
                                         repo_root=REPO_ROOT)
 
-    def test_a_list_of_criteria_is_accepted(self):
-        """The shape a real producer chose, and the better of the two."""
-        self.assertTrue(self._verify(
-            ["loop_auditor.py path --min-score 90 exits 0",
-             "json.tool parses the tool schema"]).passed)
+    def test_a_list_of_typed_criteria_is_accepted(self):
+        result = self._verify(self.TYPED)
+        self.assertTrue(result.passed, result.findings)
+        self.assertEqual(result.measurements["criteria"], 2)
 
-    def test_a_single_string_is_still_accepted(self):
-        self.assertTrue(self._verify("loop_auditor score >= 90").passed)
+    def test_prose_is_rejected_and_the_rejection_says_so(self):
+        """Named as prose, with its position and the checks that would do."""
+        findings = self._verify(
+            ["loop_auditor.py path --min-score 90 exits 0"]).findings
+        self.assertTrue(any("criterion #1 is prose" in f and "file_exists" in f
+                            for f in findings), findings)
+        findings = self._verify("loop_auditor score >= 90").findings
+        self.assertTrue(any("as prose" in f for f in findings), findings)
 
     def test_an_empty_list_is_rejected(self):
         self.assertFalse(self._verify([]).passed)
@@ -1098,14 +1113,21 @@ class TestContractsAgreeAboutTheSameAgent(unittest.TestCase):
             persistence=wr.StatePersistenceEngine(
                 db_path=os.path.join(tmp, "state.db")))
         step = dict(dag.steps["security-audit"])
+        # The auditor is also handed the approved inventory, as the workflow
+        # declares. It takes no part in an H2/H3 disagreement.
         step["_input_contracts"] = self._pair(
-            h3_exits=dict(self.EXITS, budget="5 tool calls, 90s"))
+            h3_exits=dict(self.EXITS, budget="5 tool calls, 90s")) + [
+            {"contract_type": "H1", "producer_task": "component-inventory",
+             "payload": {"components": [], "budget_total": 20}}]
         report = bsp.RunReport()
-        completed = {"design-agents", "engineer-prompts"}
+        completed = {"component-inventory", "design-agents", "engineer-prompts"}
 
         self.assertFalse(engine._check_input_consistency(report, step, completed))
         self.assertNotIn("design-agents", completed)
         self.assertNotIn("engineer-prompts", completed)
+        self.assertIn("component-inventory", completed,
+                      "an H2/H3 mismatch must not send the approved inventory "
+                      "back: that voids its approval over nothing it did")
         self.assertIn("EVT_INPUT_CONTRACTS_INCONSISTENT",
                       [e["event"] for e in report.events])
 

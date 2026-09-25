@@ -77,6 +77,8 @@ id | owner | state (draft / in-audit / remediation / closed) | audit cycles used
 
 The architect is the only writer of the ledger.
 
+**The approved criteria are what gets checked.** Every acceptance criterion in the H1 is a typed check (`scripts/acceptance_checks.py`), validated before the human gate; prose is rejected. The approved H1 is an input to the producers and the auditor, and the acceptance gate runs each component criterion on the files an H2 becomes (`agents/<agent_name>.md`, `agents/tools/<agent_name>.tools.json`), on top of the loop-safety floor. The engagement criteria run on what `integrate` ships, which must carry the audited artifacts verbatim.
+
 **Human gates bind content.** An approval covers the gate step plus the contracts it declares in `inputs`, by checksum: `manifest-gate` binds the H1 it showed, and `integrate` binds the H2, H3 and H4 it will consume. The binding is re-checked before every superstep, so an approval lapses the moment a reviewed contract changes. Approving a gate that reviews an audit verdict means accepting each HIGH and MEDIUM risk by id (`--accept-risk`), and that decision is delivered to the step it authorises. A step that declines its irreversible action stops the run for a human; a refusal is never sent back for remediation.
 
 ## Workflow Schema (JSON Definition)
@@ -113,7 +115,7 @@ The architect is the only writer of the ledger.
     },
     {
       "id": "design-agents", "type": "action",
-      "inputs": ["context/smoke-brief-pr-review-duo.md"],
+      "inputs": ["context/smoke-brief-pr-review-duo.md", "H1_Component_Inventory"],
       "agent": "cs-agent-designer",
       "outputs": ["H2_Agent_Spec_Package"],
       "description": "IMPLEMENTATION (parallel): cs-agent-designer produces H2 Agent Spec Packages (draft agent .md + tool schema JSON declaring the 6 canonical exit conditions). Retries cover production errors before any audit runs (initial attempt + 2 retries).",
@@ -122,7 +124,7 @@ The architect is the only writer of the ledger.
     },
     {
       "id": "engineer-prompts", "type": "action",
-      "inputs": ["context/smoke-brief-pr-review-duo.md", "H2_Agent_Spec_Package"],
+      "inputs": ["context/smoke-brief-pr-review-duo.md", "H1_Component_Inventory", "H2_Agent_Spec_Package"],
       "agent": "cs-prompt-engineer",
       "outputs": ["H3_Prompt_Package"],
       "description": "IMPLEMENTATION (parallel): cs-prompt-engineer produces H3 Prompt Packages (prompt files + eval set + baseline scores; relevance and faithfulness >= 0.85, no regression). Retries cover production errors before any audit runs (initial attempt + 2 retries).",
@@ -132,7 +134,7 @@ The architect is the only writer of the ledger.
     {
       "id": "security-audit", "type": "action",
       "agent": "cs-agent-security-auditor",
-      "inputs": ["H2_Agent_Spec_Package", "H3_Prompt_Package"],
+      "inputs": ["H1_Component_Inventory", "H2_Agent_Spec_Package", "H3_Prompt_Package"],
       "outputs": ["H4_Audit_Verdict"],
       "description": "AUDIT (evaluator-optimizer loop): cs-agent-security-auditor audits every H2/H3 artifact and issues H4 Audit Verdicts (PASS/FAIL, findings with severity, remediation hints). Each retry returns the FAILed artifacts to their producers for remediation and re-audits them (initial audit + 2 retries = the 3-cycle cap); the architect updates the Shared Iteration Ledger every cycle. After the 3rd failed cycle the workflow escalates to the human.",
       "irreversible": false, "requires_approval": false, "rollback": null,

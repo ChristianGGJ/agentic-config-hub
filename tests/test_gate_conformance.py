@@ -297,7 +297,9 @@ class TestBatchedDecisionsAreRecordedInFull(unittest.TestCase):
             contracts = [
                 ("component-inventory", "H1",
                  {"components": [{"id": "C1", "assigned_role": "cs-agent-designer",
-                                  "acceptance_criteria": ["loop_auditor >= 90"]}],
+                                  "acceptance_criteria": [
+                                      {"id": "AC1", "check": "file_exists",
+                                       "target": "agents/cs-x.md"}]}],
                   "budget_total": 20}),
                 ("design-agents", "H2",
                  {"agent_name": "cs-x", "spec_markdown": "# cs-x",

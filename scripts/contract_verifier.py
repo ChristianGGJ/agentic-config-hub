@@ -32,6 +32,8 @@ import subprocess
 import sys
 import tempfile
 
+import acceptance_checks
+
 #: The repository's merge gate for agent specifications.
 DEFAULT_AGENT_MIN_SCORE = 90
 
@@ -100,8 +102,8 @@ def _run_loop_auditor(spec_text, repo_root, min_score):
             pass
 
 
-def spec_components(payload):
-    """Normalise an H2 payload into [(label, spec_markdown)].
+def h2_components(payload):
+    """Normalise an H2 payload into its component entries, one dict each.
 
     One step can own several components - the inventory assigned two agents to
     `design-agents` - and the envelope is one per task, because `staged_artifacts`
@@ -109,7 +111,8 @@ def spec_components(payload):
     components travel inside the payload, enumerated.
 
     A payload without a `components` list is read as a single component, which
-    keeps every artifact produced before this shape existed valid.
+    keeps every artifact produced before this shape existed valid. Each entry
+    carries `_label`, the name findings use for it.
 
     One reader, deliberately: the last field with two shapes ended up with two
     readers that disagreed, and each rejected work the other accepted.
@@ -120,21 +123,179 @@ def spec_components(payload):
         for index, component in enumerate(components, 1):
             if not isinstance(component, dict):
                 continue
-            label = component.get("agent_name") or "component-%d" % index
-            out.append((str(label), component.get("spec_markdown")))
+            entry = dict(component)
+            entry["_label"] = str(component.get("agent_name")
+                                  or "component-%d" % index)
+            out.append(entry)
         return out
-    return [(str(payload.get("agent_name") or "component-1"),
-             payload.get("spec_markdown"))]
+    entry = dict(payload)
+    entry["_label"] = str(payload.get("agent_name") or "component-1")
+    return [entry]
 
 
-def verify_h2(payload, repo_root, min_score=DEFAULT_AGENT_MIN_SCORE):
-    """Every agent spec in the package must reach HARDENED on its own.
+def spec_components(payload):
+    """[(label, spec_markdown)] for every component of an H2 payload."""
+    return [(c["_label"], c.get("spec_markdown")) for c in h2_components(payload)]
+
+
+# ---------------------------------------------------------------------------
+# LAYOUT: where the files a contract carries live in an ecosystem
+# ---------------------------------------------------------------------------
+
+#: An agent name that can also be a file name. Anything else cannot be laid out.
+AGENT_FILE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+#: The paths a contract can materialise, relative to the ecosystem root.
+LAYOUT_PATTERNS = (
+    re.compile(r"^agents/[A-Za-z0-9][A-Za-z0-9._-]*\.md$"),
+    re.compile(r"^agents/tools/[A-Za-z0-9][A-Za-z0-9._-]*\.tools\.json$"),
+)
+
+
+def spec_path(agent_name):
+    return "agents/%s.md" % agent_name
+
+
+def tools_path(agent_name):
+    return "agents/tools/%s.tools.json" % agent_name
+
+
+def is_layout_path(path):
+    return any(p.match(str(path).replace("\\", "/")) for p in LAYOUT_PATTERNS)
+
+
+def serialise_tool_schema(schema):
+    return json.dumps(schema, indent=2, ensure_ascii=True) + "\n"
+
+
+def materialise(contract_type, payload):
+    """The files a contract ships as, keyed by their path in the ecosystem.
+
+    One definition of the layout, read by the acceptance gate (what it checks)
+    and by the integration check (that what ships is what was checked). On the
+    full live run the integrator chose the layout after the inventory had been
+    approved: it moved every tool schema to `agents/tools/`. Every criterion
+    written against "a fenced json block in the agent file" then failed against
+    correct work (DEV-3). The layout is now declared here, before anyone writes
+    a criterion, and the inventory author and the producers are both told it.
+
+    Only an H2 materialises today. Where a prompt package lives is still an open
+    decision (DEV-6). Until it is taken, an H3 is judged from its payload and
+    reaches the tree only through the integrator.
+    """
+    if (str(contract_type or "").split("_")[0].upper() != "H2"
+            or not isinstance(payload, dict)):
+        return {}
+    tree = {}
+    for component in h2_components(payload):
+        name = str(component.get("agent_name") or "")
+        if not AGENT_FILE_NAME.match(name):
+            continue
+        spec = component.get("spec_markdown")
+        if isinstance(spec, str) and spec.strip():
+            tree[spec_path(name)] = spec
+        schema = component.get("tool_schema")
+        if isinstance(schema, str):
+            try:
+                schema = json.loads(schema)
+            except ValueError:
+                tree[tools_path(name)] = schema
+                continue
+        if schema is not None:
+            tree[tools_path(name)] = serialise_tool_schema(schema)
+    return tree
+
+
+def same_artifact(path, shipped, audited):
+    """Whether a shipped file carries the audited content.
+
+    JSON is compared as data, because two serialisations of one schema are
+    the same artifact. Anything else is compared as text, ignoring line endings
+    and trailing whitespace at the end of the file.
+    """
+    if shipped is None:
+        return False
+    if str(path).endswith(".json"):
+        try:
+            return json.loads(shipped) == json.loads(audited)
+        except ValueError:
+            return False
+
+    def _norm(text):
+        return text.replace("\r\n", "\n").rstrip()
+    return _norm(shipped) == _norm(audited)
+
+
+def _checks_context(repo_root):
+    """What a typed check may call on: the repository's own rubric."""
+    return {"loop_auditor": lambda text: _run_loop_auditor(
+        text, repo_root, DEFAULT_AGENT_MIN_SCORE)}
+
+
+def _as_list(value):
+    if value is None:
+        return []
+    return value if isinstance(value, list) else [value]
+
+
+def inventory_criteria(inventory):
+    """(component criteria, their problems, engagement criteria, their problems).
+
+    A criterion that cannot be run becomes a problem; it is never skipped. An
+    inventory whose criteria are prose cannot judge a contract, and passing the
+    contract because its criteria could not be read is exactly how ten of
+    fourteen failed without anyone seeing it.
+    """
+    component, component_problems = [], []
+    engagement, engagement_problems = [], []
+    for index, entry in enumerate((inventory or {}).get("components") or [], 1):
+        if not isinstance(entry, dict):
+            continue
+        label = entry.get("id") or "#%d" % index
+        for position, criterion in enumerate(
+                _as_list(entry.get("acceptance_criteria")), 1):
+            errors = (acceptance_checks.validate_criterion(criterion)
+                      if isinstance(criterion, dict)
+                      else ["it is prose, not a typed check"])
+            if not errors and not is_layout_path(criterion.get("target", "")):
+                errors = ["it targets %s, which no contract lays out"
+                          % criterion.get("target")]
+            if errors:
+                component_problems.append(
+                    "the approved inventory's component '%s' criterion #%d cannot "
+                    "be run: %s" % (label, position, "; ".join(errors)))
+            else:
+                component.append(criterion)
+    for position, criterion in enumerate(
+            _as_list((inventory or {}).get("engagement_acceptance_criteria")), 1):
+        errors = (acceptance_checks.validate_criterion(criterion)
+                  if isinstance(criterion, dict)
+                  else ["it is prose, not a typed check"])
+        if errors:
+            engagement_problems.append(
+                "the approved inventory's engagement criterion #%d cannot be run: "
+                "%s" % (position, "; ".join(errors)))
+        else:
+            engagement.append(criterion)
+    return component, component_problems, engagement, engagement_problems
+
+
+def verify_h2(payload, repo_root, min_score=DEFAULT_AGENT_MIN_SCORE,
+              inventory=None, inventory_problem=None):
+    """Every agent spec reaches HARDENED on its own, and meets its approved criteria.
 
     Scored per component, not over the concatenation. A package carrying two
     specs used to be audited as one document, so a single number covered both -
     and a HARDENED component could carry an unsafe one over the line on the
     average. The live auditor reported exactly that shape: "loop_auditor.py
     scores both agent specs at 80/100".
+
+    The HARDENED floor is the repository's own bar and it always applies. The
+    approved inventory's criteria apply on top of it, never instead of it. They
+    are run on the files this contract materialises, exactly as the inventory
+    states them. This gate used to stop at the floor, and the full live run's
+    components closed green while failing ten of the fourteen criteria the human
+    had approved (DEV-7).
     """
     components = spec_components(payload)
     if not components:
@@ -175,6 +336,20 @@ def verify_h2(payload, repo_root, min_score=DEFAULT_AGENT_MIN_SCORE):
     if scores:
         measurements["score"] = min(scores)
         measurements["components_audited"] = len(scores)
+
+    if inventory_problem:
+        # Fail closed: a contract that cannot be judged against its approved
+        # inventory has not been judged.
+        findings.append(inventory_problem)
+    elif inventory:
+        criteria, problems, _, _ = inventory_criteria(inventory)
+        findings.extend(problems)
+        results = acceptance_checks.run_criteria(
+            criteria, materialise("H2", payload), _checks_context(repo_root))
+        failed = [r for r in results if not r["passed"]]
+        findings.extend(acceptance_checks.describe_failure(r) for r in failed)
+        measurements["criteria_run"] = len(results)
+        measurements["criteria_failed"] = [r["id"] for r in failed]
     return VerificationResult("H2", not findings, findings, measurements)
 
 
@@ -250,8 +425,26 @@ def verify_h3(payload, repo_root, floor=DEFAULT_EVAL_FLOOR):
     return VerificationResult("H3", not findings, findings, measured)
 
 
-def verify_h7(payload, repo_root):
+def _relative_to(path, target):
+    """`path` relative to the directory `target`, or None when it lies outside."""
+    path = str(path).replace("\\", "/").lstrip("/")
+    root = str(target).replace("\\", "/").strip().rstrip("/")
+    if root and path.startswith(root + "/"):
+        return path[len(root) + 1:]
+    return None
+
+
+def verify_h7(payload, repo_root, inventory=None, inventory_problem=None,
+              audited=None, shipped=None):
     """An integration step must prove it integrated, not merely that it ran.
+
+    When it did integrate, three more things hold for what it ships. Every path
+    it wrote lies inside its target. Every file an audited contract materialises
+    ships exactly as audited (`audited` is that materialisation; `shipped` is
+    what the worker actually wrote, None when the harness has no filesystem).
+    And the approved inventory's engagement criteria hold on the shipped tree.
+    Those criteria were never run on the full live run; the retro found the one
+    that failed (DEV-6) by reading the directory itself.
 
     `integrate` declared no outputs, so there was no contract to check and the
     engine marked it SUCCEEDED because the process exited cleanly. On the first
@@ -290,12 +483,50 @@ def verify_h7(payload, repo_root):
         findings.append("integrated is true but no commit_sha is recorded; the "
                         "claim cannot be checked against the repository")
 
-    return VerificationResult(
-        "H7", not findings, findings,
-        {"files_written": len(files) if isinstance(files, list) else 0,
-         "integrated": bool(integrated),
-         "target_committable": committable,
-         "commit_sha": str(payload.get("commit_sha") or "")[:12]})
+    measured = {}
+    if integrated is True and isinstance(files, list) and target:
+        relative = {str(f): _relative_to(f, target) for f in files}
+        outside = sorted(f for f, rel in relative.items() if rel is None)
+        if outside:
+            findings.append("files_written names %d path(s) outside %s: %s; an "
+                            "integration writes only inside its target"
+                            % (len(outside), target, ", ".join(outside[:5])))
+        inside = sorted(rel for rel in relative.values() if rel)
+        if shipped is not None:
+            tree = {rel: shipped.get(rel) for rel in inside}
+        else:
+            # No filesystem behind this worker: nothing is promoted, so only
+            # paths are known, plus the content of audited artifacts.
+            tree = {rel: (audited or {}).get(rel) for rel in inside}
+
+        diverged = sorted(rel for rel in inside
+                          if shipped is not None and rel in (audited or {})
+                          and not same_artifact(rel, shipped.get(rel),
+                                                audited[rel]))
+        for rel in diverged:
+            findings.append("%s differs from the audited contract; an audited "
+                            "artifact ships verbatim, or what ships is something "
+                            "no auditor has seen" % rel)
+        measured["diverged"] = diverged
+
+        if inventory_problem:
+            findings.append(inventory_problem)
+        elif inventory:
+            _, _, criteria, problems = inventory_criteria(inventory)
+            findings.extend(problems)
+            results = acceptance_checks.run_criteria(
+                criteria, tree, _checks_context(repo_root))
+            failed = [r for r in results if not r["passed"]]
+            findings.extend(acceptance_checks.describe_failure(r) for r in failed)
+            measured["criteria_run"] = len(results)
+            measured["criteria_failed"] = [r["id"] for r in failed]
+
+    measurements = {"files_written": len(files) if isinstance(files, list) else 0,
+                    "integrated": bool(integrated),
+                    "target_committable": committable,
+                    "commit_sha": str(payload.get("commit_sha") or "")[:12]}
+    measurements.update(measured)
+    return VerificationResult("H7", not findings, findings, measurements)
 
 
 def target_is_committable(target_path, repo_root):
@@ -381,43 +612,112 @@ def verify_h5(payload, repo_root):
     return VerificationResult("H5", True)
 
 
+def _found(value):
+    """What a field actually held, for a message that names the real defect."""
+    if value is None:
+        return "nothing"
+    if isinstance(value, (str, list, tuple, dict)) and not value:
+        return "an empty %s" % type(value).__name__
+    return "a %s" % type(value).__name__
+
+
+def _quoted(text, limit=80):
+    text = str(text)
+    return json.dumps(text if len(text) <= limit else text[:limit] + "...")
+
+
+def _typed_criteria_findings(criteria, where, seen_ids, component_level):
+    """Findings for one list of criteria, each naming the criterion it is about."""
+    kinds = ", ".join(acceptance_checks.kind_names())
+    if isinstance(criteria, str) and criteria.strip():
+        return ["%s declares its acceptance criteria as prose (%s); each criterion "
+                "must be a typed check object, one of: %s"
+                % (where, _quoted(criteria), kinds)]
+    if not isinstance(criteria, list) or not criteria:
+        return ["%s declares no usable acceptance_criteria (found %s); an "
+                "unjudgeable component cannot be closed" % (where, _found(criteria))]
+    findings = []
+    for position, criterion in enumerate(criteria, 1):
+        if not isinstance(criterion, dict):
+            findings.append("%s criterion #%d is prose (%s), not a typed check; "
+                            "express it as one of: %s"
+                            % (where, position, _quoted(criterion), kinds))
+            continue
+        cid = criterion.get("id")
+        name = "%s criterion #%d%s" % (where, position,
+                                       " ('%s')" % cid if isinstance(cid, str) else "")
+        findings.extend("%s: %s" % (name, error)
+                        for error in acceptance_checks.validate_criterion(criterion))
+        if isinstance(cid, str) and cid.strip():
+            if cid in seen_ids:
+                findings.append("%s: id '%s' is already used by %s; a rejection "
+                                "names a criterion by its id, so ids are unique"
+                                % (name, cid, seen_ids[cid]))
+            else:
+                seen_ids[cid] = name
+        if not component_level:
+            continue
+        check = criterion.get("check")
+        target = criterion.get("target")
+        if check in acceptance_checks.KINDS and not acceptance_checks.KINDS[check][0]:
+            findings.append("%s: %s checks the whole tree; it belongs under "
+                            "engagement_acceptance_criteria" % (name, check))
+        elif (isinstance(target, str) and not acceptance_checks.target_error(target)
+              and not is_layout_path(target)):
+            findings.append(
+                "%s: it targets %s, which no contract lays out. A component's "
+                "files are %s and %s" % (name, target, spec_path("<agent_name>"),
+                                         tools_path("<agent_name>")))
+    return findings
+
+
 def verify_h1(payload, repo_root):
-    """An inventory is only actionable if every row can be assigned and judged."""
+    """An inventory is only actionable if every row can be assigned and judged.
+
+    Judged means executed. Criteria used to be accepted as prose - a string, or
+    a list of strings - and nothing ever ran them. The full live run's inventory
+    carried fourteen: four shell one-liners and ten descriptions of checks. A
+    human approved them, the components closed green, and ten of the fourteen
+    failed when the retro finally read the files. Each criterion is now a typed
+    check from `acceptance_checks`, validated here, before the human gate, so
+    what the human approves is something the gate can actually run.
+
+    A component criterion must target a file a contract lays out, so a
+    criterion written against a file nobody produces fails here, not after the
+    work is done. The live DEV-3 was exactly that kind of failure.
+
+    Rejections name the criterion and what was found: a message that misnames
+    its defect once cost three retries scoring 0, 0, 0.
+    """
     components = payload.get("components")
     if not isinstance(components, list) or not components:
         return VerificationResult("H1", False, ["components is missing or empty"])
 
     findings = []
+    seen_ids = {}
+    counted = 0
     for index, component in enumerate(components, 1):
         if not isinstance(component, dict):
             findings.append("component #%d is not an object" % index)
             continue
         label = component.get("id") or "#%d" % index
-        for field in ("assigned_role", "acceptance_criteria"):
-            value = component.get(field)
-            # A list is as valid as a string, and better: a component usually
-            # has several acceptance criteria. Demanding a string rejected an H1
-            # that declared each criterion as a runnable command - and said
-            # "declares no acceptance_criteria", which was false. The producer
-            # retried three times against a message describing a problem it did
-            # not have, scoring 0, 0, 0. A rejection that misnames the defect
-            # cannot be remediated.
-            if isinstance(value, str):
-                present = bool(value.strip())
-            elif isinstance(value, (list, tuple)):
-                present = any(str(v).strip() for v in value)
-            else:
-                present = False
-            if not present:
-                findings.append(
-                    "component '%s' declares no usable %s (found %s); an "
-                    "unassigned component cannot be produced and an unjudgeable "
-                    "one cannot be closed"
-                    % (label, field,
-                       "nothing" if value is None
-                       else "an empty %s" % type(value).__name__))
+        role = component.get("assigned_role")
+        if not (isinstance(role, str) and role.strip()):
+            findings.append("component '%s' declares no usable assigned_role "
+                            "(found %s); an unassigned component cannot be "
+                            "produced" % (label, _found(role)))
+        criteria = component.get("acceptance_criteria")
+        findings.extend(_typed_criteria_findings(
+            criteria, "component '%s'" % label, seen_ids, component_level=True))
+        counted += len(criteria) if isinstance(criteria, list) else 0
+
+    engagement = payload.get("engagement_acceptance_criteria")
+    if engagement is not None and engagement != []:
+        findings.extend(_typed_criteria_findings(
+            engagement, "engagement", seen_ids, component_level=False))
+        counted += len(engagement) if isinstance(engagement, list) else 0
     return VerificationResult("H1", not findings, findings,
-                              {"components": len(components)})
+                              {"components": len(components), "criteria": counted})
 
 
 #: Verdicts an auditor may return. PASS_WITH_RISKS exists because the previous
@@ -663,6 +963,14 @@ def agent_exit_conditions(payload, contract_type):
     return out
 
 
+#: The contract types `verify_cross_contract` compares. When they disagree, the
+#: producers of THESE types are reopened, and no one else's. A consumer is often
+#: handed other contracts too, such as the approved inventory, and reopening
+#: every producer of every attached contract would send the inventory back over
+#: a disagreement it has no part in - forcing a fresh approval of it at its gate.
+CROSS_CHECKED_TYPES = ("H2", "H3")
+
+
 def verify_cross_contract(contracts):
     """Check that contracts describing the same agents agree about them.
 
@@ -783,6 +1091,11 @@ def main(argv=None):
                         help="Repository root used to locate the gate tools.")
     parser.add_argument("--min-score", type=int, default=DEFAULT_AGENT_MIN_SCORE,
                         help="Acceptance score for an agent specification.")
+    parser.add_argument("--inventory",
+                        help="JSON file holding the approved H1 (an envelope or a "
+                             "bare payload). An H2 is then judged against the "
+                             "inventory's component criteria as well as the "
+                             "floor; an H7 against its engagement criteria.")
     parser.add_argument("--json", action="store_true",
                         help="Emit the verification result as JSON.")
     args = parser.parse_args(argv)
@@ -793,6 +1106,10 @@ def main(argv=None):
     payload = data.get("payload", data)
 
     kwargs = {"min_score": args.min_score} if contract_type == "H2" else {}
+    if args.inventory and contract_type in ("H2", "H7"):
+        with open(args.inventory, encoding="utf-8") as fh:
+            inventory = json.load(fh)
+        kwargs["inventory"] = inventory.get("payload", inventory)
     result = verify(contract_type, payload, args.repo_root, **kwargs)
 
     if args.json:

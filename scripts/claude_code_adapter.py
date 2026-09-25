@@ -43,6 +43,7 @@ import sys
 import time
 from typing import Any, Dict, List, Optional
 
+import acceptance_checks
 import harness_contract as hc
 
 RE_JSON_BLOCK = re.compile(r"```json\s*(\{.*?\})\s*```", re.S)
@@ -546,16 +547,34 @@ class ClaudeCodeHarnessAdapter(hc.IHarnessAdapter):
     @staticmethod
     def _schema_notes(contract: str) -> str:
         """Validation rules beyond field presence, stated up front."""
+        # Criteria used to be asked for as "something a machine can run", and
+        # the inventory that came back held four shell one-liners and ten
+        # descriptions of checks. Nothing ran any of them; the components closed
+        # green while failing ten of fourteen. The vocabulary below is generated
+        # from the checks the gate implements, so the two cannot drift apart.
+        vocabulary = "".join("    %s\n" % line
+                             for line in acceptance_checks.describe_vocabulary())
         notes = {
             "H1": "  `components` is a non-empty list. Each entry carries `id`,\n"
                   "  `type`, `purpose`, `assigned_role` (which agent produces it)\n"
-                  "  and `acceptance_criteria` - a string, or a list of them when\n"
-                  "  the component has several. Make each criterion something a\n"
-                  "  machine can run and get a verdict from, not a sentiment:\n"
-                  '    "loop_auditor.py <path> --min-score 90 exits 0"\n'
-                  "  beats \"the agent is well designed\". Ambiguous criteria are\n"
-                  "  the documented root cause of audit oscillation, because the\n"
-                  "  producer and the auditor end up disagreeing about done.\n",
+                  "  and `acceptance_criteria`: a list of typed checks. Prose is\n"
+                  "  rejected. The gate runs every check exactly as written, so\n"
+                  "  what the human approves is what gets checked. A check is an\n"
+                  "  object {\"id\", \"check\", \"target\", ...parameters}; ids are\n"
+                  "  unique, because a rejection names a criterion by its id.\n"
+                  "  `target` is a path inside the ecosystem. A component's check\n"
+                  "  must target a file a contract lays out:\n"
+                  "  agents/<agent_name>.md holds the spec and\n"
+                  "  agents/tools/<agent_name>.tools.json the tool schema. Checks\n"
+                  "  (? marks an optional parameter):\n" + vocabulary +
+                  "  Whole-tree checks such as paths_within belong in\n"
+                  "  `engagement_acceptance_criteria`, which the gate runs on what\n"
+                  "  the integration ships. Example:\n"
+                  '    {"id": "AC1.1", "check": "loop_auditor_min_score",\n'
+                  '     "target": "agents/cs-example.md", "min_score": 90}\n'
+                  "  Before you submit, confirm that a correct artifact would pass\n"
+                  "  each check. A check that correct work cannot meet is a defect\n"
+                  "  in the inventory, and a human will be asked to approve it.\n",
             # The producer used to be told one of the fifteen criteria it would
             # be judged on: the six exit conditions, and nothing else. A sound
             # 8,646-character spec came back scoring 80 for omitting words
@@ -591,7 +610,16 @@ class ClaudeCodeHarnessAdapter(hc.IHarnessAdapter):
                   "  plainly that it performs no writes; the irreversible-action and\n"
                   "  manifest controls are then waived rather than expected. Never\n"
                   "  claim a control the agent does not actually have - a spec that\n"
-                  "  describes guards it lacks is worse than one that scores low.\n",
+                  "  describes guards it lacks is worse than one that scores low.\n"
+                  "  On top of that floor, your acceptance criteria are the approved\n"
+                  "  inventory's (the attached H1). Each one runs as written against\n"
+                  "  the files your contract becomes: agents/<agent_name>.md holds\n"
+                  "  spec_markdown and agents/tools/<agent_name>.tools.json holds\n"
+                  "  tool_schema. You are shown them because the approved inventory\n"
+                  "  is the contract, not a hint. Meeting a criterion's letter while\n"
+                  "  defeating its rationale is a defect the audit reports. If you\n"
+                  "  judge a criterion wrong, say so in `criteria_objections` rather\n"
+                  "  than working around it.\n",
             # Shape, not just threshold. Four contracts have now been rejected
             # for structure while their content was correct: an H1 using
             # `team_budget` for `budget_total`, an H2 returned as an array of
@@ -642,19 +670,31 @@ class ClaudeCodeHarnessAdapter(hc.IHarnessAdapter):
                   "  record. If you still decline, the run stops and a human\n"
                   "  decides. A refusal is recorded as a decision and is never\n"
                   "  sent back to you as a defect to fix.\n"
+                  "  Ship audited artifacts verbatim. Every file at\n"
+                  "  agents/<agent_name>.md or agents/tools/<agent_name>.tools.json\n"
+                  "  must carry the committed H2's content: the engine compares\n"
+                  "  them before it accepts this record, and a changed copy ships\n"
+                  "  something no auditor has seen. Nothing may be written outside\n"
+                  "  `target_path`, and the approved inventory's engagement\n"
+                  "  criteria are run on exactly what you ship.\n"
                   "  `verification` holds the checks you ran and their results -\n"
                   "  the ones you ran yourself, not the ones an upstream contract\n"
                   "  claims to have run.\n",
-            # The engine already runs loop_auditor over every component before a
-            # contract is promoted, deterministically and for free. An auditor
-            # that recomputes that score is being paid to duplicate arithmetic.
-            # Its value is the judgement no regex makes - on the first live run
-            # it found a prompt-injection path through diff content, markdown
-            # injection into a human-posted comment, and unbounded string fields
-            # in three tool schemas. So ask for that.
-            "H4": "  The deterministic scores are already computed by the engine;\n"
-                  "  do not re-derive them. Spend this audit on what a pattern\n"
-                  "  match cannot see: untrusted input reaching a reasoning step,\n"
+            # The engine runs the deterministic checks before a contract is
+            # promoted, and an auditor that recomputes them is paid to duplicate
+            # arithmetic. Its value is the judgement no regex makes: on the first
+            # live run it found a prompt-injection path through diff content,
+            # markdown injection into a human-posted comment, and unbounded
+            # string fields in three tool schemas. So ask for that - and say
+            # exactly what the engine ran. This note used to claim "the
+            # deterministic scores" were computed when only the rubric floor
+            # was, and the approved criteria fell into the gap between the two:
+            # the engine did not run them, and the auditor was told it had.
+            "H4": "  The engine has already run, deterministically: the loop-safety\n"
+                  "  floor (>= 90) on every agent spec, and every acceptance\n"
+                  "  criterion the approved inventory (the attached H1) declares\n"
+                  "  for these files. Do not re-derive those. Spend this audit on\n"
+                  "  what they cannot see: untrusted input reaching a reasoning step,\n"
                   "  output rendered somewhere a human will act on, authority a\n"
                   "  component holds but does not need, and any control that is\n"
                   "  stated but would not actually hold.\n"

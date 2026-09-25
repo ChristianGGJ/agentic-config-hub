@@ -370,25 +370,32 @@ class BSPOrchestrator(object):
                     "gates": [d.get("gate") for d in decisions]})
         return entry
 
-    def _escalate_refusal(self, report: RunReport, task_id: str, reason: str,
-                          result) -> None:
-        """Stop on a considered refusal and hand the decision to a human.
+    def _escalate(self, report: RunReport, task_id: str, kind: str,
+                  reason: str, findings) -> None:
+        """Stop, and hand a decision the worker cannot make to a human.
 
         Never remediated. A remediation mandate tells a worker its output was
-        rejected and to "patch only what the defects below name". Handed to a
-        worker that declined an irreversible action, that reads as an order to
-        perform it. On the full live run it was read exactly that way.
+        rejected and to "patch only what the defects below name". Two cases
+        are not the worker's to patch:
+
+          - "refusal": the worker declined an irreversible action. The mandate
+            reads as an order to perform it; on the full live run it was read
+            exactly that way.
+          - "unjudged": no approved inventory covers what the work is judged
+            against. The producer cannot repair a governance gap, and three
+            remediation cycles would only spend three agents discovering that.
         """
         report.escalations.append({
             "task_id": task_id,
-            "kind": "refusal",
+            "kind": kind,
             "exit_condition": EXIT_ESCALATION,
             "attempt": None,
             "reason": reason,
-            "findings": list(result.findings),
+            "findings": list(findings),
         })
-        report.rejected[task_id] = list(result.findings)
-        self._emit(report, "EVT_REFUSAL_ESCALATED",
+        report.rejected[task_id] = list(findings)
+        self._emit(report, "EVT_REFUSAL_ESCALATED" if kind == "refusal"
+                   else "EVT_UNJUDGED_ESCALATED",
                    {"task_id": task_id, "reason": reason})
         if self.persistence is not None:
             try:
@@ -405,9 +412,114 @@ class BSPOrchestrator(object):
             return ("%s declined to proceed: %s. A refusal is recorded as a "
                     "decision and is not sent back for remediation; a human "
                     "decides." % (escalation["task_id"], escalation["reason"]))
+        if escalation.get("kind") == "unjudged":
+            return ("%s cannot be judged: %s. It is held for a human rather than "
+                    "sent back, because the producer cannot fix what its work is "
+                    "judged against." % (escalation["task_id"], escalation["reason"]))
         return ("remediation escalated on %s after attempt %s (%s): %s"
                 % (escalation["task_id"], escalation["attempt"],
                    escalation["exit_condition"], escalation["reason"]))
+
+    # -- what a contract is judged against ----------------------------------
+
+    def _approved_inventory(self) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+        """(the inventory to judge a contract against, or why there is none).
+
+        The approved one, by checksum. The acceptance gate used to receive only
+        the contract under judgement, so it fell back on a bar written into the
+        code, and the components of the full live run closed green while
+        failing ten of the fourteen criteria a human had approved (DEV-7).
+
+        When approvals are read from a source, the current inventory must be the
+        one a valid approval binds. Reopening the inventory's producer during a
+        run leaves the gate above it completed, and the steps after it would
+        otherwise be judged against criteria nobody approved. Without a source
+        (a snapshot of approvals) the current inventory is used as it stands.
+        """
+        if self.persistence is None:
+            return None, None
+        try:
+            inventories = self.persistence.get_committed_contracts(["H1"])
+        except Exception as exc:
+            return None, "the approved inventory could not be read: %s" % exc
+        gates = [sid for sid, step in self.dag.steps.items()
+                 if step.get("requires_approval")
+                 and any(str(i).split("_")[0].upper() == "H1"
+                         for i in step.get("inputs") or [])]
+        if self.approval_source is None or not gates:
+            return (inventories[-1]["payload"] if inventories else None), None
+        for gate in gates:
+            record = self._approval_records.get(gate) or {}
+            for bound in record.get("reviewed_contracts") or []:
+                if str(bound.get("contract_type", "")).split("_")[0].upper() != "H1":
+                    continue
+                for inventory in inventories:
+                    if (inventory.get("contract_id") == bound.get("contract_id")
+                            and (inventory.get("sha256") or "")
+                            == (bound.get("sha256") or "")):
+                        return inventory["payload"], None
+        current = inventories[-1]["contract_id"] if inventories else "none"
+        return None, ("no valid approval at %s covers the current inventory (%s); "
+                      "judging this contract against it would apply criteria "
+                      "nobody approved" % (", ".join(gates), current))
+
+    def _audited_tree(self) -> Dict[str, str]:
+        """Every file the current agent specifications materialise."""
+        if self.persistence is None:
+            return {}
+        try:
+            specs = self.persistence.get_committed_contracts(["H2"])
+        except Exception:
+            return {}
+        tree = {}
+        for contract in specs:
+            tree.update(contract_verifier.materialise(
+                "H2", contract.get("payload") or {}))
+        return tree
+
+    def _shipped_tree(self, task_id: str,
+                      payload: Dict[str, Any]) -> Optional[Dict[str, Optional[str]]]:
+        """What the worker actually wrote, by ecosystem path.
+
+        None when the worker has no filesystem: nothing is promoted from it
+        then, so there is nothing shipped to read. Resolved the way
+        `_promote_files` resolves the same paths, so the gate reads exactly the
+        bytes that promotion then copies.
+        """
+        try:
+            workspace = self.adapter.worker_workspace(task_id)
+        except Exception:
+            workspace = None
+        if not workspace or not os.path.isdir(workspace):
+            return None
+        target = str(payload.get("target_path") or "").strip().rstrip("/")
+        tree = {}
+        for rel in payload.get("files_written") or []:
+            rel = str(rel).replace("\\", "/").lstrip("/")
+            if not target or not rel.startswith(target + "/"):
+                continue
+            key = rel[len(target) + 1:]
+            try:
+                with open(os.path.join(workspace, rel), encoding="utf-8",
+                          errors="replace") as fh:
+                    tree[key] = fh.read()
+            except OSError:
+                tree[key] = None
+        return tree
+
+    def _verification_kwargs(self, task_id: str,
+                             envelope: Dict[str, Any]) -> Dict[str, Any]:
+        """What the acceptance gate needs beyond the contract it judges."""
+        ctype = str(envelope.get("contract_type", "")).split("_")[0].upper()
+        if ctype not in ("H2", "H7"):
+            return {}
+        inventory, problem = self._approved_inventory()
+        kwargs = {"inventory": inventory, "inventory_problem": problem}
+        if ctype == "H7":
+            kwargs["audited"] = self._audited_tree()
+            kwargs["shipped"] = self._shipped_tree(task_id,
+                                                   envelope.get("payload") or {})
+        return kwargs
 
     # -- the loop -----------------------------------------------------------
 
@@ -668,13 +780,21 @@ class BSPOrchestrator(object):
             # --- ACCEPTANCE GATE, between staging and commit -----------------
             # The central spec's FSM (section 5) promotes to committed_contracts
             # only after evaluation. Staging validates the contract's shape;
-            # this runs the acceptance criteria the inventory declared. Without
-            # it an agent spec scoring 80 was committed as a success against an
-            # H1 that required 90.
+            # this runs the repository's floor AND the criteria the approved
+            # inventory declares. This comment used to claim the second half
+            # while the gate received no inventory at all and applied a bar
+            # written into the code - which is how the full live run's
+            # components closed green while failing ten of fourteen criteria.
             if self.verify_acceptance:
+                checks = self._verification_kwargs(tid, envelope)
+                if checks.get("inventory_problem"):
+                    self._escalate(report, tid, "unjudged",
+                                   checks["inventory_problem"],
+                                   [checks["inventory_problem"]])
+                    continue
                 result = contract_verifier.verify(
                     envelope["contract_type"], envelope["payload"],
-                    repo_root=self.repo_root)
+                    repo_root=self.repo_root, **checks)
                 if not result.passed:
                     self._emit(report, "EVT_ACCEPTANCE_FAILED",
                                {"task_id": tid,
@@ -686,7 +806,8 @@ class BSPOrchestrator(object):
                     refusal = contract_verifier.refusal_reason(
                         envelope["contract_type"], envelope["payload"])
                     if refusal:
-                        self._escalate_refusal(report, tid, refusal, result)
+                        self._escalate(report, tid, "refusal", refusal,
+                                       result.findings)
                         continue
                     # The spec's FSM (section 5) does not stop here: a rejected
                     # contract goes back to its producer with the defects, up to
@@ -834,8 +955,14 @@ class BSPOrchestrator(object):
         self._emit(report, "EVT_INPUT_CONTRACTS_INCONSISTENT",
                    {"task_id": task_id, "findings": result.findings})
 
+        # Only the producers of the contracts that disagree. Every attached
+        # contract's producer used to be reopened, which was harmless until the
+        # auditor was also handed the approved inventory: an H2/H3 mismatch then
+        # sent the inventory back as well, voiding its approval over nothing.
         producers = sorted({c.get("producer_task") for c in contracts
-                            if c.get("producer_task")} - {task_id})
+                            if c.get("producer_task")
+                            and str(c.get("contract_type", "")).split("_")[0].upper()
+                            in contract_verifier.CROSS_CHECKED_TYPES} - {task_id})
         if not producers or completed is None:
             return False
 
@@ -1162,9 +1289,15 @@ class BSPOrchestrator(object):
             if not self._stage(report, task_id, superstep, envelope):
                 return None, result, OUTCOME_FAILED
 
+            checks = self._verification_kwargs(task_id, envelope)
+            if checks.get("inventory_problem"):
+                self._escalate(report, task_id, "unjudged",
+                               checks["inventory_problem"],
+                               [checks["inventory_problem"]])
+                return None, result, OUTCOME_ESCALATED
             result = contract_verifier.verify(
                 envelope["contract_type"], envelope["payload"],
-                repo_root=self.repo_root)
+                repo_root=self.repo_root, **checks)
             if result.passed:
                 self.feedback.record_resolution(
                     task_id, envelope["payload"],
@@ -1188,7 +1321,8 @@ class BSPOrchestrator(object):
             refusal = contract_verifier.refusal_reason(
                 envelope["contract_type"], envelope["payload"])
             if refusal:
-                self._escalate_refusal(report, task_id, refusal, result)
+                self._escalate(report, task_id, "refusal", refusal,
+                               result.findings)
                 return None, result, OUTCOME_ESCALATED
 
         # Reached only when the controller kept authorising attempts past the
@@ -1222,7 +1356,7 @@ class BSPOrchestrator(object):
             first = report.escalations[0]
             condition = EXIT_ESCALATION
             reason = (self._escalation_reason(first)
-                      if first.get("kind") == "refusal" else
+                      if first.get("kind") in ("refusal", "unjudged") else
                       "remediation escalated on %s (%s): %s"
                       % (first["task_id"], first["exit_condition"],
                          first["reason"]))
