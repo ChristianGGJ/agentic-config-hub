@@ -247,5 +247,65 @@ class TestOperatorDiagnostics(ClaudeCodeAdapterBase):
                       "the error must carry what the agent actually said")
 
 
+class TestWorktreesAreNeverStale(ClaudeCodeAdapterBase):
+    """A worker runs on the current commit, or it does not run.
+
+    `git worktree add` fails on a path that is already a worktree, and the
+    failure was ignored. On the Phase 4 live run every worker ran in the
+    previous engagement's checkout, three waves of fixes behind, and the
+    integrate worktree still held the twelve files of the last integration.
+    """
+
+    def commit(self, message):
+        with open(os.path.join(self.repo, "change.txt"), "a", encoding="utf-8") as fh:
+            fh.write(message + "\n")
+        # Only the changed file: `add -A` would pick up the worktree itself.
+        subprocess.run(["git", "add", "change.txt"], cwd=self.repo, check=False)
+        subprocess.run(["git", "commit", "-q", "-m", message], cwd=self.repo,
+                       check=False)
+
+    @staticmethod
+    def head(cwd):
+        return subprocess.run(["git", "rev-parse", "HEAD"], cwd=cwd,
+                              capture_output=True, text=True).stdout.strip()
+
+    def test_a_worktree_from_another_commit_is_retired_not_reused(self):
+        workspace = self.build().spawn_isolated_worker("t", "cs-x", "branch")["workspace"]
+        with open(os.path.join(workspace, "result.json"), "w", encoding="utf-8") as fh:
+            fh.write("what the previous run's agent said")
+        self.commit("the next wave")
+
+        adapter = self.build()
+        fresh = adapter.spawn_isolated_worker("t", "cs-x", "branch")["workspace"]
+        self.assertEqual(self.head(fresh), self.head(self.repo))
+        retired = [d for d in os.listdir(os.path.dirname(workspace))
+                   if d.startswith("t.stale-")]
+        self.assertEqual(len(retired), 1, "moved aside, once")
+        with open(os.path.join(os.path.dirname(workspace), retired[0], "result.json"),
+                  encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), "what the previous run's agent said",
+                             "the old run's record is kept, not deleted")
+        self.assertIn("EVT_STALE_WORKTREE_RETIRED", [e["event"] for e in adapter.events])
+
+    def test_a_worktree_at_this_commit_is_reused(self):
+        """A remediation re-enters its own previous attempt."""
+        workspace = self.build().spawn_isolated_worker("t", "cs-x", "branch")["workspace"]
+        with open(os.path.join(workspace, "draft.md"), "w", encoding="utf-8") as fh:
+            fh.write("attempt 1")
+        again = self.build().spawn_isolated_worker("t", "cs-x", "branch")["workspace"]
+        self.assertEqual(again, workspace)
+        self.assertTrue(os.path.isfile(os.path.join(workspace, "draft.md")))
+
+    def test_a_directory_that_is_not_a_worktree_is_refused(self):
+        """Asking git there would report the main checkout's HEAD as current."""
+        adapter = self.build()
+        path = adapter._worktree_path("t")
+        os.makedirs(path)
+        with open(os.path.join(path, "leftover.txt"), "w", encoding="utf-8") as fh:
+            fh.write("not a worktree")
+        with self.assertRaises(hc.HarnessError):
+            adapter.spawn_isolated_worker("t", "cs-x", "branch")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

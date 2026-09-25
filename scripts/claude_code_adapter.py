@@ -86,6 +86,55 @@ class ClaudeCodeHarnessAdapter(hc.IHarnessAdapter):
                               check=False, stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE)
 
+    def _head(self, cwd: Optional[str] = None) -> Optional[str]:
+        """The commit checked out at `cwd` (the repository by default), or None."""
+        out = self._git(["rev-parse", "HEAD"], cwd=cwd)
+        if out.returncode != 0:
+            return None
+        return out.stdout.decode("ascii", "replace").strip() or None
+
+    def _worktree_commit(self, wt_dir: str) -> Optional[str]:
+        """The commit a worktree was checked out at, or None if it is not one.
+
+        A worktree carries a `.git` FILE. Anything else at the path is not one,
+        and asking git there would walk up into the main checkout and report
+        the repository's own HEAD - which would read as "current" and hand the
+        worker a directory inside the main working tree.
+        """
+        if not os.path.isfile(os.path.join(wt_dir, ".git")):
+            return None
+        return self._head(cwd=wt_dir)
+
+    def _retire_stale_worktree(self, task_id: str, wt_dir: str) -> Optional[str]:
+        """Move aside a worktree left by another commit, keeping its contents.
+
+        `git worktree add` fails on a path that is already a worktree, and the
+        failure was ignored, so a new run's worker ran in the previous
+        engagement's checkout. Found on the Phase 4 live run: every worker sat on
+        a commit from before three waves of fixes, and the integrate worktree
+        still held the twelve files of the last integration, where a new record
+        naming a path it failed to overwrite would have shipped stale content.
+
+        A worktree at the current commit is kept: that is a remediation
+        re-entering its own previous attempt, which the loop relies on. One at
+        another commit is renamed rather than deleted, because its result.json
+        and logs are the only record of what that run's agent said.
+        """
+        commit = self._worktree_commit(wt_dir)
+        if commit is None or commit == self._head():
+            return None
+        aside = "%s.stale-%s" % (wt_dir, commit[:8])
+        suffix = 1
+        while os.path.exists(aside):
+            suffix += 1
+            aside = "%s.stale-%s-%d" % (wt_dir, commit[:8], suffix)
+        os.rename(wt_dir, aside)
+        self._git(["worktree", "prune"])
+        self.stream_ipc_events("EVT_STALE_WORKTREE_RETIRED",
+                               {"task_id": task_id, "from_commit": commit[:12],
+                                "moved_to": aside})
+        return aside
+
 
     def _resolve_agent_command(self) -> List[str]:
         """Resolve the agent executable, handling Windows batch shims.
@@ -172,8 +221,18 @@ class ClaudeCodeHarnessAdapter(hc.IHarnessAdapter):
         wt_dir = self._worktree_path(task_id)
         if self.create_worktrees:
             os.makedirs(os.path.dirname(wt_dir), exist_ok=True)
-            self._git(["worktree", "add", "-B", "subagent/%s" % task_id,
-                       wt_dir, "HEAD"])
+            self._retire_stale_worktree(task_id, wt_dir)
+            added = self._git(["worktree", "add", "-B", "subagent/%s" % task_id,
+                               wt_dir, "HEAD"])
+            # A failed add used to be ignored, and the worker then ran in whatever
+            # sat at that path. Reusing this commit's worktree is intended (a
+            # remediation re-enters its own previous attempt); anything else is
+            # a worker with no isolation guarantee, so it is refused.
+            if added.returncode != 0 and self._worktree_commit(wt_dir) != self._head():
+                raise hc.HarnessError(
+                    "could not create the worktree for '%s' at %s: %s"
+                    % (task_id, wt_dir,
+                       added.stderr.decode("utf-8", "replace").strip()[:300]))
             target_claude = os.path.join(wt_dir, ".claude")
             os.makedirs(target_claude, exist_ok=True)
             for source in (os.path.join(self.repo_root, ".claude", "agents"),
