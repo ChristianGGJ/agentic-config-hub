@@ -1143,7 +1143,7 @@ class StatePersistenceEngine:
             # Promote into committed_contracts atomically
             for tid, ctype, raw_json, _ in rows:
                 sha = hashlib.sha256(raw_json.encode("utf-8")).hexdigest()
-                cid = f"{ctype}_{tid}_{superstep}"
+                cid = self._free_contract_id(cur, f"{ctype}_{tid}_{superstep}", sha)
                 cur.execute("""
                     INSERT OR REPLACE INTO committed_contracts
                     (contract_id, superstep, contract_type, producer_task, payload_json, sha256_checksum)
@@ -1163,6 +1163,28 @@ class StatePersistenceEngine:
         except Exception:
             cur.execute("ROLLBACK;")
             raise
+
+    @staticmethod
+    def _free_contract_id(cur, contract_id: str, sha: str) -> str:
+        """`contract_id`, or a suffixed one if that id already holds other content.
+
+        Ids are `<type>_<task>_<superstep>`, and supersteps restart at 1 on every
+        run. So a producer re-run in a later invocation received the id of its
+        own previous contract, and `INSERT OR REPLACE` overwrote it. On the
+        Phase 4 live run, the inventory a human had just rejected was replaced
+        in place by its successor. The approval log still named its checksum,
+        but the ledger no longer held the content that checksum was of.
+        Identical content keeps the id, so re-committing a superstep stays
+        idempotent.
+        """
+        base, candidate, suffix = contract_id, contract_id, 1
+        while True:
+            row = cur.execute("SELECT sha256_checksum FROM committed_contracts "
+                              "WHERE contract_id = ?;", (candidate,)).fetchone()
+            if row is None or row[0] == sha:
+                return candidate
+            suffix += 1
+            candidate = "%s.%d" % (base, suffix)
 
     def log_audit_feedback(self, task_id: str, attempt: int, verdict: str, score: int, defect_report: dict, payload_hash: str, status: str = "PENDING"):
         cur = self.conn.cursor()

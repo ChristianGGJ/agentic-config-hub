@@ -603,6 +603,22 @@ class TestOnlyTheCurrentVersionReachesAConsumer(unittest.TestCase):
         history = self.persistence.get_committed_contracts(["H4"], current_only=False)
         self.assertEqual(len(history), 2)
 
+    def test_a_later_run_does_not_overwrite_an_earlier_contract(self):
+        """Supersteps restart per run, so ids collided and history was replaced."""
+        self.commit("audit", self.verdict(90), 1)
+        self.commit("audit", self.verdict(95), 1)   # the next run, same superstep
+        history = self.persistence.get_committed_contracts(["H4"], current_only=False)
+        self.assertEqual(sorted(c["contract_id"] for c in history),
+                         ["H4_audit_1", "H4_audit_1.2"])
+        self.assertEqual([c["payload"]["score"] for c in
+                          self.persistence.get_committed_contracts(["H4"])], [95])
+
+    def test_identical_content_keeps_its_id(self):
+        self.commit("audit", self.verdict(90), 1)
+        self.commit("audit", self.verdict(90), 1)
+        history = self.persistence.get_committed_contracts(["H4"], current_only=False)
+        self.assertEqual([c["contract_id"] for c in history], ["H4_audit_1"])
+
     def test_different_producers_are_both_current(self):
         self.commit("audit", self.verdict(90), 1)
         self.commit("second-audit", self.verdict(91), 2)
