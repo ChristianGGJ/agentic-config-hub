@@ -443,6 +443,32 @@ class BSPOrchestrator(object):
                     "gates": [d.get("gate") for d in decisions]})
         return entry
 
+    def _carrying_previous(self, defect_report: Dict[str, Any],
+                           producer: str) -> Dict[str, Any]:
+        """A copy of the defect report that carries what the producer last made.
+
+        A remediation mandate named the defects and nothing else, so the worker
+        had to find its previous artifact itself. That worked only while it
+        re-entered the same worktree. Once stale worktrees were retired, the
+        Phase 4 architect was told by a human to "change nothing else" and had
+        nothing to change: it regenerated the inventory. Only 12 of 29 criteria
+        survived unchanged, and four the human never mentioned changed or
+        disappeared.
+        """
+        dispatched = dict(defect_report)
+        contracts = []
+        if self.persistence is not None:
+            try:
+                contracts = [c for c in self.persistence.get_committed_contracts()
+                             if c.get("producer_task") == producer]
+            except Exception:
+                contracts = []
+        dispatched["previous_contracts"] = [
+            {"contract_type": c.get("contract_type"),
+             "contract_id": c.get("contract_id"), "payload": c.get("payload")}
+            for c in contracts]
+        return dispatched
+
     def _escalate(self, report: RunReport, task_id: str, kind: str,
                   reason: str, findings) -> None:
         """Stop, and hand a decision the worker cannot make to a human.
@@ -1141,7 +1167,8 @@ class BSPOrchestrator(object):
             auditor_role="cross-contract-check")
         for producer in producers:
             completed.discard(producer)
-            self._pending_remediation[producer] = defect_report
+            self._pending_remediation[producer] = self._carrying_previous(
+                defect_report, producer)
             if self.persistence is not None:
                 try:
                     self.persistence.mark_task_state(producer, "PENDING")
@@ -1200,7 +1227,8 @@ class BSPOrchestrator(object):
                 auditor_role="human-reviewer")
             for producer in producers:
                 completed.discard(producer)
-                self._pending_remediation[producer] = defect_report
+                self._pending_remediation[producer] = self._carrying_previous(
+                    defect_report, producer)
                 try:
                     self.persistence.mark_task_state(producer, "PENDING")
                 except Exception:
@@ -1364,7 +1392,8 @@ class BSPOrchestrator(object):
                 defect_report["metadata"]["attempt_number"] = decision["attempt"]
                 for producer in producers:
                     completed.discard(producer)
-                    self._pending_remediation[producer] = defect_report
+                    self._pending_remediation[producer] = self._carrying_previous(
+                        defect_report, producer)
                     # Reopening means it runs again, so the finished worker has
                     # to go. Without this the re-dispatch hit "worker already
                     # spawned" and the harness refused the whole superstep.
@@ -1428,9 +1457,18 @@ class BSPOrchestrator(object):
                         "max_attempts": self.max_attempts,
                         "defects": len(defect_report["defects"])})
 
+            # The contract under repair travels with its defects: it was staged
+            # and rejected, never committed, so nothing else would carry it.
+            # Attached after the ledger has logged the report, so the audit
+            # trail does not store a copy of every payload it rejects.
+            dispatched = dict(defect_report)
+            dispatched["previous_contracts"] = [{
+                "contract_type": envelope.get("contract_type"),
+                "contract_id": "rejected at attempt %s, not committed" % attempt,
+                "payload": envelope.get("payload")}]
             try:
                 self.adapter.compile_remediation(
-                    task_id, defect_report, step=step, superstep=superstep)
+                    task_id, dispatched, step=step, superstep=superstep)
             except hc.HarnessError as exc:
                 self._emit(report, "EVT_ERROR",
                            {"phase": "compile_remediation", "task_id": task_id,

@@ -1318,6 +1318,89 @@ class TestHumanRejectionReturnsWork(unittest.TestCase):
         self.assertEqual(completed, {"design-agents", "engineer-prompts"})
 
 
+class TestRemediationCarriesTheArtifact(unittest.TestCase):
+    """A worker told what to fix must also be given what to fix.
+
+    The mandate carried the defects and nothing else. On the Phase 4 live run a
+    human rejected the inventory with "change nothing else"; the architect, in a
+    fresh worktree, had no previous inventory to keep and regenerated it. Only
+    12 of 29 criteria survived unchanged, and four the human never mentioned
+    changed or disappeared.
+    """
+
+    H1 = {"components": [{"id": "C1", "type": "agent", "agent_name": "cs-x",
+                          "assigned_role": "cs-agent-designer",
+                          "acceptance_criteria": [
+                              {"id": "AC1", "check": "file_exists",
+                               "target": "agents/cs-x.md"}]}],
+          "budget_total": 15, "budget_unit": "dispatches"}
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="bsp-carry-")
+        self.persistence = wr.StatePersistenceEngine(
+            db_path=os.path.join(self.tmp, "state.db"))
+        self.dag = load_dag()
+
+    def tearDown(self):
+        self.persistence.close()
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_a_human_rejection_hands_the_producer_its_contract(self):
+        self.persistence.register_tasks(self.dag.name, 1, [{"id": "component-inventory"}])
+        ok, errors = self.persistence.stage_artifact("component-inventory", 1, "H1",
+                                                     self.H1)
+        assert ok, errors
+        self.persistence.commit_superstep(1, ["component-inventory"])
+        engine = bsp.BSPOrchestrator(
+            self.dag, hc.SimulatedHarnessAdapter(), persistence=self.persistence,
+            rejections={"manifest-gate": {
+                "decision": "REJECTED", "approver": "demo-approver",
+                "rationale": "add one criterion; change nothing else",
+                "decided_at": "2099-01-01 00:00:00"}})
+        engine._apply_human_rejections(bsp.RunReport(), {"component-inventory"})
+
+        pending = engine._pending_remediation["component-inventory"]
+        self.assertEqual([c["payload"] for c in pending["previous_contracts"]],
+                         [self.H1])
+        self.assertTrue(any("change nothing else" in d.get("finding", "")
+                            for d in pending["defects"]))
+
+    def test_a_self_remediation_hands_back_the_rejected_contract(self):
+        class Recording(hc.SimulatedHarnessAdapter):
+            def compile_remediation(self, task_id, defect_report, step=None,
+                                    superstep=0):
+                self.reports = getattr(self, "reports", []) + [defect_report]
+                return hc.SimulatedHarnessAdapter.compile_remediation(
+                    self, task_id, defect_report, step=step, superstep=superstep)
+
+        adapter = Recording()
+        bsp.BSPOrchestrator(self.dag, adapter, persistence=self.persistence,
+                            approved=all_gate_ids(self.dag), repo_root=REPO_ROOT,
+                            no_progress_limit=1).run()
+        first = adapter.reports[0]
+        payload = first["previous_contracts"][0]["payload"]
+        self.assertIn("Simulated agent specification", payload["spec_markdown"],
+                      "the rejected first draft is what the producer patches")
+        logged = self.persistence.conn.execute(
+            "SELECT defect_report_json FROM audit_feedback_log;").fetchall()
+        self.assertTrue(logged)
+        self.assertFalse(any("previous_contracts" in row[0] for row in logged),
+                         "the audit trail must not store a copy of every payload")
+
+    def test_the_prompt_shows_the_contract_to_patch(self):
+        import claude_code_adapter as cca
+        prompt = cca.ClaudeCodeHarnessAdapter(repo_root=REPO_ROOT)._build_prompt({
+            "id": "component-inventory",
+            "_remediation": {"defects": [{"defect_id": "D1", "finding": "add AC9"}],
+                             "metadata": {"attempt_number": 1, "max_attempts": 3},
+                             "previous_contracts": [{"contract_type": "H1",
+                                                     "contract_id": "H1_x_2",
+                                                     "payload": {"keep": "this"}}]}})
+        self.assertIn("Patch it", prompt)
+        self.assertIn('<previous_contract type="H1" id="H1_x_2">', prompt)
+        self.assertIn('"keep": "this"', prompt)
+
+
 class TestFailuresReachTheLedger(unittest.TestCase):
     """A task that ran and was refused must not be left looking un-attempted."""
 

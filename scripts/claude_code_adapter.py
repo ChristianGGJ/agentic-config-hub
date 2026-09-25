@@ -502,6 +502,22 @@ class ClaudeCodeHarnessAdapter(hc.IHarnessAdapter):
                 defect.get("defect_id", "?"),
                 (" (%s)" % defect["component"]) if defect.get("component") else "",
                 defect.get("finding", "")))
+        previous = report.get("previous_contracts") or []
+        if previous:
+            # Without this the worker had only the defects. Told to change
+            # nothing else, a live architect had nothing to keep, and it
+            # regenerated the whole inventory.
+            lines.append("")
+            lines.append("  Your previous contract is below. Patch it: change only")
+            lines.append("  what the defects name, keep everything else exactly as")
+            lines.append("  it is, and return the whole corrected contract.")
+            for contract in previous:
+                lines.append('  <previous_contract type="%s" id="%s">'
+                             % (contract.get("contract_type", "?"),
+                                contract.get("contract_id", "?")))
+                lines.append(json.dumps(contract.get("payload", {}), indent=2,
+                                        sort_keys=True))
+                lines.append("  </previous_contract>")
         lines.append("")
         lines.append("  These defect ids are the closed set for this cycle.")
         lines.append("  Address each one and report what you did per id, so the")
