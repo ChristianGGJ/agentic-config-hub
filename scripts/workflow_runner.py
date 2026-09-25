@@ -75,8 +75,14 @@ EXIT_ERROR = 1
 EXIT_AWAITING_APPROVAL = 2
 
 # Bumped whenever the persisted schema changes. Version 2 adds AWAITING_APPROVAL to
-# the execution_ledger CHECK constraint and introduces approval_log.
-SCHEMA_VERSION = 2
+# the execution_ledger CHECK constraint and introduces approval_log. Version 3 adds
+# approval_log.binding_json, which records WHAT an approval covered: the reviewed
+# contracts and the risks accepted one by one, not only a hash of them.
+SCHEMA_VERSION = 3
+
+#: An `inputs` entry naming a contract type rather than a repository file. On a
+#: gate step, these are the contracts the human reviews and the approval binds.
+CONTRACT_INPUT_RE = re.compile(r"^H[1-5](_|$)")
 
 LEDGER_STATES = (
     "PENDING", "DISPATCHED", "RUNNING", "STAGED", "AUDITING",
@@ -150,42 +156,55 @@ def step_payload_sha256(step: Dict[str, Any]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+_APPROVAL_LOG_DDL = """
+    CREATE TABLE IF NOT EXISTS approval_log (
+        approval_id             INTEGER PRIMARY KEY AUTOINCREMENT,
+        task_id                 TEXT NOT NULL,
+        workflow_name           TEXT NOT NULL,
+        superstep               INTEGER NOT NULL DEFAULT 0,
+        decision                TEXT NOT NULL CHECK (decision IN ('APPROVED','REJECTED')),
+        approver                TEXT NOT NULL,
+        rationale               TEXT,
+        approved_payload_sha256 TEXT NOT NULL,
+        requested_at            TIMESTAMP,
+        decided_at              TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        binding_json            TEXT
+    );
+"""
+
+
+def _ensure_approval_log(conn) -> None:
+    """Create approval_log, or add the v3 column to one that predates it.
+
+    Both writers use this one definition. The table used to be declared twice,
+    here and in `StatePersistenceEngine._init_db`, and two declarations of one
+    table are one edit away from disagreeing.
+
+    ADD COLUMN is additive. No row is rewritten, and a legacy row reads NULL:
+    an approval recorded before bindings existed, which binds nothing beyond
+    its hash. No backup is taken, because nothing that exists is changed.
+    """
+    conn.execute(_APPROVAL_LOG_DDL)
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(approval_log);")}
+    if "binding_json" not in columns:
+        conn.execute("ALTER TABLE approval_log ADD COLUMN binding_json TEXT;")
+
+
 def _approval_conn(db_path: str):
     conn = sqlite3.connect(db_path, timeout=5.0)
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS approval_log (
-            approval_id             INTEGER PRIMARY KEY AUTOINCREMENT,
-            task_id                 TEXT NOT NULL,
-            workflow_name           TEXT NOT NULL,
-            superstep               INTEGER NOT NULL DEFAULT 0,
-            decision                TEXT NOT NULL CHECK (decision IN ('APPROVED','REJECTED')),
-            approver                TEXT NOT NULL,
-            rationale               TEXT,
-            approved_payload_sha256 TEXT NOT NULL,
-            requested_at            TIMESTAMP,
-            decided_at              TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        );
-    """)
+    _ensure_approval_log(conn)
     conn.commit()
     return conn
 
 
-def record_approval(task_id: str, decision: str, approver: str,
-                    rationale: Optional[str] = None,
-                    workflow_name: str = "",
-                    payload_sha256: str = "",
-                    superstep: int = 0,
-                    db_path: str = ".workflow_state.db") -> Dict[str, Any]:
-    """Record one human decision on one gated step.
+def _validate_decision_fields(task_id: str, decision: str, approver: str,
+                              rationale: Optional[str]) -> str:
+    """The rules every recorded decision obeys, checked before anything is written.
 
-    Validation happens before the database is touched, so a malformed call leaves
-    no trace. Rules, from governance spec 6.3:
-
-      - a named approver is mandatory; anonymous approval is refused
-      - REJECTED requires a rationale
-      - the log is append-only; a changed decision is a new row, latest governs
-      - one decision authorises one task in one workflow; there is no blanket
-        approval and no session-wide consent
+    Shared by `record_approval` and `prepare_gate_decision`. A batch used to be
+    checked here only while it was being written, so a batch that approved one
+    gate and rejected another without a rationale recorded the approval, then
+    refused the rejection. That is half a batch in the ledger.
     """
     decision = (decision or "").strip().upper()
     if decision not in ("APPROVED", "REJECTED"):
@@ -197,19 +216,49 @@ def record_approval(task_id: str, decision: str, approver: str,
         raise ApprovalError("a REJECTED decision requires a rationale")
     if not (task_id or "").strip():
         raise ApprovalError("task_id is required")
+    return decision
+
+
+def record_approval(task_id: str, decision: str, approver: str,
+                    rationale: Optional[str] = None,
+                    workflow_name: str = "",
+                    payload_sha256: str = "",
+                    superstep: int = 0,
+                    db_path: str = ".workflow_state.db",
+                    binding: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Record one human decision on one gated step.
+
+    Validation happens before the database is touched, so a malformed call leaves
+    no trace. Rules, from governance spec 6.3:
+
+      - a named approver is mandatory; anonymous approval is refused
+      - REJECTED requires a rationale
+      - the log is append-only; a changed decision is a new row, latest governs
+      - one decision authorises one task in one workflow; there is no blanket
+        approval and no session-wide consent
+
+    `binding` is what the decision covered: the contracts the gate showed and
+    the risks accepted one by one. Build it with `prepare_gate_decision`, which
+    also computes `payload_sha256` over the same material.
+    """
+    decision = _validate_decision_fields(task_id, decision, approver, rationale)
+    binding_json = (json.dumps(binding, sort_keys=True, ensure_ascii=True)
+                    if binding is not None else None)
 
     conn = _approval_conn(db_path)
     try:
         conn.execute(
             "INSERT INTO approval_log (task_id, workflow_name, superstep, decision, "
-            "approver, rationale, approved_payload_sha256, requested_at) "
-            "VALUES (?,?,?,?,?,?,?,CURRENT_TIMESTAMP);",
+            "approver, rationale, approved_payload_sha256, requested_at, "
+            "binding_json) VALUES (?,?,?,?,?,?,?,CURRENT_TIMESTAMP,?);",
             (task_id, workflow_name, superstep, decision, approver.strip(),
-             rationale, payload_sha256))
+             rationale, payload_sha256, binding_json))
         conn.commit()
     finally:
         conn.close()
-    return {"task_id": task_id, "decision": decision, "approver": approver.strip()}
+    return {"task_id": task_id, "decision": decision, "approver": approver.strip(),
+            "approved_payload_sha256": payload_sha256,
+            "accepted_risks": list((binding or {}).get("accepted_risks") or [])}
 
 
 def latest_approval(task_id: str, db_path: str = ".workflow_state.db"
@@ -219,20 +268,31 @@ def latest_approval(task_id: str, db_path: str = ".workflow_state.db"
         conn = sqlite3.connect("file:%s?mode=ro" % db_path, uri=True, timeout=5.0)
     except sqlite3.Error:
         return None
+    query = ("SELECT decision, approver, rationale, approved_payload_sha256, "
+             "decided_at, %s FROM approval_log WHERE task_id=? "
+             "ORDER BY approval_id DESC LIMIT 1;")
     try:
-        row = conn.execute(
-            "SELECT decision, approver, rationale, approved_payload_sha256, "
-            "decided_at "
-            "FROM approval_log WHERE task_id=? ORDER BY approval_id DESC LIMIT 1;",
-            (task_id,)).fetchone()
+        try:
+            row = conn.execute(query % "binding_json", (task_id,)).fetchone()
+        except sqlite3.OperationalError:
+            # A ledger from before schema v3, opened read-only, cannot be
+            # migrated here. Its approvals exist; they just bind no contracts.
+            row = conn.execute(query % "NULL", (task_id,)).fetchone()
     except sqlite3.Error:
         return None
     finally:
         conn.close()
     if not row:
         return None
+    binding = None
+    if row[5]:
+        try:
+            binding = json.loads(row[5])
+        except ValueError:
+            binding = None
     return {"decision": row[0], "approver": row[1], "rationale": row[2],
-            "approved_payload_sha256": row[3], "decided_at": row[4]}
+            "approved_payload_sha256": row[3], "decided_at": row[4],
+            "binding": binding}
 
 
 def approval_is_valid(task_id: str, current_payload_sha256: str,
@@ -248,14 +308,338 @@ def approval_is_valid(task_id: str, current_payload_sha256: str,
     return record["approved_payload_sha256"] == current_payload_sha256
 
 
-def approved_task_ids(dag, db_path: str = ".workflow_state.db") -> Set[str]:
-    """Steps whose current definition carries a still-valid approval."""
-    approved = set()
-    for sid, step in dag.steps.items():
-        if step_requires_approval(step) and approval_is_valid(
-                sid, step_payload_sha256(step), db_path):
-            approved.add(sid)
-    return approved
+def reviewed_contract_types(step: Dict[str, Any]) -> List[str]:
+    """Contract types a gate step shows the human, taken from its `inputs`."""
+    return [str(i) for i in (step.get("inputs") or [])
+            if CONTRACT_INPUT_RE.match(str(i))]
+
+
+def _short_contract_type(contract_type: Any) -> str:
+    return str(contract_type or "").split("_")[0].upper()
+
+
+def _contract_sha256(contract: Dict[str, Any]) -> str:
+    """The committed checksum, or the same hash recomputed from the payload.
+
+    Staging hashes `json.dumps(payload, sort_keys=True, ensure_ascii=True)`, and a
+    parsed payload re-serialised that way is byte-identical, so the fallback
+    agrees with the stored checksum whenever both exist.
+    """
+    stored = str(contract.get("sha256") or "").strip()
+    if stored:
+        return stored
+    raw = json.dumps(contract.get("payload") or {}, sort_keys=True,
+                     ensure_ascii=True)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def approval_material(step: Dict[str, Any], persistence=None) -> Dict[str, Any]:
+    """What a human decides on at a gate: the step plus the contracts it reviews.
+
+    Governance spec 6.2 defines the binding hash as "the step definition plus
+    the manifest or artifact under review". The implementation hashed the step
+    definition only. Measured on the full live run: the manifest-gate approval
+    carried hash a63f36... while the inventory it approved had checksum
+    f86ed7... Nothing in the ledger said which inventory had been approved, and
+    a regenerated one would have ridden on the old signature.
+
+    The reviewed contracts are the ones the step declares in `inputs`, resolved
+    exactly as the engine resolves them before dispatch. The human signs what
+    the step will receive. A gate that reviews no contract keeps its old hash, so
+    approvals recorded for such a gate before this change stay valid.
+
+    Every HIGH and MEDIUM finding of a reviewed audit verdict appears in `risks`,
+    keyed `<contract_id>:<risk_id>`. Approving the gate means accepting each one.
+    """
+    step_sha = step_payload_sha256(step)
+    material = {"sha256": step_sha, "step_sha256": step_sha,
+                "reviewed_contracts": [], "missing": [], "risks": []}
+    wanted = reviewed_contract_types(step)
+    if not wanted:
+        return material
+
+    contracts = []
+    if persistence is not None:
+        contracts = persistence.get_committed_contracts(wanted)
+    present = {_short_contract_type(c.get("contract_type")) for c in contracts}
+    material["missing"] = sorted({_short_contract_type(w) for w in wanted} - present)
+
+    reviewed = sorted(
+        ({"contract_id": str(c.get("contract_id") or ""),
+          "contract_type": str(c.get("contract_type") or ""),
+          "producer_task": str(c.get("producer_task") or ""),
+          "sha256": _contract_sha256(c)} for c in contracts),
+        key=lambda r: r["contract_id"])
+    material["reviewed_contracts"] = reviewed
+
+    risks = []
+    for contract in contracts:
+        if _short_contract_type(contract.get("contract_type")) != "H4":
+            continue
+        contract_id = str(contract.get("contract_id") or "")
+        for risk in contract_verifier.outstanding_risks(contract.get("payload") or {}):
+            entry = dict(risk)
+            entry["contract_id"] = contract_id
+            entry["key"] = "%s:%s" % (contract_id, risk["risk_id"])
+            risks.append(entry)
+    material["risks"] = risks
+
+    canonical = json.dumps(
+        {"step_sha256": step_sha,
+         "reviewed_contracts": [[r["contract_id"], r["sha256"]] for r in reviewed]},
+        sort_keys=True, ensure_ascii=True)
+    material["sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return material
+
+
+def risk_label(material: Dict[str, Any], risk: Dict[str, Any]) -> str:
+    """The shortest id that names this risk without ambiguity."""
+    same = [r for r in material.get("risks") or [] if r["risk_id"] == risk["risk_id"]]
+    return risk["risk_id"] if len(same) == 1 else risk["key"]
+
+
+def resolve_accepted_risks(material: Dict[str, Any],
+                           tokens) -> Tuple[List[str], List[str], List[str]]:
+    """Map the ids a human typed to the risks they name.
+
+    A token matches a risk's full key, `<contract_id>:<risk_id>`. It can also
+    match a bare id when only one reviewed verdict uses that id. Returns
+    (keys, unmatched, ambiguous). Keys are in first-seen order and have no
+    duplicates.
+    """
+    risks = material.get("risks") or []
+    by_key = {r["key"]: r for r in risks}
+    by_bare = {}
+    for r in risks:
+        by_bare.setdefault(r["risk_id"], []).append(r["key"])
+    keys, unmatched, ambiguous = [], [], []
+    for token in tokens or []:
+        token = str(token).strip()
+        if not token:
+            continue
+        if token in by_key:
+            key = token
+        elif len(by_bare.get(token, [])) == 1:
+            key = by_bare[token][0]
+        elif token in by_bare:
+            ambiguous.append(token)
+            continue
+        else:
+            unmatched.append(token)
+            continue
+        if key not in keys:
+            keys.append(key)
+    return keys, unmatched, ambiguous
+
+
+def risk_coverage(material: Dict[str, Any], accepted_keys) -> Dict[str, Any]:
+    """Which reviewed risks a decision accepted, computed rather than asked.
+
+    The integrate step used to be told to proceed only if its open risks "were
+    accepted at the human gate", and to work that out on its own. It had no
+    access to the gate. Coverage is a set difference, and code answers it.
+    """
+    accepted = set(accepted_keys or ())
+    risks = material.get("risks") or []
+    return {"total": len(risks),
+            "accepted": [r["key"] for r in risks if r["key"] in accepted],
+            "outstanding": [r["key"] for r in risks if r["key"] not in accepted],
+            "all_accepted": all(r["key"] in accepted for r in risks)}
+
+
+def prepare_gate_decision(dag, task_id: str, decision: str, approver: str,
+                          rationale: Optional[str] = None,
+                          accepted_risks=None, persistence=None,
+                          strict_tokens: bool = True) -> Dict[str, Any]:
+    """Validate one gate decision and compute what it binds, writing nothing.
+
+    Kept apart from recording, so a batch can be checked in full before any of it
+    lands. Refused:
+
+      - a decision on a gate whose reviewed contracts do not exist yet. An
+        approval covers what the human saw, and approving an inventory before
+        it exists is blanket consent to whatever inventory arrives later. Spec
+        6.2 exists to rule that out;
+      - an approval that does not accept, by id, every outstanding risk of the
+        audit verdicts the gate reviews;
+      - risk ids that match nothing, or more than one risk.
+    """
+    step = dag.steps.get(task_id)
+    if step is None:
+        raise ApprovalError("unknown step '%s' in workflow '%s'" % (task_id, dag.name))
+    if not step_requires_approval(step):
+        raise ApprovalError("step '%s' does not require approval" % task_id)
+    decision = _validate_decision_fields(task_id, decision, approver, rationale)
+
+    material = approval_material(step, persistence)
+    if material["missing"]:
+        raise ApprovalError(
+            "cannot record a decision on '%s': it reviews %s, and none has been "
+            "committed yet. A decision covers what was seen, and there is nothing "
+            "to see." % (task_id, ", ".join(material["missing"])))
+
+    tokens = [str(t).strip() for t in (accepted_risks or []) if str(t).strip()]
+    if decision == "REJECTED" and tokens:
+        raise ApprovalError(
+            "'%s': risks are accepted by approving, not by rejecting; drop "
+            "--accept-risk or approve instead" % task_id)
+    keys, unmatched, ambiguous = resolve_accepted_risks(material, tokens)
+    if ambiguous:
+        raise ApprovalError(
+            "'%s': risk id(s) %s match more than one reviewed verdict; use the "
+            "full key, <contract_id>:<risk_id>" % (task_id, ", ".join(ambiguous)))
+    if strict_tokens and unmatched:
+        raise ApprovalError(
+            "'%s': unknown risk id(s) %s; --list-gates shows the ids this gate "
+            "carries" % (task_id, ", ".join(unmatched)))
+
+    if decision == "APPROVED":
+        coverage = risk_coverage(material, keys)
+        if not coverage["all_accepted"]:
+            by_key = {r["key"]: r for r in material["risks"]}
+            missing = ["%s (%s, %s)" % (risk_label(material, by_key[k]),
+                                        by_key[k]["severity"],
+                                        by_key[k]["component"] or "unspecified")
+                       for k in coverage["outstanding"]]
+            raise ApprovalError(
+                "approving '%s' means accepting every outstanding audit risk it "
+                "reviews, one by one. Not accepted: %s. Pass --accept-risk <id> "
+                "for each, or --reject with a rationale."
+                % (task_id, "; ".join(missing)))
+
+    binding = {
+        "version": 1,
+        "step_sha256": material["step_sha256"],
+        "reviewed_contracts": material["reviewed_contracts"],
+        "risks_reviewed": [r["key"] for r in material["risks"]],
+        "accepted_risks": keys if decision == "APPROVED" else [],
+    }
+    return {"task_id": task_id, "decision": decision, "approver": approver,
+            "rationale": rationale, "workflow_name": dag.name,
+            "payload_sha256": material["sha256"], "binding": binding,
+            "material": material, "unmatched_tokens": unmatched}
+
+
+def record_prepared_decision(prepared: Dict[str, Any],
+                             db_path: str = ".workflow_state.db") -> Dict[str, Any]:
+    """Write a decision that `prepare_gate_decision` validated."""
+    return record_approval(
+        task_id=prepared["task_id"], decision=prepared["decision"],
+        approver=prepared["approver"], rationale=prepared["rationale"],
+        workflow_name=prepared["workflow_name"],
+        payload_sha256=prepared["payload_sha256"], db_path=db_path,
+        binding=prepared["binding"])
+
+
+def decide_gate(dag, task_id: str, decision: str, approver: str,
+                rationale: Optional[str] = None, accepted_risks=None,
+                db_path: str = ".workflow_state.db",
+                persistence=None) -> Dict[str, Any]:
+    """Validate and record one decision: the single path for front-ends."""
+    return record_prepared_decision(
+        prepare_gate_decision(dag, task_id, decision, approver, rationale,
+                              accepted_risks=accepted_risks,
+                              persistence=persistence), db_path)
+
+
+def valid_approval(step: Dict[str, Any], db_path: str = ".workflow_state.db",
+                   persistence=None) -> Optional[Dict[str, Any]]:
+    """The approval authorising this step now, as a decision record, or None.
+
+    Valid means three things. The latest decision is APPROVED. Its hash still
+    matches the step plus the contracts it reviews, as they stand now. And every
+    outstanding risk among those contracts was accepted by id. An approval
+    recorded before bindings existed accepted no risk by id, so it still covers
+    a gate that reviews none and fails closed on one that does.
+    """
+    record = latest_approval(step.get("id", ""), db_path)
+    if not record or record.get("decision") != "APPROVED":
+        return None
+    material = approval_material(step, persistence)
+    if material["missing"]:
+        return None
+    if record.get("approved_payload_sha256") != material["sha256"]:
+        return None
+    accepted = set((record.get("binding") or {}).get("accepted_risks") or ())
+    if not risk_coverage(material, accepted)["all_accepted"]:
+        return None
+    return {
+        "gate": step.get("id"),
+        "decision": record.get("decision"),
+        "approver": record.get("approver"),
+        "decided_at": record.get("decided_at"),
+        "rationale": record.get("rationale") or "",
+        "approved_payload_sha256": record.get("approved_payload_sha256"),
+        "reviewed_contracts": material["reviewed_contracts"],
+        "risks": [dict(r, accepted=r["key"] in accepted) for r in material["risks"]],
+        "all_risks_accepted": True,
+    }
+
+
+class ApprovalSource(object):
+    """Approvals as they stand now, read by the engine at dispatch time.
+
+    The engine used to receive `approved` once, before its first superstep. When
+    an audit reopened producers during a run, they committed a new H2, H3 and H4,
+    and the self-gated `integrate` step would still have been dispatched on an
+    approval given over the old ones. Spec 6.2 checks the hash "at dispatch
+    time". This object is what lets the engine do that.
+    """
+
+    def __init__(self, db_path: str, persistence=None):
+        self.db_path = db_path
+        self.persistence = persistence
+
+    def valid_record(self, step: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        return valid_approval(step, self.db_path, self.persistence)
+
+
+def approved_task_ids(dag, db_path: str = ".workflow_state.db",
+                      persistence=None) -> Set[str]:
+    """Gated steps whose approval still covers what they review."""
+    if persistence is None and not os.path.exists(db_path):
+        return set()
+    own = None
+    if persistence is None and any(
+            reviewed_contract_types(s) for s in dag.steps.values()
+            if step_requires_approval(s)):
+        own = persistence = StatePersistenceEngine(db_path)
+    try:
+        return {sid for sid, step in dag.steps.items()
+                if step_requires_approval(step)
+                and valid_approval(step, db_path, persistence)}
+    finally:
+        if own is not None:
+            own.close()
+
+
+def console_safe(text: Any) -> str:
+    """Ledger text, made safe to print.
+
+    Contract payloads are written by agents and may contain any character. C4
+    forbids non-ASCII on stdout and stderr: under cp1252 it either crashes the
+    process or comes out as mojibake.
+    """
+    return str(text).encode("ascii", "replace").decode("ascii")
+
+
+def describe_gate(step: Dict[str, Any], persistence=None) -> Dict[str, Any]:
+    """What `--list-gates`, the halt report and the IPC front-end show a human.
+
+    One description serves all three, so the ids a human reads are the ids the
+    approval code accepts.
+    """
+    material = approval_material(step, persistence)
+    return {
+        "id": step.get("id"),
+        "type": step.get("type"),
+        "irreversible": bool(step.get("irreversible")),
+        "description": step.get("description", ""),
+        "payload_sha256": material["sha256"],
+        "reviewed_contracts": material["reviewed_contracts"],
+        "missing": material["missing"],
+        "risks": [dict(r, label=risk_label(material, r)) for r in material["risks"]],
+    }
 
 # ---------------------------------------------------------------------------
 # TYPED CONTRACT VALIDATOR
@@ -540,20 +924,7 @@ class StatePersistenceEngine:
             );
         """)
 
-        cur.execute("""
-            CREATE TABLE IF NOT EXISTS approval_log (
-                approval_id             INTEGER PRIMARY KEY AUTOINCREMENT,
-                task_id                 TEXT NOT NULL,
-                workflow_name           TEXT NOT NULL,
-                superstep               INTEGER NOT NULL DEFAULT 0,
-                decision                TEXT NOT NULL CHECK (decision IN ('APPROVED','REJECTED')),
-                approver                TEXT NOT NULL,
-                rationale               TEXT,
-                approved_payload_sha256 TEXT NOT NULL,
-                requested_at            TIMESTAMP,
-                decided_at              TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            );
-        """)
+        _ensure_approval_log(self.conn)
         cur.execute("CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL);")
         self.conn.commit()
         self._migrate_schema()
@@ -570,6 +941,10 @@ class StatePersistenceEngine:
         This database is a forensic artifact, so the rebuild is bracketed by a
         timestamped file backup and a post-migration verification that every
         committed_contracts checksum is unchanged. Any mismatch aborts.
+
+        Version 3 needs no rebuild. Its one change, approval_log.binding_json, is
+        an additive column that `_ensure_approval_log` has already added by the
+        time this runs, so moving from 2 to 3 only records the version.
 
         Governance spec section 8, conformance criterion C7.
         """
@@ -718,17 +1093,27 @@ class StatePersistenceEngine:
 
         return is_valid, errors
 
-    def mark_task_state(self, task_id: str, state: str) -> None:
+    def mark_task_state(self, task_id: str, state: str,
+                        error_summary: Optional[str] = None) -> None:
         """Record a terminal state for a task directly.
 
         commit_superstep only promotes tasks that staged an artifact, so a step
         that produces no typed contract - a read-only discovery phase, an approved
         gate - would never be written as complete and would be re-dispatched on
         every resume. Completion has to be persisted, not just held in memory.
+
+        `error_summary`, when given, records why - an escalated task whose ledger
+        row says only ESCALATED leaves the reader to reconstruct the reason.
         """
         cur = self.conn.cursor()
-        cur.execute("UPDATE execution_ledger SET state=?, updated_at=CURRENT_TIMESTAMP "
-                    "WHERE task_id=?;", (state, task_id))
+        if error_summary is None:
+            cur.execute("UPDATE execution_ledger SET state=?, "
+                        "updated_at=CURRENT_TIMESTAMP WHERE task_id=?;",
+                        (state, task_id))
+        else:
+            cur.execute("UPDATE execution_ledger SET state=?, error_summary=?, "
+                        "updated_at=CURRENT_TIMESTAMP WHERE task_id=?;",
+                        (state, error_summary, task_id))
         self.conn.commit()
 
     def commit_superstep(self, superstep: int, task_ids: List[str]) -> bool:
@@ -802,22 +1187,25 @@ class StatePersistenceEngine:
         cur = self.conn.cursor()
         cur.execute("""
             SELECT contract_id, contract_type, producer_task, payload_json,
-                   superstep, promoted_at
+                   superstep, promoted_at, sha256_checksum
             FROM committed_contracts ORDER BY superstep ASC, contract_id ASC;""")
         rows = []
         wanted = ({str(t).split("_")[0].upper() for t in contract_types}
                   if contract_types else None)
         for (contract_id, ctype, producer, payload, superstep,
-             promoted_at) in cur.fetchall():
+             promoted_at, checksum) in cur.fetchall():
             if wanted and str(ctype).split("_")[0].upper() not in wanted:
                 continue
             try:
                 parsed = json.loads(payload)
             except Exception:
                 continue
+            # The checksum travels with the payload so an approval can bind the
+            # exact contract a step receives, not a contract of the same type.
             rows.append({"contract_id": contract_id, "contract_type": ctype,
                          "producer_task": producer, "payload": parsed,
-                         "superstep": superstep, "promoted_at": promoted_at})
+                         "superstep": superstep, "promoted_at": promoted_at,
+                         "sha256": checksum})
         return rows
 
     def get_audit_history(self, task_id: str) -> List[Dict[str, Any]]:
@@ -1329,7 +1717,7 @@ def run_ipc_ndjson(workflow_file: str, db_path: str):
         try:
             if cmd == "GET_FRONTIER":
                 completed = set(req.get("completed", []))
-                approved = approved_task_ids(dag, db_path)
+                approved = approved_task_ids(dag, db_path, persistence)
                 frontier, awaiting = dag.get_frontier(completed, approved)
                 emit_event("EVT_FRONTIER", {
                     "frontier": frontier,
@@ -1337,13 +1725,10 @@ def run_ipc_ndjson(workflow_file: str, db_path: str):
                     "awaiting_approval": [s["id"] for s in awaiting]
                 })
                 if awaiting:
+                    # The same description --list-gates prints, so a front-end
+                    # shows the reviewed contracts and the risk ids to accept.
                     emit_event("EVT_AWAITING_APPROVAL", {
-                        "gates": [{"id": s["id"],
-                                   "type": s.get("type"),
-                                   "irreversible": bool(s.get("irreversible")),
-                                   "description": s.get("description", ""),
-                                   "payload_sha256": step_payload_sha256(s)}
-                                  for s in awaiting]
+                        "gates": [describe_gate(s, persistence) for s in awaiting]
                     })
 
             elif cmd == "GET_DATA_VERSION":
@@ -1387,7 +1772,7 @@ def run_ipc_ndjson(workflow_file: str, db_path: str):
 
             elif cmd == "RESUME_WORKFLOW":
                 persisted_completed = persistence.get_completed_tasks(dag.name)
-                approved = approved_task_ids(dag, db_path)
+                approved = approved_task_ids(dag, db_path, persistence)
                 frontier, awaiting = dag.get_frontier(persisted_completed, approved)
                 emit_event("EVT_RESUMED", {
                     "workflow": dag.name,
@@ -1398,17 +1783,16 @@ def run_ipc_ndjson(workflow_file: str, db_path: str):
                 })
 
             elif cmd in ("APPROVE_GATE", "REJECT_GATE"):
-                task_id = req["task_id"]
-                step = dag.steps.get(task_id, {})
+                # The same path as the CLI. A front-end that recorded decisions
+                # through its own call would bind a different material, or none.
                 try:
-                    result = record_approval(
-                        task_id=task_id,
-                        decision="APPROVED" if cmd == "APPROVE_GATE" else "REJECTED",
-                        approver=req.get("approver", ""),
+                    result = decide_gate(
+                        dag, req["task_id"],
+                        "APPROVED" if cmd == "APPROVE_GATE" else "REJECTED",
+                        req.get("approver", ""),
                         rationale=req.get("rationale"),
-                        workflow_name=dag.name,
-                        payload_sha256=step_payload_sha256(step) if step else "",
-                        db_path=db_path)
+                        accepted_risks=req.get("accepted_risks"),
+                        db_path=db_path, persistence=persistence)
                     emit_event("EVT_APPROVAL_RECORDED", result)
                 except ApprovalError as exc:
                     emit_event("EVT_ERROR", {"error": str(exc)})
@@ -1480,6 +1864,11 @@ def main():
                              "for --approve and --reject; anonymous is refused.")
     parser.add_argument("--rationale", default=None,
                         help="Reason for the decision. Mandatory for --reject.")
+    parser.add_argument("--accept-risk", metavar="RISK_ID", action="append",
+                        help="With --approve: accept one outstanding audit risk, "
+                             "by the id --list-gates reports. Repeatable. Approving "
+                             "a gate that reviews an audit verdict requires every "
+                             "risk it carries to be accepted by id.")
     args = parser.parse_args()
 
     if args.ipc_ndjson:
@@ -1508,36 +1897,56 @@ def main():
 
         decisions = ([(t, "APPROVED") for t in approvals] +
                      [(t, "REJECTED") for t in rejections])
+        tokens = [t.strip() for t in (args.accept_risk or []) if t.strip()]
+        if tokens and not approvals:
+            sys.stderr.write("[GATE] refused: --accept-risk applies to --approve; "
+                             "nothing was recorded\n")
+            return EXIT_ERROR
 
-        # Validate every id before writing any decision. A batch that records half
+        # Validate every decision before writing any. A batch that records half
         # the approvals and then stops on a typo leaves the operator believing they
         # granted what they granted, which is the failure this whole block guards.
-        for task_id, _ in decisions:
-            step = dag.steps.get(task_id)
-            if step is None:
-                sys.stderr.write("[GATE] unknown step '%s' in workflow '%s'; "
-                                 "nothing was recorded\n" % (task_id, dag.name))
-                return EXIT_ERROR
-            if not step_requires_approval(step):
-                sys.stderr.write("[GATE] step '%s' does not require approval; "
-                                 "nothing was recorded\n" % task_id)
-                return EXIT_ERROR
+        # Validation covers what each decision binds: the contracts its gate
+        # reviews must exist, and every risk among them must be accepted by id.
+        persistence = (StatePersistenceEngine(db_path=args.db)
+                       if os.path.exists(args.db) else None)
+        prepared = []
+        try:
+            for task_id, decision in decisions:
+                try:
+                    prepared.append(prepare_gate_decision(
+                        dag, task_id, decision, args.approver, args.rationale,
+                        accepted_risks=tokens if decision == "APPROVED" else None,
+                        persistence=persistence, strict_tokens=False))
+                except ApprovalError as exc:
+                    sys.stderr.write("[GATE] refused on '%s': %s Nothing was "
+                                     "recorded.\n" % (task_id, console_safe(exc)))
+                    return EXIT_ERROR
+        finally:
+            if persistence is not None:
+                persistence.close()
+
+        # A risk id that names nothing in any approved gate is a typo or a stale
+        # id. Recording it would log consent to nothing, next to a gate whose real
+        # risk may have gone unaccepted.
+        approved_batch = [p for p in prepared if p["decision"] == "APPROVED"]
+        unknown = [t for t in tokens
+                   if all(t in p["unmatched_tokens"] for p in approved_batch)]
+        if unknown:
+            sys.stderr.write("[GATE] refused: unknown risk id(s) %s; --list-gates "
+                             "shows the ids each gate carries. Nothing was "
+                             "recorded.\n" % console_safe(", ".join(unknown)))
+            return EXIT_ERROR
 
         results = []
-        for task_id, decision in decisions:
+        for item in prepared:
             try:
-                results.append(record_approval(
-                    task_id=task_id,
-                    decision=decision,
-                    approver=args.approver,
-                    rationale=args.rationale,
-                    workflow_name=dag.name,
-                    payload_sha256=step_payload_sha256(dag.steps[task_id]),
-                    db_path=args.db))
+                results.append(record_prepared_decision(item, db_path=args.db))
             except ApprovalError as exc:
                 # Say what did land. Silence here would leave the ledger and the
                 # operator's belief out of step, which is the defect being fixed.
-                sys.stderr.write("[GATE] refused on '%s': %s\n" % (task_id, exc))
+                sys.stderr.write("[GATE] refused on '%s': %s\n"
+                                 % (item["task_id"], console_safe(exc)))
                 if results:
                     sys.stderr.write(
                         "[GATE] already recorded before the refusal: %s\n"
@@ -1548,18 +1957,24 @@ def main():
             print(json.dumps(results, indent=2))
         else:
             for result in results:
-                print("[GATE] %s recorded for '%s' by %s"
-                      % (result["decision"], result["task_id"], result["approver"]))
+                line = ("[GATE] %s recorded for '%s' by %s"
+                        % (result["decision"], result["task_id"], result["approver"]))
+                if result.get("accepted_risks"):
+                    line += "; accepted risks: %s" % ", ".join(result["accepted_risks"])
+                print(console_safe(line))
         return EXIT_OK
 
     if args.list_gates:
         completed = StatePersistenceEngine.load_completed_steps(args.db, dag.name)
-        approved = approved_task_ids(dag, args.db)
-        _, awaiting = dag.get_frontier(completed, approved)
-        payload = [{"id": s["id"], "type": s.get("type"),
-                    "irreversible": bool(s.get("irreversible")),
-                    "description": s.get("description", ""),
-                    "payload_sha256": step_payload_sha256(s)} for s in awaiting]
+        persistence = (StatePersistenceEngine(db_path=args.db)
+                       if os.path.exists(args.db) else None)
+        try:
+            approved = approved_task_ids(dag, args.db, persistence)
+            _, awaiting = dag.get_frontier(completed, approved)
+            payload = [describe_gate(s, persistence) for s in awaiting]
+        finally:
+            if persistence is not None:
+                persistence.close()
         if args.json:
             print(json.dumps({"workflow": dag.name, "awaiting_approval": payload},
                              indent=2))
@@ -1569,8 +1984,22 @@ def main():
             for g in payload:
                 print("[GATE] %s (type=%s, irreversible=%s)"
                       % (g["id"], g["type"], g["irreversible"]))
-                print("       %s" % g["description"][:140])
-                print("       approve with: --approve %s --approver <name>" % g["id"])
+                print("       %s" % console_safe(g["description"][:140]))
+                for c in g["reviewed_contracts"]:
+                    print("       reviews %s  sha256 %s"
+                          % (console_safe(c["contract_id"]), c["sha256"][:12]))
+                for missing in g["missing"]:
+                    print("       reviews %s, not committed yet: nothing can be "
+                          "decided until it is" % missing)
+                for r in g["risks"]:
+                    print("       risk %s  %s  %s: %s"
+                          % (console_safe(r["label"]), r["severity"],
+                             console_safe(r["component"] or "unspecified"),
+                             console_safe(r["finding"][:100])))
+                hint = "".join(" --accept-risk %s" % console_safe(r["label"])
+                               for r in g["risks"])
+                print("       approve with: --approve %s --approver <name>%s"
+                      % (g["id"], hint))
         return EXIT_OK
 
     completed = set(x.strip() for x in args.completed.split(",") if x.strip())
@@ -1584,8 +2013,6 @@ def main():
         else:
             sys.stderr.write(f"[RESUME] No previously completed steps found for '{dag.name}'. Starting from the beginning.\n")
             sys.stderr.flush()
-
-    approved = approved_task_ids(dag, args.db)
 
     # --- EXECUTE: the closed BSP loop --------------------------------------
     # Without --execute this tool computes one frontier and prints a dispatch
@@ -1619,10 +2046,14 @@ def main():
             if record and record.get("decision") == "REJECTED":
                 rejections[step_id] = record
 
+        persistence = StatePersistenceEngine(db_path=args.db)
         engine = bsp_engine.BSPOrchestrator(
             dag, adapter,
-            persistence=StatePersistenceEngine(db_path=args.db),
-            approved=approved,
+            persistence=persistence,
+            # Read at every superstep rather than once here. An audit that
+            # reopens producers during this run commits new contracts, and an
+            # approval given over the old ones must stop covering the new.
+            approval_source=ApprovalSource(args.db, persistence),
             rejections=rejections,
             # --completed was only honoured by the plan-printing path, so there was
             # no way to start an execution part-way through a graph. Needed to
@@ -1650,6 +2081,7 @@ def main():
             return EXIT_ERROR if report.harness_error else EXIT_AWAITING_APPROVAL
         return EXIT_OK if report.succeeded else EXIT_ERROR
 
+    approved = approved_task_ids(dag, args.db)
     frontier, awaiting = dag.get_frontier(completed, approved)
 
     # --- THE GATE ----------------------------------------------------------
@@ -1657,12 +2089,12 @@ def main():
     # with a distinguishable exit code rather than blocking a headless process
     # forever. Governance spec section 7, conformance criterion C4.
     if awaiting:
-        gates = [{"id": s["id"], "type": s.get("type"),
-                  "irreversible": bool(s.get("irreversible")),
-                  "description": s.get("description", ""),
-                  "payload_sha256": step_payload_sha256(s)} for s in awaiting]
+        # Described without the ledger first, so the halt still names every gate
+        # when persistence fails; the ledger then adds what each gate reviews.
+        gates = [describe_gate(s) for s in awaiting]
         try:
             engine = StatePersistenceEngine(db_path=args.db)
+            gates = [describe_gate(s, engine) for s in awaiting]
             engine.register_tasks(dag.name, 0, awaiting)
             cur = engine.conn.cursor()
             for g in gates:
@@ -1671,7 +2103,8 @@ def main():
             engine.conn.commit()
             engine.close()
         except Exception as exc:  # persistence is best-effort; the halt is not
-            sys.stderr.write("[GATE] could not persist AWAITING_APPROVAL rows: %s\n" % exc)
+            sys.stderr.write("[GATE] could not persist AWAITING_APPROVAL rows: %s\n"
+                             % console_safe(exc))
 
         if args.json:
             print(json.dumps({
@@ -1688,8 +2121,11 @@ def main():
                 sys.stderr.write("       - %s (type=%s, irreversible=%s)\n"
                                  % (g["id"], g["type"], g["irreversible"]))
             sys.stderr.write(
+                "       Review with: python scripts/workflow_runner.py --workflow %s "
+                "--list-gates\n"
                 "       Approve with: python scripts/workflow_runner.py --workflow %s "
-                "--approve <id> --approver <name>\n" % args.workflow)
+                "--approve <id> --approver <name> [--accept-risk <id> ...]\n"
+                % (args.workflow, args.workflow))
             sys.stderr.flush()
         return EXIT_AWAITING_APPROVAL
 

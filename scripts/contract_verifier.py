@@ -325,6 +325,50 @@ def target_is_committable(target_path, repo_root):
     return proc.returncode != 0
 
 
+def _h7_refusal(payload):
+    """An integration record that says the integration did not happen."""
+    if payload.get("integrated") is True:
+        return None
+    reasons = [str(r).strip() for r in (payload.get("blocked_by") or [])
+               if str(r).strip()]
+    if reasons:
+        return "declined to integrate: %s" % "; ".join(r[:200] for r in reasons)
+    return "did not integrate and gave no blocking condition"
+
+
+#: Contract types that can record a considered decision NOT to act, each with
+#: the function that recognises one. Only a decision about an action belongs
+#: here; a producer that failed to build something is not refusing anything.
+REFUSAL_DETECTORS = {
+    "H7": _h7_refusal,
+}
+
+
+def refusal_reason(contract_type, payload):
+    """Why this contract declines to proceed, or None when it does not decline.
+
+    A refusal is a decision, not a defect, and the difference decides where the
+    work goes next. A defect goes back to its producer; a refusal goes to a human.
+    Mixing the two up turned a refusal into an integration on the full live run.
+    The first `integrate` attempt declined because two open risks had not been
+    accepted "at the human gate". It could not see that they had been, because
+    the decision never reached it. `verify_h7` failed the record, and the
+    remediation loop sent it back with "Patch only what the defects below name".
+    The second attempt integrated, calling the machine's rejection "the
+    acceptance of record for this step". The outcome matched the human's real
+    decision by accident. The same path would have pushed an integration the
+    human had never accepted.
+
+    `verify_h7` still fails a refusal, which keeps the graph from advancing. This
+    function is what stops the engine from treating that failure as a fixable
+    defect.
+    """
+    detector = REFUSAL_DETECTORS.get(str(contract_type or "").split("_")[0].upper())
+    if detector is None or not isinstance(payload, dict):
+        return None
+    return detector(payload)
+
+
 def verify_h5(payload, repo_root):
     """A handoff certifies closure only with an empty deviations list."""
     deviations = payload.get("deviations")
@@ -418,6 +462,42 @@ def finding_text(finding):
     return ""
 
 
+def outstanding_risks(payload):
+    """Every HIGH or MEDIUM finding of an audit verdict, each with a stable id.
+
+    One definition, read by the acceptance gate, which surfaces the risks, and by
+    the approval code, which makes a human accept each one by id. The ids a human
+    types at the gate have to be the ids the gate reported. Two readers of one
+    contract field have disagreed five times in this codebase.
+
+    The id is the auditor's own `defect_id` when it gave one. Otherwise it is
+    RISK-nnn, numbered by position among the risks. Position is stable because an
+    approval binds the checksum of the exact verdict it covers: a reordered
+    verdict is a different verdict, and the old approval is void anyway. A
+    repeated id gets a suffix, so accepting one risk can never cover two.
+    """
+    risks = []
+    seen = {}
+    for finding in payload.get("findings") or []:
+        if not isinstance(finding, dict):
+            continue
+        severity = str(finding.get("severity", "")).upper()
+        if severity not in RISK_SEVERITIES:
+            continue
+        risk_id = (str(finding.get("defect_id") or "").strip()
+                   or "RISK-%03d" % (len(risks) + 1))
+        if risk_id in seen:
+            seen[risk_id] += 1
+            risk_id = "%s-%d" % (risk_id, seen[risk_id])
+        else:
+            seen[risk_id] = 1
+        risks.append({"risk_id": risk_id,
+                      "severity": severity,
+                      "component": str(finding.get("component", "")),
+                      "finding": finding_text(finding)[:400]})
+    return risks
+
+
 def verify_h4(payload, repo_root, min_score=DEFAULT_AGENT_MIN_SCORE):
     """Apply the acceptance POLICY to an audit verdict.
 
@@ -444,7 +524,7 @@ def verify_h4(payload, repo_root, min_score=DEFAULT_AGENT_MIN_SCORE):
         return str(finding.get("severity", "")).upper()
 
     blocking = [f for f in findings_in if _sev(f) in BLOCKING_SEVERITIES]
-    risks = [f for f in findings_in if _sev(f) in RISK_SEVERITIES]
+    risks = outstanding_risks(payload)
 
     findings = []
     if verdict == VERDICT_FAIL:
@@ -498,11 +578,9 @@ def verify_h4(payload, repo_root, min_score=DEFAULT_AGENT_MIN_SCORE):
         # saw it. A passing score that hides two HIGH findings is worse than a
         # rejection, because it ends the conversation.
         measurements["risk_details"] = [
-            {"defect_id": f.get("defect_id") or "RISK-%03d" % (i + 1),
-             "severity": _sev(f),
-             "component": f.get("component", ""),
-             "finding": finding_text(f)[:400]}
-            for i, f in enumerate(risks)]
+            {"defect_id": r["risk_id"], "severity": r["severity"],
+             "component": r["component"], "finding": r["finding"]}
+            for r in risks]
     targets = remediation_targets(payload)
     if targets:
         measurements["remediation_targets"] = targets

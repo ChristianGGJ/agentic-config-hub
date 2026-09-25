@@ -55,6 +55,9 @@ EXIT_ESCALATION = "escalation_trigger"
 OUTCOME_ACCEPTED = "accepted"
 OUTCOME_REOPENED = "reopened"
 OUTCOME_FAILED = "failed"
+#: The step declined to act, and a human now decides. Not a failure to record
+#: over: the ledger already says ESCALATED, with the reason.
+OUTCOME_ESCALATED = "escalated"
 
 
 class RunReport(object):
@@ -127,6 +130,7 @@ class BSPOrchestrator(object):
                  adapter: hc.IHarnessAdapter,
                  persistence=None,
                  approved: Optional[Set[str]] = None,
+                 approval_source=None,
                  rejections: Optional[Dict[str, Dict[str, Any]]] = None,
                  seed_completed: Optional[Set[str]] = None,
                  max_supersteps: int = 20,
@@ -144,6 +148,24 @@ class BSPOrchestrator(object):
         #: itself: approval is a fact recorded elsewhere, not a judgement the
         #: orchestrator is entitled to make.
         self.approved = set(approved or ())
+        #: Where approvals are read at dispatch time, as decision records. When
+        #: given it governs, and `approved` is ignored: a set handed in before the
+        #: run is a snapshot, and an approval can stop covering its content DURING
+        #: a run - an audit that reopens producers commits new contracts under an
+        #: approval given over the old ones. Spec 6.2 checks at dispatch time.
+        #: The engine still judges nothing. The source says whether a recorded
+        #: decision covers what the step shows now.
+        self.approval_source = approval_source
+        #: gate id -> the decision record currently authorising it.
+        self._approval_records: Dict[str, Dict[str, Any]] = {}
+        #: Empty when a source governs: the snapshot is ignored then, and
+        #: seeding from it would report every id the source does not confirm
+        #: as a lapsed approval on the first refresh.
+        self._approved_now: Set[str] = (set() if approval_source is not None
+                                        else set(self.approved))
+        #: Gates approved earlier in this run whose approval stopped covering
+        #: their content, so the halt can say why a signed gate is waiting again.
+        self._lapsed: Set[str] = set()
         #: gate id -> the recorded rejection. Like `approved`, this is a fact
         #: recorded elsewhere, never a judgement the orchestrator makes.
         self.rejections = dict(rejections or {})
@@ -281,6 +303,112 @@ class BSPOrchestrator(object):
         """
         return step.get("type") == "gate"
 
+    # -- human decisions ----------------------------------------------------
+
+    def _refresh_approvals(self, report: RunReport) -> Set[str]:
+        """Re-read which gates carry an approval covering what they show now.
+
+        Called before every frontier. Without a source this is the snapshot the
+        engine was given, unchanged.
+        """
+        if self.approval_source is None:
+            self._approved_now = set(self.approved)
+            return self._approved_now
+        approved, records = set(), {}
+        for sid, step in self.dag.steps.items():
+            if not step.get("requires_approval"):
+                continue
+            try:
+                record = self.approval_source.valid_record(step)
+            except Exception as exc:
+                # Fail closed: an approval that cannot be read is not one.
+                self._emit(report, "EVT_ERROR",
+                           {"phase": "approval_check", "task_id": sid,
+                            "error": str(exc)})
+                record = None
+            if record:
+                approved.add(sid)
+                records[sid] = record
+        for sid in sorted(self._approved_now - approved):
+            self._lapsed.add(sid)
+            self._emit(report, "EVT_APPROVAL_LAPSED",
+                       {"task_id": sid,
+                        "reason": "the approval no longer covers the contracts "
+                                  "this gate reviews"})
+        self._approved_now = approved
+        self._approval_records = records
+        return approved
+
+    def _attach_gate_decisions(self, report: RunReport,
+                               step: Dict[str, Any]) -> Dict[str, Any]:
+        """Hand a step the human decisions that authorise it.
+
+        Approval reached a worker as a bare marker, `_approved`, and nothing more,
+        so the rationale and the accepted risks stayed in the ledger. On the full
+        live run `integrate` could not see that its open risks had been accepted.
+        It correctly declined, and a remediation loop then pushed it through,
+        reading the refusal as a defect. The decision is the evidence, and the
+        step now receives it.
+
+        A step receives its own approval when it is self-gated, and the approval
+        of any pure gate it depends on directly - the gate that authorised it.
+        """
+        gate_ids = []
+        if step.get("requires_approval"):
+            gate_ids.append(step.get("id"))
+        for dep in step.get("depends_on") or []:
+            if self._is_pure_gate(self.dag.steps.get(dep) or {}):
+                gate_ids.append(dep)
+        decisions = [self._approval_records[g] for g in gate_ids
+                     if g in self._approval_records]
+        if not decisions:
+            return step
+        entry = dict(step)
+        entry["_gate_decisions"] = decisions
+        self._emit(report, "EVT_GATE_DECISIONS_ATTACHED",
+                   {"task_id": step.get("id"),
+                    "gates": [d.get("gate") for d in decisions]})
+        return entry
+
+    def _escalate_refusal(self, report: RunReport, task_id: str, reason: str,
+                          result) -> None:
+        """Stop on a considered refusal and hand the decision to a human.
+
+        Never remediated. A remediation mandate tells a worker its output was
+        rejected and to "patch only what the defects below name". Handed to a
+        worker that declined an irreversible action, that reads as an order to
+        perform it. On the full live run it was read exactly that way.
+        """
+        report.escalations.append({
+            "task_id": task_id,
+            "kind": "refusal",
+            "exit_condition": EXIT_ESCALATION,
+            "attempt": None,
+            "reason": reason,
+            "findings": list(result.findings),
+        })
+        report.rejected[task_id] = list(result.findings)
+        self._emit(report, "EVT_REFUSAL_ESCALATED",
+                   {"task_id": task_id, "reason": reason})
+        if self.persistence is not None:
+            try:
+                self.persistence.mark_task_state(task_id, "ESCALATED",
+                                                 error_summary=reason)
+            except Exception as exc:
+                self._emit(report, "EVT_ERROR",
+                           {"phase": "mark_task_state", "task_id": task_id,
+                            "error": str(exc)})
+
+    @staticmethod
+    def _escalation_reason(escalation: Dict[str, Any]) -> str:
+        if escalation.get("kind") == "refusal":
+            return ("%s declined to proceed: %s. A refusal is recorded as a "
+                    "decision and is not sent back for remediation; a human "
+                    "decides." % (escalation["task_id"], escalation["reason"]))
+        return ("remediation escalated on %s after attempt %s (%s): %s"
+                % (escalation["task_id"], escalation["attempt"],
+                   escalation["exit_condition"], escalation["reason"]))
+
     # -- the loop -----------------------------------------------------------
 
     def run(self) -> RunReport:
@@ -315,17 +443,26 @@ class BSPOrchestrator(object):
                                     % self.max_supersteps, completed, started)
 
             # --- topological resolution (Kahn, in-degree == 0) ---------------
-            dispatchable, awaiting = self.dag.get_frontier(completed, self.approved)
+            # Approvals are re-read here, before every frontier, so the check
+            # happens at dispatch time as spec 6.2 requires. A snapshot taken
+            # at start-up kept authorising content that had since changed.
+            dispatchable, awaiting = self.dag.get_frontier(
+                completed, self._refresh_approvals(report))
 
             # --- escalation_trigger: an unapproved gate blocks the frontier --
             if awaiting:
                 report.awaiting_approval = [s["id"] for s in awaiting]
                 self._emit(report, "EVT_AWAITING_APPROVAL",
                            {"gates": report.awaiting_approval})
+                lapsed = sorted(set(report.awaiting_approval) & self._lapsed)
                 return self._finish(
                     report, EXIT_ESCALATION,
-                    "halted for human approval on: %s"
-                    % ", ".join(report.awaiting_approval), completed, started)
+                    "halted for human approval on: %s%s"
+                    % (", ".join(report.awaiting_approval),
+                       ("; the approval of %s lapsed during this run because the "
+                        "contracts it reviews changed" % ", ".join(lapsed))
+                       if lapsed else ""),
+                    completed, started)
 
             # --- success_predicate -------------------------------------------
             if completed >= set(self.dag.steps.keys()):
@@ -363,12 +500,9 @@ class BSPOrchestrator(object):
             # completes, so it stays dispatchable - and the operator would read
             # the resulting harness error instead of the reason it escalated.
             if report.escalations:
-                first = report.escalations[0]
                 return self._finish(
                     report, EXIT_ESCALATION,
-                    "remediation escalated on %s after attempt %s (%s): %s"
-                    % (first["task_id"], first["attempt"],
-                       first["exit_condition"], first["reason"]),
+                    self._escalation_reason(report.escalations[0]),
                     completed, started)
 
             if report.harness_error:
@@ -424,7 +558,7 @@ class BSPOrchestrator(object):
         prepared = []
         for step in work:
             entry = dict(step)
-            if entry.get("requires_approval") and entry["id"] in self.approved:
+            if entry.get("requires_approval") and entry["id"] in self._approved_now:
                 entry["_approved"] = True
             # Consumed, not copied: a reopened producer carries its defect
             # report on exactly the one dispatch that answers the rejection.
@@ -432,6 +566,7 @@ class BSPOrchestrator(object):
             if pending is not None:
                 entry["_remediation"] = pending
             entry = self._attach_input_contracts(report, entry)
+            entry = self._attach_gate_decisions(report, entry)
             # Checked before dispatch: an inconsistency between a step's inputs
             # is decidable here, and discovering it downstream costs an audit.
             if not self._check_input_consistency(report, entry, completed):
@@ -546,6 +681,13 @@ class BSPOrchestrator(object):
                                 "contract_type": envelope["contract_type"],
                                 "measurements": result.measurements,
                                 "findings": result.findings})
+                    # A refusal is a decision, not a defect: it goes to a human,
+                    # never back to the worker that made it.
+                    refusal = contract_verifier.refusal_reason(
+                        envelope["contract_type"], envelope["payload"])
+                    if refusal:
+                        self._escalate_refusal(report, tid, refusal, result)
+                        continue
                     # The spec's FSM (section 5) does not stop here: a rejected
                     # contract goes back to its producer with the defects, up to
                     # the cycle cap. Before this, the graph halted on the first
@@ -555,10 +697,12 @@ class BSPOrchestrator(object):
                         report, superstep, step_def, envelope, result,
                         completed=completed)
                     if envelope is None:
-                        if outcome == OUTCOME_REOPENED:
-                            # Queued to run again once its producers redo the
-                            # work. Marking it failed here is what put one task
-                            # in `completed` and `failed` at the same time.
+                        if outcome in (OUTCOME_REOPENED, OUTCOME_ESCALATED):
+                            # Reopened: queued to run again once its producers
+                            # redo the work. Escalated: the ledger already says
+                            # so, with the reason. Marking either failed here is
+                            # what put one task in `completed` and `failed` at
+                            # the same time.
                             continue
                         report.failed.append(tid)
                         report.rejected[tid] = result.findings
@@ -1039,6 +1183,14 @@ class BSPOrchestrator(object):
                         "measurements": result.measurements,
                         "findings": result.findings})
 
+            # A worker that fixed its defect and then declined to act has made
+            # a decision. Another attempt would press it to reverse that.
+            refusal = contract_verifier.refusal_reason(
+                envelope["contract_type"], envelope["payload"])
+            if refusal:
+                self._escalate_refusal(report, task_id, refusal, result)
+                return None, result, OUTCOME_ESCALATED
+
         # Reached only when the controller kept authorising attempts past the
         # cap, which means its history is not being recorded. Escalate on the
         # local bound rather than continue.
@@ -1069,7 +1221,9 @@ class BSPOrchestrator(object):
                                                 EXIT_MAX_ITERATIONS):
             first = report.escalations[0]
             condition = EXIT_ESCALATION
-            reason = ("remediation escalated on %s (%s): %s"
+            reason = (self._escalation_reason(first)
+                      if first.get("kind") == "refusal" else
+                      "remediation escalated on %s (%s): %s"
                       % (first["task_id"], first["exit_condition"],
                          first["reason"]))
         report.exit_condition = condition

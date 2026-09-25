@@ -349,7 +349,9 @@ class SimulatedHarnessAdapter(IHarnessAdapter):
     def __init__(self, fail_tasks: Optional[List[str]] = None,
                  emit_to: Optional[List[Dict[str, Any]]] = None,
                  unremediable_tasks: Optional[List[str]] = None,
-                 failing_audits: Optional[List[str]] = None):
+                 failing_audits: Optional[List[str]] = None,
+                 risky_audits: Optional[List[str]] = None,
+                 refusing_integrations: Optional[List[str]] = None):
         #: Task ids that should report failure, for exercising remediation paths.
         self.fail_tasks = set(fail_tasks or ())
         #: Task ids whose remediation never improves the artifact. The double
@@ -363,6 +365,14 @@ class SimulatedHarnessAdapter(IHarnessAdapter):
         #: H4 acceptance gate survived every test: no suite could produce a
         #: rejection for it to mishandle.
         self.failing_audits = set(failing_audits or ())
+        #: Audit tasks that pass WITH RISKS: one HIGH and one MEDIUM finding. It
+        #: is the verdict a real auditor returns for anything that reads
+        #: untrusted input, and the one whose risks a human must accept by id.
+        self.risky_audits = set(risky_audits or ())
+        #: Integration tasks that decline to integrate and say why. A double
+        #: that always integrates cannot show that a refusal reaches a human
+        #: rather than a retry.
+        self.refusing_integrations = set(refusing_integrations or ())
         #: audit task_id -> how many verdicts it has produced so far.
         self._audit_rounds = {}
         #: Collected events; when a list is passed in, events append to it instead.
@@ -462,10 +472,11 @@ class SimulatedHarnessAdapter(IHarnessAdapter):
             self._audit_rounds[task_id] = self._audit_rounds.get(task_id, 0) + 1
         audit_passes = (task_id not in self.failing_audits
                         or self._audit_rounds.get(task_id, 0) > 1)
-        payload = self.synthesize_payload(contract_type, task_id,
-                                          worker["agent_name"],
-                                          remediated=remediated,
-                                          audit_passes=audit_passes)
+        payload = self.synthesize_payload(
+            contract_type, task_id, worker["agent_name"],
+            remediated=remediated, audit_passes=audit_passes,
+            audit_risks=task_id in self.risky_audits,
+            integration_refused=task_id in self.refusing_integrations)
         return build_envelope(task_id, contract_type, payload,
                               producer=worker["agent_name"])
 
@@ -473,7 +484,9 @@ class SimulatedHarnessAdapter(IHarnessAdapter):
     def synthesize_payload(contract_type: str, task_id: str,
                            agent_name: str,
                            remediated: bool = False,
-                           audit_passes: bool = True) -> Dict[str, Any]:
+                           audit_passes: bool = True,
+                           audit_risks: bool = False,
+                           integration_refused: bool = False) -> Dict[str, Any]:
         """A schema-valid payload for the requested contract type.
 
         These satisfy the real H1-H5 validation rules, not a loose shape. A double
@@ -511,7 +524,22 @@ class SimulatedHarnessAdapter(IHarnessAdapter):
                 "baseline_scores": {"relevance": 0.95, "faithfulness": 0.95},
             })
         elif contract_type == "H4":
-            if audit_passes:
+            if audit_passes and audit_risks:
+                base.update({
+                    "target_component": task_id,
+                    "verdict": "PASS_WITH_RISKS",
+                    "score": 80,
+                    "findings": [
+                        {"component": SIMULATED_COMPONENT, "severity": "HIGH",
+                         "description": "untrusted input reaches a reasoning "
+                                        "step, mitigated by instruction only"},
+                        {"component": SIMULATED_COMPONENT, "severity": "MEDIUM",
+                         "description": "an escaping guarantee is asserted and "
+                                        "exercised by no fixture"},
+                    ],
+                    "remediation_hints": [],
+                })
+            elif audit_passes:
                 base.update({
                     "target_component": task_id,
                     "verdict": "PASS",
@@ -548,6 +576,15 @@ class SimulatedHarnessAdapter(IHarnessAdapter):
                 "verification": {"loop_auditor": "100 HARDENED",
                                  "scope_check": "no file outside the target path"},
             })
+            if integration_refused:
+                # The shape of the first live attempt: the files are assembled,
+                # the reason is stated, and nothing is integrated.
+                base.update({
+                    "integrated": False,
+                    "commit_sha": "",
+                    "blocked_by": ["simulated refusal: an outstanding audit risk "
+                                   "was not accepted at the human gate"],
+                })
         elif contract_type == "H5":
             base.update({
                 "ledger_summary": {"closed": 1},

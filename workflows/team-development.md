@@ -77,6 +77,8 @@ id | owner | state (draft / in-audit / remediation / closed) | audit cycles used
 
 The architect is the only writer of the ledger.
 
+**Human gates bind content.** An approval covers the gate step plus the contracts it declares in `inputs`, by checksum: `manifest-gate` binds the H1 it showed, and `integrate` binds the H2, H3 and H4 it will consume. The binding is re-checked before every superstep, so an approval lapses the moment a reviewed contract changes. Approving a gate that reviews an audit verdict means accepting each HIGH and MEDIUM risk by id (`--accept-risk`), and that decision is delivered to the step it authorises. A step that declines its irreversible action stops the run for a human; a refusal is never sent back for remediation.
+
 ## Workflow Schema (JSON Definition)
 
 ```json
@@ -104,6 +106,7 @@ The architect is the only writer of the ledger.
     {
       "id": "manifest-gate", "type": "gate",
       "agent": "human-reviewer",
+      "inputs": ["H1_Component_Inventory"],
       "description": "HUMAN GATE: hard stop. The human-reviewer approves, edits, or rejects the H1 Component Inventory and the declared team budget before any implementation begins.",
       "irreversible": false, "requires_approval": true, "rollback": null,
       "on_failure": "escalate", "max_retries": 0, "depends_on": ["component-inventory"]
@@ -140,7 +143,7 @@ The architect is the only writer of the ledger.
       "agent": "cs-agentic-system-architect",
       "inputs": ["H2_Agent_Spec_Package", "H3_Prompt_Package", "H4_Audit_Verdict"],
       "outputs": ["H7_Integration_Record"],
-      "description": "INTEGRATE: architect assembles the closed components into the ecosystem under ecosystems/<project>/ and commits the integration. Proceed when the audit verdict is PASS, or PASS_WITH_RISKS whose outstanding risks were accepted at the human gate that approved this step - a CRITICAL finding always blocks. Return an H7_Integration_Record: the files written, whether the commit was made, its sha, and any condition that blocked it. Refusing to commit is a legitimate outcome; recording that you finished without saying which is not.",
+      "description": "INTEGRATE: architect assembles the closed components into the ecosystem under ecosystems/<project>/ and commits the integration. Proceed when the audit verdict is PASS, or PASS_WITH_RISKS whose outstanding risks were accepted at the human gate that approved this step - a CRITICAL finding always blocks. That decision is attached to this step and names each risk it accepted; it is the only acceptance of record. Return an H7_Integration_Record: the files written, whether the commit was made, its sha, and any condition that blocked it. Refusing to commit is a legitimate outcome, and it stops the run for a human decision; recording that you finished without saying which is not.",
       "irreversible": true, "requires_approval": true,
       "rollback": "git revert the integration commit",
       "on_failure": "escalate", "max_retries": 0, "depends_on": ["security-audit"]

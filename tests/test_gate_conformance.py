@@ -275,11 +275,51 @@ class TestBatchedDecisionsAreRecordedInFull(unittest.TestCase):
     discarded the other in silence. On a gate system the ledger diverging from
     what the operator believes they granted is the failure mode itself, so this
     is conformance, not ergonomics.
+
+    The ledger is seeded with the contracts each gate reviews. An approval binds
+    what the human saw (governance spec 6.2), so deciding on a gate whose
+    inventory or audit verdict does not exist yet is refused by design. The
+    audit verdict carries no risks here, so no --accept-risk is needed.
     """
+
+    EXITS = {k: "declared" for k in ("max_iterations", "no_progress",
+                                     "oscillation", "budget",
+                                     "success_predicate", "escalation_trigger")}
 
     def setUp(self):
         self._tmp = tempfile.mkdtemp(prefix="gate-batch-")
         self.db_path = os.path.join(self._tmp, "test_state.db")
+        self._seed()
+
+    def _seed(self):
+        persistence = workflow_runner.StatePersistenceEngine(db_path=self.db_path)
+        try:
+            contracts = [
+                ("component-inventory", "H1",
+                 {"components": [{"id": "C1", "assigned_role": "cs-agent-designer",
+                                  "acceptance_criteria": ["loop_auditor >= 90"]}],
+                  "budget_total": 20}),
+                ("design-agents", "H2",
+                 {"agent_name": "cs-x", "spec_markdown": "# cs-x",
+                  "tool_schema": {"name": "noop"},
+                  "exit_conditions": dict(self.EXITS)}),
+                ("engineer-prompts", "H3",
+                 {"agent_name": "cs-x", "system_prompt": "p",
+                  "eval_set": [{"input": "i", "expected": "o"}],
+                  "baseline_scores": {"relevance": 0.9, "faithfulness": 0.9}}),
+                ("security-audit", "H4",
+                 {"target_component": "cs-x", "verdict": "PASS", "score": 100,
+                  "findings": [], "remediation_hints": []}),
+            ]
+            for superstep, (task_id, ctype, payload) in enumerate(contracts, 1):
+                persistence.register_tasks("team-development", superstep,
+                                           [{"id": task_id}])
+                ok, errors = persistence.stage_artifact(task_id, superstep, ctype,
+                                                        payload)
+                assert ok, "fixture rejected by staging: %s" % errors
+                persistence.commit_superstep(superstep, [task_id])
+        finally:
+            persistence.close()
 
     def tearDown(self):
         shutil.rmtree(self._tmp, ignore_errors=True)
