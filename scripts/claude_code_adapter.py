@@ -380,11 +380,13 @@ class ClaudeCodeHarnessAdapter(hc.IHarnessAdapter):
             "%s"
             "%s"
             "%s"
+            "%s"
             % (task.get("id", ""), task.get("description", ""),
                inputs_line,
                self._resolve_inputs(task),
                self._input_contracts(task),
                self._gate_decisions(task),
+               self._engagement_criteria(task),
                self._remediation_mandate(task),
                self._contract_instruction(task),
                approval_note))
@@ -438,6 +440,34 @@ class ClaudeCodeHarnessAdapter(hc.IHarnessAdapter):
                         json.dumps(str(risk.get("finding", ""))[:200])))
             lines.append("  </decision>")
         lines.append("</human_gate_decisions>")
+        lines.append("")
+        lines.append("")
+        return "\n".join(lines)
+
+    @staticmethod
+    def _engagement_criteria(task: Dict[str, Any]) -> str:
+        """Render the engagement criteria the integration record is judged by.
+
+        The H7 note said the approved inventory's engagement criteria run on
+        what ships, and named none of them. A criterion the worker cannot see
+        is a bar it meets only by accident. Each one is shown as the JSON the
+        gate runs, which also keeps it ASCII.
+        """
+        attached = task.get("_engagement_criteria") or {}
+        criteria = attached.get("criteria") or []
+        if not criteria:
+            return ""
+        lines = ['<engagement_criteria inventory="%s" sha256="%s">'
+                 % (attached.get("inventory") or "?",
+                    str(attached.get("sha256") or "")[:12]),
+                 "  From the approved inventory. The engine runs each criterion,",
+                 "  exactly as written, on the files you ship, with paths",
+                 "  relative to target_path. A failed criterion rejects this",
+                 "  record.",
+                 ""]
+        for criterion in criteria:
+            lines.append("  %s" % json.dumps(criterion, sort_keys=True))
+        lines.append("</engagement_criteria>")
         lines.append("")
         lines.append("")
         return "\n".join(lines)

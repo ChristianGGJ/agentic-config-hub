@@ -15,6 +15,12 @@ live run's findings:
   now in dispatches, counted across every run, and it stops the team.
 - A contract-less step (discovery) was re-dispatched on every resume.
 
+The closing wave (W5) adds two found by the W4 live run:
+
+- The rendered ledger said "0/3 audit cycles used" for components an audit had
+  passed: a first-attempt acceptance leaves no row in the audit log.
+- The integrator was judged by engagement criteria it was never shown.
+
 Python 3.8+ standard library only. ASCII only. Every database is temporary.
 """
 
@@ -316,6 +322,7 @@ class TestTheEngineWritesTheLedgerItVerified(LedgerCase):
         adapter = _ShipsFiles(os.path.join(self.tmp, "workspace"), {
             _ShipsFiles.TARGET + "agents/%s.md" % AGENT: self.SPEC,
             _ShipsFiles.TARGET + "MANIFEST.md": self.RESTATED})
+        self.adapter = adapter
         report = self.engine(adapter, seed_completed={"discovery"},
                              repo_root=repo, max_attempts=1).run()
         with open(os.path.join(repo, _ShipsFiles.TARGET, "MANIFEST.md"),
@@ -343,6 +350,35 @@ class TestTheEngineWritesTheLedgerItVerified(LedgerCase):
              "pattern": "cs-prompt-engineer"}])
         self.assertEqual(report.exit_condition, bsp.EXIT_SUCCESS, report.reason)
 
+    def test_a_first_attempt_acceptance_counts_as_a_cycle(self):
+        """W4 live: "0/3" next to a PASS_WITH_RISKS verdict in the same row."""
+        report, manifest = self.run_integration()
+        self.assertEqual(report.exit_condition, bsp.EXIT_SUCCESS, report.reason)
+        self.assertIn("| C1 | cs-agent-designer | closed | 1/1 |", manifest)
+
+    def test_the_integrator_is_shown_the_criteria_it_is_judged_by(self):
+        """W4 live: it met ENG-1 only because its own spec listed the same paths."""
+        criteria = [{"id": "AE1", "check": "text_contains", "target": "MANIFEST.md",
+                     "text": "Shared Iteration Ledger"}]
+        report, _ = self.run_integration(engagement_acceptance_criteria=criteria)
+        self.assertEqual(report.exit_condition, bsp.EXIT_SUCCESS, report.reason)
+        attached = self.adapter.workers["integrate"]["step"]["_engagement_criteria"]
+        self.assertEqual(attached["criteria"], criteria)
+        self.assertEqual(attached["inventory"], "H1_component-inventory_1")
+        self.assertNotIn("_engagement_criteria",
+                         self.adapter.workers["team-retro-check"]["step"],
+                         "only the step that owes the integration record is judged by them")
+        self.assertNotIn("H1_Component_Inventory", self.dag.steps["integrate"]["inputs"],
+                         "as an input, a rejected integration would reopen the inventory")
+
+
+class TestTheLedgerCountsOnlyWhatHappened(LedgerCase):
+
+    def test_a_component_not_yet_produced_has_used_no_cycle(self):
+        self.commit("component-inventory", "H1", inventory(), 1)
+        rows = self.engine(max_attempts=3)._ledger_rows(inventory())
+        self.assertEqual(rows[0]["cycles"], "0/3")
+
 
 class TestTheWorkersAreToldTheTruth(unittest.TestCase):
 
@@ -359,6 +395,21 @@ class TestTheWorkersAreToldTheTruth(unittest.TestCase):
         note = self.notes("H7")
         self.assertIn("GENERATED", note)
         self.assertIn("do not write the inventory", note)
+
+    def test_the_integrator_prompt_lists_the_engagement_criteria(self):
+        adapter = cca.ClaudeCodeHarnessAdapter(repo_root=REPO_ROOT)
+        task = {"id": "integrate", "outputs": ["H7_Integration_Record"],
+                "_engagement_criteria": {
+                    "inventory": "H1_component-inventory_1", "sha256": "b" * 64,
+                    "criteria": [{"id": "ENG-1", "check": "paths_within",
+                                  "allowed": ["agents/", "exports/", "MANIFEST.md"]}]}}
+        prompt = adapter._build_prompt(task)
+        block = prompt[prompt.index("<engagement_criteria"):]
+        for fact in ("H1_component-inventory_1", "ENG-1", "paths_within", "exports/"):
+            self.assertIn(fact, block)
+        self.assertTrue(all(ord(ch) < 128 for ch in block), "non-ASCII in the block")
+        self.assertNotIn("<engagement_criteria",
+                         adapter._build_prompt({"id": "integrate"}))
 
     def test_the_architect_spec_no_longer_claims_to_write_the_ledger(self):
         for path in ("agents/cs-agentic-system-architect.md",

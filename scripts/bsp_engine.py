@@ -443,6 +443,34 @@ class BSPOrchestrator(object):
                     "gates": [d.get("gate") for d in decisions]})
         return entry
 
+    def _attach_engagement_criteria(self, report: RunReport,
+                                    step: Dict[str, Any]) -> Dict[str, Any]:
+        """Hand the integrator the engagement criteria its record is judged by.
+
+        The H7 gate runs the approved inventory's engagement criteria on what
+        ships. `integrate` does not take the inventory as an input, so that
+        rejecting it cannot reopen the inventory, and it was told only that such
+        criteria exist. On the W4 live run it met them because its own spec
+        happened to list the same directories.
+        """
+        if not any(str(o).split("_")[0].upper() == "H7"
+                   for o in step.get("outputs") or []):
+            return step
+        contract, _ = self._approved_inventory_contract()
+        criteria = ((contract or {}).get("payload") or {}).get(
+            "engagement_acceptance_criteria") or []
+        if not criteria:
+            return step
+        entry = dict(step)
+        entry["_engagement_criteria"] = {"inventory": contract.get("contract_id"),
+                                         "sha256": contract.get("sha256") or "",
+                                         "criteria": criteria}
+        self._emit(report, "EVT_ENGAGEMENT_CRITERIA_ATTACHED",
+                   {"task_id": step.get("id"),
+                    "criteria": [c.get("id") for c in criteria
+                                 if isinstance(c, dict)]})
+        return entry
+
     def _carrying_previous(self, defect_report: Dict[str, Any],
                            producer: str) -> Dict[str, Any]:
         """A copy of the defect report that carries what the producer last made.
@@ -687,6 +715,13 @@ class BSPOrchestrator(object):
             except Exception:
                 history = []
             cycle = audit_feedback.AuditFeedbackController.cycle_history(history)
+            used = len(cycle)
+            if not used and states.get(task) == "SUCCEEDED":
+                # Accepted at its first attempt. Only rejections, and the
+                # resolutions that close them, reach the audit log, so that
+                # acceptance left no row: the W4 live ledger read "0/3" beside
+                # the verdict the same row reported.
+                used = 1
             agent = manifest_tables.agent_of(component)
             spec = tree.get(contract_verifier.spec_path(agent)) if agent else None
             score, grade = (contract_verifier.loop_auditor_score(spec, self.repo_root)
@@ -696,7 +731,7 @@ class BSPOrchestrator(object):
                 "id": label,
                 "owner": component.get("assigned_role"),
                 "state": self._ledger_state(states.get(task), own, cycle),
-                "cycles": "%d/%d" % (len(cycle), self.max_attempts),
+                "cycles": "%d/%d" % (used, self.max_attempts),
                 "score": "%s (%s)" % (score, grade) if score is not None else "n/a",
                 "criteria": "%d/%d passing" % (sum(1 for r in own if r["passed"]),
                                                len(own)),
@@ -874,6 +909,7 @@ class BSPOrchestrator(object):
                 entry["_remediation"] = pending
             entry = self._attach_input_contracts(report, entry)
             entry = self._attach_gate_decisions(report, entry)
+            entry = self._attach_engagement_criteria(report, entry)
             # Checked before dispatch: an inconsistency between a step's inputs
             # is decidable here, and discovering it downstream costs an audit.
             if not self._check_input_consistency(report, entry, completed):
