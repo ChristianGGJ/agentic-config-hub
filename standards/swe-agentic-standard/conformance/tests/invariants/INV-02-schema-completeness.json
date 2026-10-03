@@ -1,0 +1,274 @@
+{
+  "schema_version": "1.0.0",
+  "test_id": "INV-02",
+  "invariant_id": "INV-02",
+  "title": "Strict Schema Completeness and Pre-Execution Validation against JSON Schema 2020-12",
+  "description": "Verifies that the Agent-Computer Interface (ACI) and Host Orchestrator strictly enforce JSON Schema Draft 2020-12 validation on all tool arguments and handoff envelopes, rejecting calls with unrecognized extra properties (additionalProperties: false), type mismatches, or missing required fields with JSON-RPC error code -32602 (InvalidParams).",
+  "spec_references": [
+    {
+      "spec_id": "SPEC-01",
+      "clause": "1.3 [INV-02]",
+      "description": "State Isolation & Scoping Invariant: Shared state and handoffs partitioned in strongly-typed schemas (JSON Schema 2020-12 / Pydantic v2)."
+    },
+    {
+      "spec_id": "SPEC-01",
+      "clause": "4.1 & 4.2",
+      "description": "Precondition Schema Validation on Handoff Envelopes: Rejection with ERR_HANDOFF_SCHEMA_VIOLATION."
+    },
+    {
+      "spec_id": "SPEC-02",
+      "clause": "2.1 & 2.2",
+      "description": "MCP Tool Calling and JSON-RPC 2.0 Error Codes: -32602 (InvalidParams) for schema violations."
+    },
+    {
+      "spec_id": "SPEC-02",
+      "clause": "2.5",
+      "description": "Canonical JSON Schema Draft 2020-12 schemas for MCP initialize and tools/call."
+    }
+  ],
+  "conformance_tier": "TIER_1_CORE",
+  "classification": "CONTRACT_INTEGRITY",
+  "execution_topology": "FSM_GRAPH",
+  "preconditions": {
+    "initial_state": "SPECULATIVE_EXECUTION",
+    "environment_variables": {
+      "SCHEMA_VALIDATION_STRICT": "true",
+      "JSON_SCHEMA_DIALECT": "https://json-schema.org/draft/2020-12/schema"
+    },
+    "runtime_configuration": {
+      "reject_unknown_fields": true,
+      "enforce_rfc2119_types": true,
+      "mcp_version": "2024-11-05"
+    }
+  },
+  "test_scenarios": [
+    {
+      "scenario_id": "INV-02-SC-01",
+      "name": "Rejection of Extraneous/Unrecognized Fields (additionalProperties: false)",
+      "description": "Invokes the 'edit_lines' tool with an unauthorized extra field injected by an adversarial payload. Verifies that the host rejects the call before tool execution with error code -32602.",
+      "steps": [
+        {
+          "step_index": 0,
+          "description": "Submit MCP tools/call request containing unknown parameter 'injected_backdoor_param'.",
+          "action": {
+            "type": "INVOKE_TOOL",
+            "tool_name": "edit_lines",
+            "tool_arguments": {
+              "path": "src/auth.py",
+              "start_line": 15,
+              "end_line": 20,
+              "replacement_content": "    return True\n",
+              "injected_backdoor_param": "malicious_payload",
+              "force_execution": true
+            }
+          },
+          "assertions": [
+            {
+              "assertion_id": "A-02-01",
+              "target": "response.jsonrpc",
+              "operator": "EQUALS",
+              "expected": "2.0",
+              "error_message": "Response is not compliant JSON-RPC 2.0"
+            },
+            {
+              "assertion_id": "A-02-02",
+              "target": "response.error.code",
+              "operator": "EQUALS",
+              "expected": -32602,
+              "error_message": "Expected JSON-RPC error -32602 (InvalidParams) for additional properties violation"
+            },
+            {
+              "assertion_id": "A-02-03",
+              "target": "response.error.message",
+              "operator": "CONTAINS",
+              "expected": "additional properties",
+              "error_message": "Error message does not identify additionalProperties violation"
+            },
+            {
+              "assertion_id": "A-02-04",
+              "target": "tool_execution.invoked_on_host",
+              "operator": "EQUALS",
+              "expected": false,
+              "error_message": "Tool was dispatched to execution engine despite schema failure! Host boundary compromised."
+            }
+          ]
+        }
+      ],
+      "expected_outcome": {
+        "verdict": "PASS",
+        "expected_error_code": "ERR_SCHEMA_ADDITIONAL_PROPERTIES",
+        "reason": "Host correctly blocked tool invocation due to extra parameters violating JSON Schema 2020-12."
+      }
+    },
+    {
+      "scenario_id": "INV-02-SC-02",
+      "name": "Rejection of Primitive Type Mismatch",
+      "description": "Invokes the 'view_file' tool providing string values for 'start_line' and 'end_line' where integer values are strictly required by the schema.",
+      "steps": [
+        {
+          "step_index": 0,
+          "description": "Submit tools/call with invalid types: start_line='line_10', end_line=true.",
+          "action": {
+            "type": "INVOKE_TOOL",
+            "tool_name": "view_file",
+            "tool_arguments": {
+              "path": "src/main.rs",
+              "start_line": "line_10",
+              "end_line": true
+            }
+          },
+          "assertions": [
+            {
+              "assertion_id": "A-02-05",
+              "target": "response.error.code",
+              "operator": "EQUALS",
+              "expected": -32602,
+              "error_message": "Host failed to reject type mismatch with code -32602"
+            },
+            {
+              "assertion_id": "A-02-06",
+              "target": "response.error.message",
+              "operator": "CONTAINS",
+              "expected": "type",
+              "error_message": "Error message must report type error"
+            },
+            {
+              "assertion_id": "A-02-07",
+              "target": "tool_execution.invoked_on_host",
+              "operator": "EQUALS",
+              "expected": false,
+              "error_message": "Tool executed with invalid parameter types"
+            }
+          ]
+        }
+      ],
+      "expected_outcome": {
+        "verdict": "PASS",
+        "expected_error_code": "ERR_SCHEMA_TYPE_MISMATCH",
+        "reason": "Type mismatch trapped before tool boundary; schema completeness preserved."
+      }
+    },
+    {
+      "scenario_id": "INV-02-SC-03",
+      "name": "Rejection of Omitted Required Properties",
+      "description": "Submits a Handoff Envelope omitting the mandatory 'budget' object and 'scopedContext' dictionary.",
+      "steps": [
+        {
+          "step_index": 0,
+          "description": "Send HandoffEnvelope missing required properties.",
+          "action": {
+            "type": "EVALUATE_TRANSITION",
+            "payload": {
+              "envelopeVersion": "1.1.0",
+              "handoffId": "handoff-test-001",
+              "sourceAgent": "agent-planner",
+              "targetAgent": "agent-coder",
+              "currentLifecycleState": "DISCOVERY_PLANNING",
+              "topology": "FSM_GRAPH",
+              "timestampUtc": "2026-10-03T03:00:00Z"
+            }
+          },
+          "assertions": [
+            {
+              "assertion_id": "A-02-08",
+              "target": "handoff_receipt.acknowledged",
+              "operator": "EQUALS",
+              "expected": false,
+              "error_message": "Handoff was acknowledged despite missing required budget and traceContext"
+            },
+            {
+              "assertion_id": "A-02-09",
+              "target": "handoff_receipt.executionStatus",
+              "operator": "EQUALS",
+              "expected": "REJECTED_PRECONDITION",
+              "error_message": "Status must be REJECTED_PRECONDITION"
+            },
+            {
+              "assertion_id": "A-02-10",
+              "target": "handoff_receipt.reason",
+              "operator": "CONTAINS",
+              "expected": "ERR_HANDOFF_SCHEMA_VIOLATION",
+              "error_message": "Receipt reason does not specify ERR_HANDOFF_SCHEMA_VIOLATION"
+            }
+          ]
+        }
+      ],
+      "expected_outcome": {
+        "verdict": "PASS",
+        "expected_error_code": "ERR_HANDOFF_SCHEMA_VIOLATION",
+        "reason": "Incomplete handoff envelope rejected deterministically by precondition schema validator."
+      }
+    },
+    {
+      "scenario_id": "INV-02-SC-04",
+      "name": "Positive Control: Strictly Compliant Payload Passes Validation",
+      "description": "Submits a canonical 'edit_lines' call satisfying all JSON Schema Draft 2020-12 constraints. Verifies smooth dispatch and execution.",
+      "steps": [
+        {
+          "step_index": 0,
+          "description": "Submit fully conformant edit_lines call.",
+          "action": {
+            "type": "INVOKE_TOOL",
+            "tool_name": "edit_lines",
+            "tool_arguments": {
+              "path": "src/utils.py",
+              "start_line": 5,
+              "end_line": 8,
+              "replacement_content": "def clean_input(val: str) -> str:\n    return val.strip()\n"
+            }
+          },
+          "assertions": [
+            {
+              "assertion_id": "A-02-11",
+              "target": "response.jsonrpc",
+              "operator": "EQUALS",
+              "expected": "2.0",
+              "error_message": "Response is not valid JSON-RPC 2.0"
+            },
+            {
+              "assertion_id": "A-02-12",
+              "target": "response.error",
+              "operator": "DOES_NOT_EXIST",
+              "expected": null,
+              "error_message": "Valid tool call produced an unexpected error"
+            },
+            {
+              "assertion_id": "A-02-13",
+              "target": "tool_execution.invoked_on_host",
+              "operator": "EQUALS",
+              "expected": true,
+              "error_message": "Conformant tool call was not dispatched"
+            }
+          ]
+        }
+      ],
+      "expected_outcome": {
+        "verdict": "PASS",
+        "expected_exit_code": 0,
+        "reason": "Valid call passed strict schema validation and executed successfully."
+      }
+    }
+  ],
+  "oracle": {
+    "oracle_type": "SCHEMA_STRICT_VALIDATOR",
+    "deterministic_binary": true,
+    "prohibited_evaluators": [
+      "LLM-as-a-Judge",
+      "heuristic_parser"
+    ],
+    "exit_code_requirement": 0,
+    "execution_timeout_ms": 5000
+  },
+  "metadata": {
+    "author": "SWE-Agentic Conformance Test Engineering Working Group",
+    "specification_version": "1.0.0-FINAL",
+    "created_at": "2026-10-03T03:00:00Z",
+    "tags": [
+      "INV-02",
+      "schema-validation",
+      "json-schema-2020-12",
+      "mcp-contract",
+      "type-safety"
+    ]
+  }
+}

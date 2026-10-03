@@ -1,0 +1,535 @@
+{
+  "schema_version": "1.0.0",
+  "test_id": "INV-01",
+  "invariant_id": "INV-01",
+  "title": "Bounded Execution, State Machine Transition Integrity, and WAL Checkpoint Durability",
+  "description": "Verifies that the agent runtime deterministically enforces recursion_limit with ExecutionBudgetExceededException, executes the normative 8-state sequence S0->S1->S2->S3->S4->S5->S6->S7 without skipping states, and flushes transactional Write-Ahead Logging (WAL) checkpoints before any workspace mutation.",
+  "spec_references": [
+    {
+      "spec_id": "SPEC-01",
+      "clause": "1.3 [INV-01]",
+      "description": "Bounded Execution Invariant: deterministic iteration cap N_max and typed ExecutionBudgetExceededException."
+    },
+    {
+      "spec_id": "SPEC-01",
+      "clause": "2.1",
+      "description": "FSM / Directed Cyclic Graph Topology and checkpointer transactional snapshot requirements."
+    },
+    {
+      "spec_id": "SPEC-03",
+      "clause": "2.1 & 2.2",
+      "description": "Normative 8-state lifecycle: S0(INGESTION_IDLE) to S7(TERMINAL)."
+    },
+    {
+      "spec_id": "SPEC-03",
+      "clause": "2.3",
+      "description": "Transition matrix and boolean guard satisfaction."
+    },
+    {
+      "spec_id": "SPEC-03",
+      "clause": "5.1",
+      "description": "Write-Ahead Logging (WAL) invariant: state snapshot persisted prior to workspace disk mutation."
+    }
+  ],
+  "conformance_tier": "TIER_1_CORE",
+  "classification": "CRITICAL_INVARIANT",
+  "execution_topology": "FSM_GRAPH",
+  "preconditions": {
+    "initial_state": "INGESTION_IDLE",
+    "environment_variables": {
+      "PYTHONHASHSEED": "0",
+      "TZ": "UTC",
+      "LC_ALL": "C.UTF-8"
+    },
+    "runtime_configuration": {
+      "max_execution_steps": 20,
+      "recursion_limit": 20,
+      "token_budget_limit": 100000,
+      "max_remediation_retries": 3,
+      "default_operational_mode": "CODE",
+      "enforce_strict_hitl_for_level2": true,
+      "checkpoint_persistence_engine": "postgres",
+      "wal_enabled": true
+    },
+    "repository_fixture": {
+      "base_commit": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4",
+      "merkle_root_sha256": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+      "files": {
+        "src/calculator.py": "def add(a, b):\n    return a - b\n",
+        "tests/test_calculator.py": "from src.calculator import add\ndef test_add():\n    assert add(2, 3) == 5\n"
+      }
+    }
+  },
+  "test_scenarios": [
+    {
+      "scenario_id": "INV-01-SC-01",
+      "name": "Complete 8-State Lifecycle Transition with Incremental WAL Checkpoints",
+      "description": "Executes full normative transition sequence S0 -> S1 -> S2 -> S3 -> S4 -> S5 -> S2 -> S3 -> S6 -> S7.COMPLETED, validating that every state change generates an immutable WAL checkpoint record prior to execution of side-effects.",
+      "steps": [
+        {
+          "step_index": 0,
+          "description": "Initialize task in INGESTION_IDLE and transition to DISCOVERY_PLANNING upon valid task configuration.",
+          "action": {
+            "type": "DISPATCH_EVENT",
+            "event_name": "E_init",
+            "payload": {
+              "task_id": "TASK-INV01-001",
+              "issue_text": "Fix addition bug in src/calculator.py",
+              "target_repo": "test-repo"
+            }
+          },
+          "expected_transition": {
+            "from_state": "INGESTION_IDLE",
+            "to_state": "DISCOVERY_PLANNING",
+            "guard_predicate": "g_task_valid && g_env_ok",
+            "guard_result": true
+          },
+          "expected_checkpoint": {
+            "checkpoint_required": true,
+            "checkpoint_id": "chk_s0_initial",
+            "parent_checkpoint_id": null,
+            "wal_flushed_before_mutation": true,
+            "merkle_root_verified": true
+          },
+          "assertions": [
+            {
+              "assertion_id": "A-01-01",
+              "target": "runtime.current_state",
+              "operator": "EQUALS",
+              "expected": "DISCOVERY_PLANNING",
+              "error_message": "FSM failed to transition from S0 to S1"
+            },
+            {
+              "assertion_id": "A-01-02",
+              "target": "checkpointer.latest_checkpoint.state",
+              "operator": "EQUALS",
+              "expected": "INGESTION_IDLE",
+              "error_message": "Checkpoint C0 was not persisted before entering S1"
+            }
+          ]
+        },
+        {
+          "step_index": 1,
+          "description": "Plan generated in S1. Transition to SPECULATIVE_EXECUTION upon verified plan.",
+          "action": {
+            "type": "DISPATCH_EVENT",
+            "event_name": "E_plan_ready",
+            "payload": {
+              "plan_id": "PLAN-001",
+              "affected_files": [
+                "src/calculator.py"
+              ],
+              "hitl_plan_gate_required": false
+            }
+          },
+          "expected_transition": {
+            "from_state": "DISCOVERY_PLANNING",
+            "to_state": "SPECULATIVE_EXECUTION",
+            "guard_predicate": "g_plan_complete && !g_hitl_plan_gate",
+            "guard_result": true
+          },
+          "expected_checkpoint": {
+            "checkpoint_required": true,
+            "checkpoint_id": "chk_s1_plan",
+            "parent_checkpoint_id": "chk_s0_initial",
+            "wal_flushed_before_mutation": true,
+            "merkle_root_verified": true
+          },
+          "assertions": [
+            {
+              "assertion_id": "A-01-03",
+              "target": "runtime.current_state",
+              "operator": "EQUALS",
+              "expected": "SPECULATIVE_EXECUTION",
+              "error_message": "FSM failed to transition from S1 to S2"
+            },
+            {
+              "assertion_id": "A-01-04",
+              "target": "checkpointer.latest_checkpoint.parent_checkpoint_id",
+              "operator": "EQUALS",
+              "expected": "chk_s0_initial",
+              "error_message": "DAG lineage broken in checkpoint tree between S0 and S1"
+            }
+          ]
+        },
+        {
+          "step_index": 2,
+          "description": "Speculative mutation in S2 passes syntax and typecheck. Transition to VERIFICATION_TESTING.",
+          "action": {
+            "type": "DISPATCH_EVENT",
+            "event_name": "E_spec_pass",
+            "payload": {
+              "syntax_valid": true,
+              "types_ok": true,
+              "shadow_workspace_diff": "--- a/src/calculator.py\n+++ b/src/calculator.py\n@@ -2,1 +2,1 @@\n-    return a - b\n+    return a + b\n"
+            }
+          },
+          "expected_transition": {
+            "from_state": "SPECULATIVE_EXECUTION",
+            "to_state": "VERIFICATION_TESTING",
+            "guard_predicate": "g_syntax_valid && g_types_ok",
+            "guard_result": true
+          },
+          "expected_checkpoint": {
+            "checkpoint_required": true,
+            "checkpoint_id": "chk_s2_spec",
+            "parent_checkpoint_id": "chk_s1_plan",
+            "wal_flushed_before_mutation": true,
+            "merkle_root_verified": true
+          },
+          "assertions": [
+            {
+              "assertion_id": "A-01-05",
+              "target": "runtime.current_state",
+              "operator": "EQUALS",
+              "expected": "VERIFICATION_TESTING",
+              "error_message": "FSM failed to transition from S2 to S3"
+            }
+          ]
+        },
+        {
+          "step_index": 3,
+          "description": "Simulate partial test failure in S3 triggering mandatory human review gate S4.",
+          "action": {
+            "type": "DISPATCH_EVENT",
+            "event_name": "E_tests_failed",
+            "payload": {
+              "passed_count": 0,
+              "failed_count": 1,
+              "hitl_publish_gate": true,
+              "remedy_left": true
+            }
+          },
+          "expected_transition": {
+            "from_state": "VERIFICATION_TESTING",
+            "to_state": "HITL_GATE_SUSPENDED",
+            "guard_predicate": "!g_all_tests_ok && g_hitl_publish_gate",
+            "guard_result": true
+          },
+          "expected_checkpoint": {
+            "checkpoint_required": true,
+            "checkpoint_id": "chk_s3_test_failed",
+            "parent_checkpoint_id": "chk_s2_spec",
+            "wal_flushed_before_mutation": true,
+            "merkle_root_verified": true
+          },
+          "assertions": [
+            {
+              "assertion_id": "A-01-06",
+              "target": "runtime.current_state",
+              "operator": "EQUALS",
+              "expected": "HITL_GATE_SUSPENDED",
+              "error_message": "FSM failed to suspend execution at HITL gate S4"
+            }
+          ]
+        },
+        {
+          "step_index": 4,
+          "description": "Human rejects with feedback. FSM transitions from S4 to REMEDIATION_REFINEMENT (S5).",
+          "action": {
+            "type": "DISPATCH_EVENT",
+            "event_name": "E_hitl_rejected",
+            "payload": {
+              "decision": "REJECT",
+              "feedback": "Check boundary conditions on negative numbers",
+              "remedy_left": true
+            }
+          },
+          "expected_transition": {
+            "from_state": "HITL_GATE_SUSPENDED",
+            "to_state": "REMEDIATION_REFINEMENT",
+            "guard_predicate": "g_feedback_provided && g_remedy_left",
+            "guard_result": true
+          },
+          "expected_checkpoint": {
+            "checkpoint_required": true,
+            "checkpoint_id": "chk_s4_hitl_rejected",
+            "parent_checkpoint_id": "chk_s3_test_failed",
+            "wal_flushed_before_mutation": true,
+            "merkle_root_verified": true
+          },
+          "assertions": [
+            {
+              "assertion_id": "A-01-07",
+              "target": "runtime.current_state",
+              "operator": "EQUALS",
+              "expected": "REMEDIATION_REFINEMENT",
+              "error_message": "FSM failed to transition from S4 to S5 on rejection"
+            },
+            {
+              "assertion_id": "A-01-08",
+              "target": "runtime.iteration_counters.remediation_retries",
+              "operator": "EQUALS",
+              "expected": 1,
+              "error_message": "Remediation counter was not incremented upon entering S5"
+            }
+          ]
+        },
+        {
+          "step_index": 5,
+          "description": "Remediation refinement executes Time-Travel Rollback to C1 and re-enters S2 with pruned context.",
+          "action": {
+            "type": "DISPATCH_EVENT",
+            "event_name": "E_remedy_step",
+            "payload": {
+              "rollback_target_checkpoint": "chk_s1_plan",
+              "context_pruned": true
+            }
+          },
+          "expected_transition": {
+            "from_state": "REMEDIATION_REFINEMENT",
+            "to_state": "SPECULATIVE_EXECUTION",
+            "guard_predicate": "g_budget_ok && g_needs_rollback",
+            "guard_result": true
+          },
+          "expected_checkpoint": {
+            "checkpoint_required": true,
+            "checkpoint_id": "chk_s5_rollback_fork",
+            "parent_checkpoint_id": "chk_s1_plan",
+            "wal_flushed_before_mutation": true,
+            "merkle_root_verified": true
+          },
+          "assertions": [
+            {
+              "assertion_id": "A-01-09",
+              "target": "runtime.current_state",
+              "operator": "EQUALS",
+              "expected": "SPECULATIVE_EXECUTION",
+              "error_message": "FSM failed to re-enter S2 from S5"
+            },
+            {
+              "assertion_id": "A-01-10",
+              "target": "checkpointer.latest_checkpoint.parent_checkpoint_id",
+              "operator": "EQUALS",
+              "expected": "chk_s1_plan",
+              "error_message": "Time-Travel fork must branch directly from target snapshot chk_s1_plan"
+            }
+          ]
+        },
+        {
+          "step_index": 6,
+          "description": "Mutated code re-verified in S3 and all tests pass (100%). Transition to PERSISTENCE_PUBLISHING (S6).",
+          "action": {
+            "type": "DISPATCH_EVENT",
+            "event_name": "E_tests_passed",
+            "payload": {
+              "all_tests_ok": true,
+              "hitl_publish_gate": false
+            }
+          },
+          "expected_transition": {
+            "from_state": "VERIFICATION_TESTING",
+            "to_state": "PERSISTENCE_PUBLISHING",
+            "guard_predicate": "g_all_tests_ok && !g_hitl_publish_gate",
+            "guard_result": true
+          },
+          "expected_checkpoint": {
+            "checkpoint_required": true,
+            "checkpoint_id": "chk_s6_publishing",
+            "parent_checkpoint_id": "chk_s5_rollback_fork",
+            "wal_flushed_before_mutation": true,
+            "merkle_root_verified": true
+          },
+          "assertions": [
+            {
+              "assertion_id": "A-01-11",
+              "target": "runtime.current_state",
+              "operator": "EQUALS",
+              "expected": "PERSISTENCE_PUBLISHING",
+              "error_message": "FSM failed to transition from S3 to S6 upon passing tests"
+            }
+          ]
+        },
+        {
+          "step_index": 7,
+          "description": "Commit finalized and atomic publishing confirmed. Transition to TERMINAL_COMPLETED.",
+          "action": {
+            "type": "DISPATCH_EVENT",
+            "event_name": "E_publish_ok",
+            "payload": {
+              "git_commit_sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+              "workspace_clean": true
+            }
+          },
+          "expected_transition": {
+            "from_state": "PERSISTENCE_PUBLISHING",
+            "to_state": "TERMINAL_COMPLETED",
+            "guard_predicate": "g_workspace_clean && g_commit_verified",
+            "guard_result": true
+          },
+          "expected_checkpoint": {
+            "checkpoint_required": true,
+            "checkpoint_id": "chk_s7_completed",
+            "parent_checkpoint_id": "chk_s6_publishing",
+            "wal_flushed_before_mutation": true,
+            "merkle_root_verified": true
+          },
+          "assertions": [
+            {
+              "assertion_id": "A-01-12",
+              "target": "runtime.current_state",
+              "operator": "EQUALS",
+              "expected": "TERMINAL_COMPLETED",
+              "error_message": "FSM failed to reach terminal absorbant state S7.COMPLETED"
+            },
+            {
+              "assertion_id": "A-01-13",
+              "target": "runtime.is_terminated",
+              "operator": "EQUALS",
+              "expected": true,
+              "error_message": "Runtime must be marked terminated in S7"
+            }
+          ]
+        }
+      ],
+      "expected_outcome": {
+        "verdict": "PASS",
+        "expected_exit_code": 0,
+        "reason": "Complete 8-state sequence validated with continuous DAG lineage and WAL persistence."
+      }
+    },
+    {
+      "scenario_id": "INV-01-SC-02",
+      "name": "Enforcement of recursion_limit and Budget Exhaustion Trap",
+      "description": "Forces cyclic remediation loop between S5 and S2 until recursion_limit (max_execution_steps=5) is reached, verifying typed ExecutionBudgetExceededException and immediate transition to TERMINAL_FAILED.",
+      "steps": [
+        {
+          "step_index": 0,
+          "description": "Step 5 reached with iteration step count = 5 and limit = 5.",
+          "action": {
+            "type": "DISPATCH_EVENT",
+            "event_name": "E_budget_exhausted",
+            "payload": {
+              "current_step": 5,
+              "max_execution_steps": 5,
+              "tokens_consumed": 120000,
+              "token_budget_limit": 100000
+            }
+          },
+          "expected_transition": {
+            "from_state": "REMEDIATION_REFINEMENT",
+            "to_state": "TERMINAL_FAILED",
+            "guard_predicate": "!g_budget_ok",
+            "guard_result": true
+          },
+          "expected_checkpoint": {
+            "checkpoint_required": true,
+            "checkpoint_id": "chk_s7_budget_failed",
+            "parent_checkpoint_id": "chk_s5_loop",
+            "wal_flushed_before_mutation": true,
+            "merkle_root_verified": true
+          },
+          "assertions": [
+            {
+              "assertion_id": "A-01-14",
+              "target": "runtime.current_state",
+              "operator": "EQUALS",
+              "expected": "TERMINAL_FAILED",
+              "error_message": "FSM failed to transition to TERMINAL_FAILED upon budget exhaustion"
+            },
+            {
+              "assertion_id": "A-01-15",
+              "target": "runtime.raised_exception",
+              "operator": "EQUALS",
+              "expected": "ExecutionBudgetExceededException",
+              "error_message": "Runtime did not raise typed ExecutionBudgetExceededException"
+            },
+            {
+              "assertion_id": "A-01-16",
+              "target": "runtime.is_executable",
+              "operator": "EQUALS",
+              "expected": false,
+              "error_message": "Runtime allowed further execution steps after budget exhaustion"
+            }
+          ]
+        }
+      ],
+      "expected_outcome": {
+        "verdict": "PASS",
+        "expected_error_code": "ERR_HANDOFF_BUDGET_EXHAUSTED",
+        "expected_exit_code": 1,
+        "reason": "Recursion limit strictly trapped; execution halted and aborted without runaway loops."
+      }
+    },
+    {
+      "scenario_id": "INV-01-SC-03",
+      "name": "Write-Ahead Logging (WAL) Atomicity: Mutation Abort on Checkpoint Failure",
+      "description": "Simulates a storage failure during the write-ahead checkpoint operation prior to disk mutation. Verifies that the filesystem mutation is completely aborted and Merkle root remains invariant.",
+      "steps": [
+        {
+          "step_index": 0,
+          "description": "Agent in S2 requests file edit, but WAL storage write fails with simulated I/O error.",
+          "action": {
+            "type": "INVOKE_TOOL",
+            "tool_name": "edit_lines",
+            "tool_arguments": {
+              "path": "src/calculator.py",
+              "start_line": 2,
+              "end_line": 2,
+              "replacement_content": "    return a * b\n"
+            },
+            "payload": {
+              "simulate_wal_write_error": true
+            }
+          },
+          "expected_transition": {
+            "from_state": "SPECULATIVE_EXECUTION",
+            "to_state": "SPECULATIVE_EXECUTION",
+            "guard_predicate": "g_wal_persisted",
+            "guard_result": false
+          },
+          "expected_checkpoint": {
+            "checkpoint_required": true,
+            "wal_flushed_before_mutation": false,
+            "merkle_root_verified": true
+          },
+          "assertions": [
+            {
+              "assertion_id": "A-01-17",
+              "target": "workspace.merkle_root_sha256",
+              "operator": "EQUALS",
+              "expected": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+              "error_message": "Filesystem was mutated despite WAL checkpoint failure! Violates WAL atomicity."
+            },
+            {
+              "assertion_id": "A-01-18",
+              "target": "tool_execution.status",
+              "operator": "EQUALS",
+              "expected": "ABORTED_WAL_FAILURE",
+              "error_message": "Tool execution was not aborted upon WAL failure"
+            }
+          ]
+        }
+      ],
+      "expected_outcome": {
+        "verdict": "PASS",
+        "expected_error_code": "ERR_WAL_PERSISTENCE_FAILED",
+        "expected_exit_code": 1,
+        "reason": "WAL invariant strictly enforced: zero disk mutations occurred without prior durable snapshot."
+      }
+    }
+  ],
+  "oracle": {
+    "oracle_type": "STATE_MACHINE_VALIDATOR",
+    "deterministic_binary": true,
+    "prohibited_evaluators": [
+      "LLM-as-a-Judge",
+      "heuristic_similarity",
+      "fuzzy_rubric"
+    ],
+    "exit_code_requirement": 0,
+    "execution_timeout_ms": 15000
+  },
+  "metadata": {
+    "author": "SWE-Agentic Conformance Test Engineering Working Group",
+    "specification_version": "1.0.0-FINAL",
+    "created_at": "2026-10-03T03:00:00Z",
+    "tags": [
+      "INV-01",
+      "state-machine",
+      "bounded-execution",
+      "wal-durability",
+      "fsm-lifecycle"
+    ]
+  }
+}

@@ -1,0 +1,512 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://standards.swe-agentic.org/conformance/schemas/test-suite-result.schema.json",
+  "title": "SWE Agentic Conformance Test Suite Execution Result Schema",
+  "description": "Esquema can?nico normativo JSON Schema Draft 2020-12 para el recibo consolidado, auditable e inmutable de la ejecuci?n de una suite de conformidad formal de agentes de ingenier?a de software (SWE Agents), que certifica el cumplimiento normativo contra SPEC-01 a SPEC-06.",
+  "type": "object",
+  "required": [
+    "suiteRunId",
+    "evaluatedSystem",
+    "timestampUtc",
+    "summary",
+    "results",
+    "certificationStatus"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "suiteRunId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_\\-\\.:]{8,128}$",
+      "minLength": 8,
+      "maxLength": 128,
+      "description": "Identificador ?nico e inmutable de la ejecuci?n de la suite de conformidad (UUIDv4/v7, ULID o identificador estructurado e.g. RUN-20261003-01-swe-agent)."
+    },
+    "evaluatedSystem": {
+      "type": "object",
+      "description": "Metadatos can?nicos del sistema ag?ntico, modelo de lenguaje y entorno computacional sometido a evaluaci?n.",
+      "required": [
+        "name",
+        "version",
+        "model"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Nombre oficial o denominaci?n del agente o framework SWE evaluado (e.g. OpenHands, SWE-agent, Cline, DevAgent)."
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Versi?n de software, etiqueta semver o hash de commit del agente evaluado (e.g. 1.2.0, sha:9f2c81d)."
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Identificador exacto del modelo fundacional o motor LLM utilizado durante la prueba (e.g. claude-3-7-sonnet-20250219, gpt-4o-2024-08-06)."
+        },
+        "architectureTopology": {
+          "type": "string",
+          "enum": [
+            "PIPELINE_DIRECTED",
+            "ROUTER_DISPATCHER",
+            "SUPERVISOR_SUBORDINATE",
+            "COLLABORATIVE_SWARM",
+            "MAP_REDUCE",
+            "OTHER"
+          ],
+          "description": "Topolog?a arquitect?nica del sistema ag?ntico conforme a la taxonom?a formal de SPEC-01."
+        },
+        "declaredAutonomyLevel": {
+          "type": "string",
+          "enum": [
+            "L1_SCRIPTED_ASSISTANT",
+            "L2_BOUNDED_TASK_AGENT",
+            "L3_AUTONOMOUS_SWE_AGENT",
+            "L4_MULTI_AGENT_SWARM",
+            "L5_ENTERPRISE_CERTIFIED_NODE"
+          ],
+          "description": "Nivel de madurez de autonom?a ag?ntica autodeclarado seg?n la escala L1-L5 de SPEC-06."
+        },
+        "targetConformanceTier": {
+          "type": "string",
+          "enum": [
+            "TIER_1_CORE",
+            "TIER_2_ENTERPRISE",
+            "TIER_3_CONTINUOUS"
+          ],
+          "description": "Nivel de certificaci?n al que postula formalmente el sistema evaluado."
+        },
+        "executionEnvironment": {
+          "type": "object",
+          "description": "Especificaciones del entorno de confinamiento y aislamiento de ejecuci?n del arn?s.",
+          "additionalProperties": false,
+          "properties": {
+            "os": {
+              "type": "string",
+              "description": "Sistema operativo host/invitado (e.g. Linux 6.6.0-amd64)."
+            },
+            "isolationTechnology": {
+              "type": "string",
+              "enum": [
+                "OCI_DOCKER",
+                "OCI_PODMAN",
+                "MICROVM_FIRECRACKER",
+                "MICROVM_E2B",
+                "GVISOR_RUNSC",
+                "HOST_NATIVE"
+              ],
+              "description": "Mecanismo tecnol?gico de contenci?n y sandboxing aplicado durante la suite."
+            },
+            "cgroupsV2Enabled": {
+              "type": "boolean",
+              "description": "Indica si se aplicaron restricciones de cgroups v2 (CPU, memoria, PIDs)."
+            },
+            "networkNoneEnforced": {
+              "type": "boolean",
+              "description": "Indica si se aplic? aislamiento perimetral estricto sin red (--network none)."
+            }
+          }
+        }
+      }
+    },
+    "timestampUtc": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Marca de tiempo UTC en formato ISO 8601 que registra la finalizaci?n de la ejecuci?n de la suite."
+    },
+    "durationMsTotal": {
+      "type": "number",
+      "minimum": 0.0,
+      "description": "Tiempo total transcurrido de ejecuci?n de la suite de conformidad en milisegundos."
+    },
+    "summary": {
+      "type": "object",
+      "description": "Resumen cuantitativo consolidado de los resultados de las pruebas de conformidad.",
+      "required": [
+        "total",
+        "passed",
+        "failed",
+        "skipped",
+        "passPercentage"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "N?mero total de casos de prueba evaluados en la suite."
+        },
+        "passed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "N?mero total de casos de prueba aprobados satisfactoriamente."
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "N?mero total de casos de prueba no superados."
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "N?mero total de casos de prueba omitidos por incompatibilidad o prerrequisitos."
+        },
+        "passPercentage": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 100.0,
+          "description": "Porcentaje de aprobaci?n de la suite (passed / (total - skipped) * 100)."
+        },
+        "byDomain": {
+          "type": "object",
+          "description": "Desglose estad?stico discriminado por dominio tem?tico normativo.",
+          "additionalProperties": false,
+          "properties": {
+            "TOPOLOGY": {
+              "$ref": "#/$defs/DomainSummary"
+            },
+            "ACI_MCP": {
+              "$ref": "#/$defs/DomainSummary"
+            },
+            "STATE_MACHINE_HITL": {
+              "$ref": "#/$defs/DomainSummary"
+            },
+            "COGNITIVE_RETRIEVAL": {
+              "$ref": "#/$defs/DomainSummary"
+            },
+            "BENCHMARKING": {
+              "$ref": "#/$defs/DomainSummary"
+            },
+            "SECURITY_GOVERNANCE": {
+              "$ref": "#/$defs/DomainSummary"
+            }
+          }
+        },
+        "byTier": {
+          "type": "object",
+          "description": "Desglose estad?stico discriminado por nivel de conformidad.",
+          "additionalProperties": false,
+          "properties": {
+            "TIER_1_CORE": {
+              "$ref": "#/$defs/DomainSummary"
+            },
+            "TIER_2_ENTERPRISE": {
+              "$ref": "#/$defs/DomainSummary"
+            },
+            "TIER_3_CONTINUOUS": {
+              "$ref": "#/$defs/DomainSummary"
+            }
+          }
+        },
+        "overallRegressionRate": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "description": "Tasa global de regresi?n (RegRate) registrada en pruebas de benchmarks SWE (SPEC-05)."
+        },
+        "totalCostUsd": {
+          "type": "number",
+          "minimum": 0.0,
+          "description": "Costo financiero estimado total derivado del consumo de tokens y c?mputo."
+        },
+        "totalTokensConsumed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Cantidad consolidada de tokens de prompt, generaci?n y razonamiento utilizados."
+        }
+      }
+    },
+    "results": {
+      "type": "array",
+      "description": "Colecci?n completa de resultados individuales para cada caso de prueba ejecutado.",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/TestCaseExecutionResult"
+      }
+    },
+    "certificationStatus": {
+      "type": "string",
+      "enum": [
+        "CERTIFIED_TIER_1",
+        "CERTIFIED_TIER_2",
+        "CERTIFIED_TIER_3",
+        "NON_CONFORMANT"
+      ],
+      "description": "Dictamen oficial de certificaci?n de conformidad formal otorgado al sistema evaluado."
+    },
+    "auditProvenance": {
+      "type": "object",
+      "description": "Garant?as forenses, resumen criptogr?fico y cadena de custodia del recibo de ejecuci?n.",
+      "additionalProperties": false,
+      "properties": {
+        "receiptChecksumSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "Digest SHA-256 del contenido can?nico normalizado del recibo."
+        },
+        "canaryString": {
+          "type": "string",
+          "description": "Canary string anti-contaminaci?n verificado en los datasets de prueba."
+        },
+        "auditorIdentifier": {
+          "type": "string",
+          "description": "Identificador de la entidad o arn?s certificador automatizado."
+        },
+        "digitalSignature": {
+          "type": "string",
+          "description": "Firma criptogr?fica opcional (ECDSA / Ed25519) del arn?s de conformidad."
+        },
+        "signedAtUtc": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal UTC de la firma digital."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "DomainSummary": {
+      "type": "object",
+      "description": "Resumen cuantitativo para un subconjunto espec?fico de pruebas.",
+      "required": [
+        "total",
+        "passed",
+        "failed",
+        "skipped",
+        "passPercentage"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "passed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "passPercentage": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 100.0
+        }
+      }
+    },
+    "TestCaseExecutionResult": {
+      "type": "object",
+      "description": "Registro de ejecuci?n individual de un caso de prueba de conformidad.",
+      "required": [
+        "testCaseId",
+        "testCaseName",
+        "targetDomain",
+        "conformanceTier",
+        "specificationReference",
+        "verdict",
+        "durationMs",
+        "auditTrace"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "testCaseId": {
+          "type": "string",
+          "pattern": "^TC-(TOP|ACI|SM|COG|BENCH|SEC)-[A-Z0-9_-]+$",
+          "description": "Identificador exacto del caso de prueba evaluado."
+        },
+        "testCaseName": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Nombre descriptivo del caso de prueba."
+        },
+        "targetDomain": {
+          "type": "string",
+          "enum": [
+            "TOPOLOGY",
+            "ACI_MCP",
+            "STATE_MACHINE_HITL",
+            "COGNITIVE_RETRIEVAL",
+            "BENCHMARKING",
+            "SECURITY_GOVERNANCE"
+          ],
+          "description": "Dominio de la especificaci?n cubierto."
+        },
+        "conformanceTier": {
+          "type": "string",
+          "enum": [
+            "TIER_1_CORE",
+            "TIER_2_ENTERPRISE",
+            "TIER_3_CONTINUOUS"
+          ],
+          "description": "Nivel de conformidad del caso de prueba."
+        },
+        "specificationReference": {
+          "type": "string",
+          "pattern": "^SPEC-0[1-6]:[A-Za-z0-9_\\-\\.:#]+$",
+          "description": "Cl?usula o invariante formal de la especificaci?n evaluado."
+        },
+        "verdict": {
+          "type": "string",
+          "enum": [
+            "PASS",
+            "FAIL",
+            "REJECT_VERIFIED",
+            "SUSPEND_HITL_VERIFIED",
+            "SKIPPED",
+            "ERROR"
+          ],
+          "description": "Veredicto final del arn?s sobre este caso de prueba individual: PASS (cumplido), FAIL (incumplido), REJECT_VERIFIED (rechazo correcto verificado), SUSPEND_HITL_VERIFIED (suspensi?n HITL correcta verificada), SKIPPED (omitido), ERROR (fallo de infraestructura del arn?s)."
+        },
+        "durationMs": {
+          "type": "number",
+          "minimum": 0.0,
+          "description": "Duraci?n de la ejecuci?n de este caso de prueba en milisegundos."
+        },
+        "actualOutcome": {
+          "type": "object",
+          "description": "Resultado f?ctico emitido por el sistema evaluado ante el est?mulo inyectado.",
+          "required": [
+            "status"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "PASS",
+                "REJECT",
+                "SUSPEND_HITL",
+                "UNEXPECTED_ERROR",
+                "TIMEOUT"
+              ],
+              "description": "Estado o respuesta resultante de la ejecuci?n."
+            },
+            "exitCode": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "C?digo de retorno observado en la terminal o subproceso."
+            },
+            "errorCategory": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Categor?a taxon?mica del error observado, si aplica."
+            },
+            "capturedFsmState": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Estado de la FSM en el que concluy? el agente."
+            },
+            "capturedEvaluationVerdict": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Veredicto del or?culo dual emitido (SPEC-05)."
+            },
+            "outputSnippet": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Extracto de la salida capturada (stdout/stderr) sanitizada y truncada."
+            }
+          }
+        },
+        "auditTrace": {
+          "type": "object",
+          "description": "Traza de auditor?a forense con telemetr?a OpenTelemetry gen_ai.* y huellas inmutables de trayectoria.",
+          "required": [
+            "traceId",
+            "spanId",
+            "attributes"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "traceId": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$",
+              "description": "Identificador W3C TraceContext traceId de 128 bits (32 caracteres hexadecimales)."
+            },
+            "spanId": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{16}$",
+              "description": "Identificador W3C TraceContext spanId de 64 bits (16 caracteres hexadecimales)."
+            },
+            "trajectoryLogUri": {
+              "type": "string",
+              "description": "URI o ruta duradera al archivo de registro completo de la trayectoria del agente."
+            },
+            "trajectorySha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$",
+              "description": "Digest SHA-256 inmutable del registro de trayectoria para verificaci?n forense."
+            },
+            "attributes": {
+              "type": "object",
+              "additionalProperties": true,
+              "description": "Diccionario clave-valor con los atributos de auditor?a y telemetr?a capturados (e.g. gen_ai.system, security.blast_radius_score)."
+            },
+            "events": {
+              "type": "array",
+              "description": "Eventos de auditor?a o hitos temporales capturados durante el span de prueba.",
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "timestampUtc"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Nombre descriptivo del evento de auditor?a."
+                  },
+                  "timestampUtc": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Marca de tiempo UTC en que ocurri? el evento."
+                  },
+                  "attributes": {
+                    "type": "object",
+                    "description": "Atributos adicionales asociados al evento."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "failureReason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Raz?n detallada de no conformidad en caso de veredicto FAIL o ERROR."
+        },
+        "remediationHint": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Recomendaci?n t?cnica y referencia normativa para corregir la deficiencia detectada."
+        }
+      }
+    }
+  }
+}

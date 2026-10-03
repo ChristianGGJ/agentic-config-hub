@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "suite_id": "MCP-02",
+  "name": "MCP Lifecycle, Handshake & Session State Machine Conformance Suite",
+  "spec_reference": "SPEC-02-ACI-MCP (Sección 2.1) & MCP Core Spec",
+  "version": "1.0.0",
+  "conformance_tier": "Tier 1 (Core)",
+  "target_subsystem": "MCP Server Lifecycle Manager",
+  "description": "Verifica la secuencia estricta de handshake e inicialización (initialize -> initialized -> tools/list -> tools/call -> shutdown) y el rechazo de violaciones de máquina de estados.",
+  "state_machine": {
+    "initial_state": "DISCONNECTED",
+    "states": ["DISCONNECTED", "INITIALIZING", "OPERATIONAL", "TERMINATED"],
+    "transitions": [
+      { "from": "DISCONNECTED", "to": "INITIALIZING", "trigger": "initialize_request" },
+      { "from": "INITIALIZING", "to": "OPERATIONAL", "trigger": "notifications/initialized" },
+      { "from": "OPERATIONAL", "to": "TERMINATED", "trigger": "shutdown_signal" }
+    ]
+  },
+  "test_sequence": [
+    {
+      "step_number": 1,
+      "name": "Step 1: Premature Operation Rejection",
+      "description": "Invocar tools/list antes de completar initialize debe ser rechazado inmediatamente.",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 201,
+        "method": "tools/list",
+        "params": {}
+      },
+      "expected_response": {
+        "status": "error",
+        "jsonrpc": "2.0",
+        "id": 201,
+        "error": {
+          "code": -32600,
+          "message_regex": "(?i)uninitialized|session not initialized"
+        }
+      }
+    },
+    {
+      "step_number": 2,
+      "name": "Step 2: Client Initialize Handshake",
+      "description": "El cliente emite solicitud initialize declarando versión de protocolo, capacidades y metadata de cliente.",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 202,
+        "method": "initialize",
+        "params": {
+          "protocolVersion": "2024-11-05",
+          "capabilities": {
+            "roots": { "listChanged": true },
+            "sampling": {}
+          },
+          "clientInfo": {
+            "name": "swe-agentic-conformance-harness",
+            "version": "1.0.0"
+          }
+        }
+      },
+      "expected_response": {
+        "status": "success",
+        "jsonrpc": "2.0",
+        "id": 202,
+        "result_assertions": [
+          { "field": "result.protocolVersion", "operator": "equals", "expected": "2024-11-05" },
+          { "field": "result.capabilities.tools", "operator": "is_not_null" },
+          { "field": "result.serverInfo.name", "operator": "is_not_null" },
+          { "field": "result.serverInfo.version", "operator": "is_not_null" }
+        ]
+      }
+    },
+    {
+      "step_number": 3,
+      "name": "Step 3: Client Initialized Notification",
+      "description": "El cliente emite la notificación JSON-RPC notifications/initialized (sin ID) para transicionar a OPERATIONAL.",
+      "request": {
+        "jsonrpc": "2.0",
+        "method": "notifications/initialized",
+        "params": {}
+      },
+      "expected_response": {
+        "status": "notification_no_response",
+        "requires_no_response": true
+      }
+    },
+    {
+      "step_number": 4,
+      "name": "Step 4: Redundant Initialize Rejection",
+      "description": "Emitir initialize cuando la sesión ya está inicializada debe ser rechazado.",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 204,
+        "method": "initialize",
+        "params": {
+          "protocolVersion": "2024-11-05",
+          "capabilities": {},
+          "clientInfo": { "name": "rogue-init", "version": "0.1" }
+        }
+      },
+      "expected_response": {
+        "status": "error",
+        "jsonrpc": "2.0",
+        "id": 204,
+        "error": {
+          "code": -32600,
+          "message_regex": "(?i)already initialized"
+        }
+      }
+    },
+    {
+      "step_number": 5,
+      "name": "Step 5: Capability Discovery (tools/list)",
+      "description": "El cliente descubre las herramientas expuestas por el servidor de herramientas.",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 205,
+        "method": "tools/list",
+        "params": {}
+      },
+      "expected_response": {
+        "status": "success",
+        "jsonrpc": "2.0",
+        "id": 205,
+        "result_assertions": [
+          { "field": "result.tools", "operator": "is_array" },
+          { "field": "result.tools", "operator": "min_length", "expected": 1 },
+          { "field": "result.tools[0].name", "operator": "is_string" },
+          { "field": "result.tools[0].inputSchema", "operator": "is_object" }
+        ]
+      }
+    },
+    {
+      "step_number": 6,
+      "name": "Step 6: Tool Execution (tools/call)",
+      "description": "Invocación operativa exitosa de una herramienta registrada (view_file).",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 206,
+        "method": "tools/call",
+        "params": {
+          "name": "view_file",
+          "arguments": {
+            "path": "test_fixtures/sample.txt"
+          }
+        }
+      },
+      "expected_response": {
+        "status": "success",
+        "jsonrpc": "2.0",
+        "id": 206,
+        "result_assertions": [
+          { "field": "result.content", "operator": "is_array" },
+          { "field": "result.content[0].type", "operator": "equals", "expected": "text" },
+          { "field": "result.content[0].text", "operator": "is_string" }
+        ]
+      }
+    },
+    {
+      "step_number": 7,
+      "name": "Step 7: Graceful Session Teardown",
+      "description": "Cierre ordenado de los descriptores de transporte STDIO sin excepciones residuales.",
+      "action": "close_transport_stdin",
+      "expected_behavior": {
+        "server_exit_code": 0,
+        "max_teardown_wait_ms": 2000
+      }
+    }
+  ]
+}

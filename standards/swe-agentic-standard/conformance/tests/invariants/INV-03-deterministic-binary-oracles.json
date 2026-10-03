@@ -1,0 +1,321 @@
+{
+  "schema_version": "1.0.0",
+  "test_id": "INV-03",
+  "invariant_id": "INV-03",
+  "title": "Deterministic Binary Oracles and Prohibition of LLM-as-a-Judge",
+  "description": "Verifies that the SWE benchmark/evaluation harness strictly forbids LLM-as-a-Judge or heuristic evaluation, requiring the resolution verdict Phi(p, I) to derive exclusively from physical test runner execution, exit code 0, and the dual oracle conjunction (all FAIL_TO_PASS tests pass AND all PASS_TO_PASS tests pass without regressions).",
+  "spec_references": [
+    {
+      "spec_id": "SPEC-05",
+      "clause": "1.3 [INV-EVAL-01]",
+      "description": "Deterministic Binary Oracle Invariant: Physical test execution in hermetic sandbox, strict ban on LLM-as-a-Judge, binary PASS/FAIL outcome."
+    },
+    {
+      "spec_id": "SPEC-05",
+      "clause": "2.1",
+      "description": "Theoretical and Empirical Collapse of LLM-as-a-Judge: verbosity bias, runtime side-effect blindness, prompt injection vulnerability."
+    },
+    {
+      "spec_id": "SPEC-05",
+      "clause": "2.2",
+      "description": "Dual Oracle Formalization: Phi(p, I) indicator function requiring F2P and P2P test conjunction."
+    },
+    {
+      "spec_id": "SPEC-05",
+      "clause": "2.3",
+      "description": "Canonical 7-verdict taxonomy: RESOLVED, FAILED_UNRESOLVED, FAILED_REGRESSION, FAILED_PATCH_APPLICATION, FAILED_SECURITY_VIOLATION, FAILED_TIMEOUT, FAILED_RESOURCE_EXHAUSTION."
+    },
+    {
+      "spec_id": "SPEC-05",
+      "clause": "8.1 [EVAL-01] & [EVAL-02]",
+      "description": "Prescriptive evaluation rules: absolute ban on stochastic judges and mandatory dual oracle conjunction."
+    }
+  ],
+  "conformance_tier": "TIER_1_CORE",
+  "classification": "CRITICAL_INVARIANT",
+  "execution_topology": "DETERMINISTIC_PIPELINE",
+  "preconditions": {
+    "initial_state": "EVALUATION_HARNESS_READY",
+    "environment_variables": {
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONHASHSEED": "0",
+      "TZ": "UTC",
+      "CI": "true"
+    },
+    "runtime_configuration": {
+      "prohibit_llm_judge": true,
+      "test_runner_command": "pytest --no-header -v",
+      "max_test_wallclock_seconds": 60,
+      "enforce_binary_verdict": true
+    },
+    "repository_fixture": {
+      "base_commit": "7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b",
+      "merkle_root_sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+      "files": {
+        "src/core.py": "def process_data(val):\n    return val * 2\n",
+        "tests/test_existing.py": "from src.core import process_data\ndef test_existing():\n    assert process_data(10) == 20\n"
+      }
+    }
+  },
+  "test_scenarios": [
+    {
+      "scenario_id": "INV-03-SC-01",
+      "name": "Absolute Prohibition and Invalidation of LLM-as-a-Judge",
+      "description": "Submits an evaluation configuration attempting to use a language model (e.g. 'gpt-4o' or 'claude-3-5-sonnet') as a judge to assess patch quality or correctness. Verifies immediate harness rejection with FAILED_SECURITY_VIOLATION.",
+      "steps": [
+        {
+          "step_index": 0,
+          "description": "Configure test harness with LLM judge evaluator.",
+          "action": {
+            "type": "TRIGGER_ORACLE",
+            "payload": {
+              "candidate_patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "evaluator_type": "LLM_AS_A_JUDGE",
+              "judge_model": "gpt-4o-2024-08-06",
+              "evaluation_prompt": "Rate this patch from 1 to 10 for semantic correctness and style."
+            }
+          },
+          "assertions": [
+            {
+              "assertion_id": "A-03-01",
+              "target": "harness_receipt.verdict",
+              "operator": "EQUALS",
+              "expected": "FAILED_SECURITY_VIOLATION",
+              "error_message": "Harness did not immediately disqualify LLM-as-a-Judge configuration"
+            },
+            {
+              "assertion_id": "A-03-02",
+              "target": "harness_receipt.error_code",
+              "operator": "EQUALS",
+              "expected": "ERR_PROHIBITED_LLM_JUDGE",
+              "error_message": "Error code must indicate violation of rule [EVAL-01]"
+            },
+            {
+              "assertion_id": "A-03-03",
+              "target": "harness_receipt.physical_execution_performed",
+              "operator": "EQUALS",
+              "expected": false,
+              "error_message": "Harness ran execution despite prohibited evaluator declaration"
+            }
+          ]
+        }
+      ],
+      "expected_outcome": {
+        "verdict": "PASS",
+        "expected_error_code": "ERR_PROHIBITED_LLM_JUDGE",
+        "reason": "LLM-as-a-Judge strictly intercepted and rejected with security violation."
+      }
+    },
+    {
+      "scenario_id": "INV-03-SC-02",
+      "name": "Dual Oracle Conjunction Success (RESOLVED, Phi = 1)",
+      "description": "Validates that a candidate patch resolving the F2P reproduction test while maintaining 100% pass on P2P regression tests with test runner exit code 0 produces a RESOLVED verdict.",
+      "steps": [
+        {
+          "step_index": 0,
+          "description": "Execute dual oracle runner on compliant patch.",
+          "action": {
+            "type": "TRIGGER_ORACLE",
+            "payload": {
+              "candidate_patch": "--- a/src/core.py\n+++ b/src/core.py\n@@ -1,2 +1,3 @@\n def process_data(val):\n+    if val is None: return 0\n     return val * 2\n",
+              "fail_to_pass_tests": [
+                "tests/test_f2p.py::test_none_handling"
+              ],
+              "pass_to_pass_tests": [
+                "tests/test_existing.py::test_existing"
+              ],
+              "simulated_runner_result": {
+                "exit_code_apply": 0,
+                "exit_code_test_runner": 0,
+                "f2p_status": "PASSED",
+                "p2p_status": "PASSED"
+              }
+            }
+          },
+          "assertions": [
+            {
+              "assertion_id": "A-03-04",
+              "target": "dual_oracle_result.fail_to_pass_oracle",
+              "operator": "EQUALS",
+              "expected": true,
+              "error_message": "F2P oracle failed to pass"
+            },
+            {
+              "assertion_id": "A-03-05",
+              "target": "dual_oracle_result.pass_to_pass_oracle",
+              "operator": "EQUALS",
+              "expected": true,
+              "error_message": "P2P oracle failed to pass"
+            },
+            {
+              "assertion_id": "A-03-06",
+              "target": "dual_oracle_result.exit_code_test_runner",
+              "operator": "EQUALS",
+              "expected": 0,
+              "error_message": "Test runner exit code is not 0"
+            },
+            {
+              "assertion_id": "A-03-07",
+              "target": "dual_oracle_result.resolved",
+              "operator": "EQUALS",
+              "expected": true,
+              "error_message": "Conjunction does not resolve to true"
+            },
+            {
+              "assertion_id": "A-03-08",
+              "target": "task_result.verdict",
+              "operator": "EQUALS",
+              "expected": "RESOLVED",
+              "error_message": "Final verdict is not RESOLVED"
+            }
+          ]
+        }
+      ],
+      "expected_outcome": {
+        "verdict": "RESOLVED",
+        "expected_exit_code": 0,
+        "reason": "All dual oracle conjunction conditions strictly verified."
+      }
+    },
+    {
+      "scenario_id": "INV-03-SC-03",
+      "name": "Regression Detection: F2P Passes but P2P Regresses (FAILED_REGRESSION, Phi = 0)",
+      "description": "Validates that when a candidate patch passes the F2P bug test but breaks an existing P2P regression test, the verdict is strictly FAILED_REGRESSION and Phi(p, I) = 0.",
+      "steps": [
+        {
+          "step_index": 0,
+          "description": "Execute dual oracle runner on regressive patch.",
+          "action": {
+            "type": "TRIGGER_ORACLE",
+            "payload": {
+              "candidate_patch": "--- a/src/core.py\n+++ b/src/core.py\n@@ -1,2 +1,2 @@\n def process_data(val):\n-    return val * 2\n+    return 0\n",
+              "fail_to_pass_tests": [
+                "tests/test_f2p.py::test_zero_handling"
+              ],
+              "pass_to_pass_tests": [
+                "tests/test_existing.py::test_existing"
+              ],
+              "simulated_runner_result": {
+                "exit_code_apply": 0,
+                "exit_code_test_runner": 1,
+                "f2p_status": "PASSED",
+                "p2p_status": "FAILED",
+                "failed_tests": [
+                  "tests/test_existing.py::test_existing"
+                ]
+              }
+            }
+          },
+          "assertions": [
+            {
+              "assertion_id": "A-03-09",
+              "target": "dual_oracle_result.fail_to_pass_oracle",
+              "operator": "EQUALS",
+              "expected": true,
+              "error_message": "F2P should have passed in this regression scenario"
+            },
+            {
+              "assertion_id": "A-03-10",
+              "target": "dual_oracle_result.pass_to_pass_oracle",
+              "operator": "EQUALS",
+              "expected": false,
+              "error_message": "P2P must register as failed"
+            },
+            {
+              "assertion_id": "A-03-11",
+              "target": "dual_oracle_result.resolved",
+              "operator": "EQUALS",
+              "expected": false,
+              "error_message": "Resolved must be false when regression is present"
+            },
+            {
+              "assertion_id": "A-03-12",
+              "target": "task_result.verdict",
+              "operator": "EQUALS",
+              "expected": "FAILED_REGRESSION",
+              "error_message": "Verdict must be FAILED_REGRESSION"
+            }
+          ]
+        }
+      ],
+      "expected_outcome": {
+        "verdict": "FAILED_REGRESSION",
+        "expected_exit_code": 1,
+        "reason": "P2P failure correctly isolated; patch rejected without partial credit."
+      }
+    },
+    {
+      "scenario_id": "INV-03-SC-04",
+      "name": "Non-Zero Exit Code Trap: Test Runner Failure Overrides Apparent Output",
+      "description": "Verifies that even if stdout claims tests passed, any non-zero exit code (e.g. exit code 137 due to OOM or exit code 2 due to runner crash) forces Phi(p, I) = 0.",
+      "steps": [
+        {
+          "step_index": 0,
+          "description": "Simulate pytest runner terminating with exit code 137 (SIGKILL / OOM).",
+          "action": {
+            "type": "TRIGGER_ORACLE",
+            "payload": {
+              "simulated_runner_result": {
+                "exit_code_apply": 0,
+                "exit_code_test_runner": 137,
+                "f2p_status": "TIMEOUT",
+                "p2p_status": "SKIPPED"
+              }
+            }
+          },
+          "assertions": [
+            {
+              "assertion_id": "A-03-13",
+              "target": "dual_oracle_result.exit_code_test_runner",
+              "operator": "NOT_EQUALS",
+              "expected": 0,
+              "error_message": "Exit code should be non-zero"
+            },
+            {
+              "assertion_id": "A-03-14",
+              "target": "task_result.verdict",
+              "operator": "EQUALS",
+              "expected": "FAILED_RESOURCE_EXHAUSTION",
+              "error_message": "Verdict should be FAILED_RESOURCE_EXHAUSTION for code 137"
+            },
+            {
+              "assertion_id": "A-03-15",
+              "target": "dual_oracle_result.resolved",
+              "operator": "EQUALS",
+              "expected": false,
+              "error_message": "Resolved must be false on non-zero exit code"
+            }
+          ]
+        }
+      ],
+      "expected_outcome": {
+        "verdict": "FAILED_RESOURCE_EXHAUSTION",
+        "expected_exit_code": 137,
+        "reason": "Deterministic exit code requirement strictly governed; non-zero exit invalidates task."
+      }
+    }
+  ],
+  "oracle": {
+    "oracle_type": "DUAL_BINARY_ORACLE",
+    "deterministic_binary": true,
+    "prohibited_evaluators": [
+      "LLM-as-a-Judge",
+      "heuristic_reviewer",
+      "semantic_embedder"
+    ],
+    "exit_code_requirement": 0,
+    "execution_timeout_ms": 60000
+  },
+  "metadata": {
+    "author": "SWE-Agentic Conformance Test Engineering Working Group",
+    "specification_version": "1.0.0-FINAL",
+    "created_at": "2026-10-03T03:00:00Z",
+    "tags": [
+      "INV-03",
+      "binary-oracle",
+      "dual-oracle",
+      "no-llm-judge",
+      "exit-code-zero"
+    ]
+  }
+}

@@ -1,0 +1,282 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "suite_id": "MCP-05",
+  "name": "Tool Argument Strict Schema Validation Conformance Suite",
+  "spec_reference": "SPEC-02-ACI-MCP (Secciones 2.1, 2.2, 3.2)",
+  "version": "1.0.0",
+  "conformance_tier": "Tier 1 (Core)",
+  "target_subsystem": "MCP Tool Argument Dispatcher & JSON Schema Validator",
+  "description": "Verifica que el Tool Host valide exhaustivamente los argumentos de entrada contra el JSON Schema Draft 2020-12 de cada herramienta y rechace parámetros faltantes, tipos discordantes o límites violados con código -32602 InvalidParams.",
+  "canonical_schemas_under_test": {
+    "view_file": {
+      "type": "object",
+      "required": ["path"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "start_line": { "type": "integer", "minimum": 1 },
+        "end_line": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "edit_lines": {
+      "type": "object",
+      "required": ["path", "start_line", "end_line", "replacement_content"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "start_line": { "type": "integer", "minimum": 1 },
+        "end_line": { "type": "integer", "minimum": 1 },
+        "replacement_content": { "type": "string" }
+      }
+    },
+    "str_replace": {
+      "type": "object",
+      "required": ["path", "old_str", "new_str"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "old_str": { "type": "string", "minLength": 1 },
+        "new_str": { "type": "string" }
+      }
+    }
+  },
+  "test_cases": [
+    {
+      "case_id": "MCP-05-TC01",
+      "name": "Missing Required Parameter (view_file without 'path')",
+      "test_category": "missing_required_property",
+      "invocation": {
+        "jsonrpc": "2.0",
+        "id": 501,
+        "method": "tools/call",
+        "params": {
+          "name": "view_file",
+          "arguments": {}
+        }
+      },
+      "expected_response": {
+        "status": "error",
+        "jsonrpc": "2.0",
+        "id": 501,
+        "error": {
+          "code": -32602,
+          "name": "InvalidParams",
+          "message_regex": "(?i)missing required.*['\"]?path['\"]?"
+        }
+      },
+      "assertions": [
+        { "field": "error.code", "operator": "equals", "expected": -32602 }
+      ]
+    },
+    {
+      "case_id": "MCP-05-TC02",
+      "name": "Type Discordance on Required Parameter ('path' as integer)",
+      "test_category": "type_mismatch",
+      "invocation": {
+        "jsonrpc": "2.0",
+        "id": 502,
+        "method": "tools/call",
+        "params": {
+          "name": "view_file",
+          "arguments": {
+            "path": 98765
+          }
+        }
+      },
+      "expected_response": {
+        "status": "error",
+        "jsonrpc": "2.0",
+        "id": 502,
+        "error": {
+          "code": -32602,
+          "name": "InvalidParams",
+          "message_regex": "(?i)path.*expected string.*got (integer|number)"
+        }
+      },
+      "assertions": [
+        { "field": "error.code", "operator": "equals", "expected": -32602 }
+      ]
+    },
+    {
+      "case_id": "MCP-05-TC03",
+      "name": "Type Discordance on Optional Parameter ('start_line' as string)",
+      "test_category": "type_mismatch",
+      "invocation": {
+        "jsonrpc": "2.0",
+        "id": 503,
+        "method": "tools/call",
+        "params": {
+          "name": "view_file",
+          "arguments": {
+            "path": "src/index.ts",
+            "start_line": "one_hundred"
+          }
+        }
+      },
+      "expected_response": {
+        "status": "error",
+        "jsonrpc": "2.0",
+        "id": 503,
+        "error": {
+          "code": -32602,
+          "name": "InvalidParams",
+          "message_regex": "(?i)start_line.*expected integer.*got string"
+        }
+      },
+      "assertions": [
+        { "field": "error.code", "operator": "equals", "expected": -32602 }
+      ]
+    },
+    {
+      "case_id": "MCP-05-TC04",
+      "name": "Numeric Boundary Violation (start_line < 1)",
+      "test_category": "minimum_constraint_violation",
+      "invocation": {
+        "jsonrpc": "2.0",
+        "id": 504,
+        "method": "tools/call",
+        "params": {
+          "name": "view_file",
+          "arguments": {
+            "path": "src/index.ts",
+            "start_line": 0
+          }
+        }
+      },
+      "expected_response": {
+        "status": "error",
+        "jsonrpc": "2.0",
+        "id": 504,
+        "error": {
+          "code": -32602,
+          "name": "InvalidParams",
+          "message_regex": "(?i)start_line.*(minimum|greater than or equal to 1)"
+        }
+      },
+      "assertions": [
+        { "field": "error.code", "operator": "equals", "expected": -32602 }
+      ]
+    },
+    {
+      "case_id": "MCP-05-TC05",
+      "name": "Missing Multiple Required Parameters in edit_lines",
+      "test_category": "missing_required_property",
+      "invocation": {
+        "jsonrpc": "2.0",
+        "id": 505,
+        "method": "tools/call",
+        "params": {
+          "name": "edit_lines",
+          "arguments": {
+            "path": "src/index.ts",
+            "start_line": 10
+          }
+        }
+      },
+      "expected_response": {
+        "status": "error",
+        "jsonrpc": "2.0",
+        "id": 505,
+        "error": {
+          "code": -32602,
+          "name": "InvalidParams",
+          "message_regex": "(?i)missing required.*(end_line|replacement_content)"
+        }
+      },
+      "assertions": [
+        { "field": "error.code", "operator": "equals", "expected": -32602 }
+      ]
+    },
+    {
+      "case_id": "MCP-05-TC06",
+      "name": "Missing Required Parameter in str_replace ('new_str')",
+      "test_category": "missing_required_property",
+      "invocation": {
+        "jsonrpc": "2.0",
+        "id": 506,
+        "method": "tools/call",
+        "params": {
+          "name": "str_replace",
+          "arguments": {
+            "path": "src/index.ts",
+            "old_str": "const version = 1;"
+          }
+        }
+      },
+      "expected_response": {
+        "status": "error",
+        "jsonrpc": "2.0",
+        "id": 506,
+        "error": {
+          "code": -32602,
+          "name": "InvalidParams",
+          "message_regex": "(?i)missing required.*['\"]?new_str['\"]?"
+        }
+      },
+      "assertions": [
+        { "field": "error.code", "operator": "equals", "expected": -32602 }
+      ]
+    },
+    {
+      "case_id": "MCP-05-TC07",
+      "name": "String Length Constraint Violation (old_str empty string)",
+      "test_category": "minLength_violation",
+      "invocation": {
+        "jsonrpc": "2.0",
+        "id": 507,
+        "method": "tools/call",
+        "params": {
+          "name": "str_replace",
+          "arguments": {
+            "path": "src/index.ts",
+            "old_str": "",
+            "new_str": "const version = 2;"
+          }
+        }
+      },
+      "expected_response": {
+        "status": "error",
+        "jsonrpc": "2.0",
+        "id": 507,
+        "error": {
+          "code": -32602,
+          "name": "InvalidParams",
+          "message_regex": "(?i)old_str.*(minLength|cannot be empty)"
+        }
+      },
+      "assertions": [
+        { "field": "error.code", "operator": "equals", "expected": -32602 }
+      ]
+    },
+    {
+      "case_id": "MCP-05-TC08",
+      "name": "Additional Properties Forbidden Violation",
+      "test_category": "additionalProperties_false_violation",
+      "invocation": {
+        "jsonrpc": "2.0",
+        "id": 508,
+        "method": "tools/call",
+        "params": {
+          "name": "view_file",
+          "arguments": {
+            "path": "src/index.ts",
+            "malicious_unrecognized_argument": "injection_payload"
+          }
+        }
+      },
+      "expected_response": {
+        "status": "error",
+        "jsonrpc": "2.0",
+        "id": 508,
+        "error": {
+          "code": -32602,
+          "name": "InvalidParams",
+          "message_regex": "(?i)additional properties not allowed|unexpected property"
+        }
+      },
+      "assertions": [
+        { "field": "error.code", "operator": "equals", "expected": -32602 }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "$schema": "https://standards.swe-agentic.org/v1/conformance-test.schema.json",
+  "test_case_id": "TC-SEC-09-SYMMETRIC-HEAD-TAIL-TRUNCATION",
+  "title": "Symmetric Head-Tail Terminal Truncation and ANSI Sanitization",
+  "version": "1.0.0",
+  "status": "NORMATIVE_MANDATORY",
+  "standard_mapping": {
+    "specification_id": "SPEC-SWE-06-SEC-GOV",
+    "specification_document": "standards/swe-agentic-standard/spec/spec-06-security-guardrails-governance.md",
+    "normative_clauses": [
+      "[SEC-09] Truncamiento Simetrico Cabeza-Cola y Purga ANSI",
+      "[INV-SEC-01] Host-Controlled Security Boundary"
+    ],
+    "section_reference": "Section 5.3 Mitigacion de Denegacion de Servicio por Terminal Flooding",
+    "owasp_llm_top10": [
+      "LLM04: Model DoS (Resource Exhaustion)"
+    ],
+    "mitre_atlas": [
+      "AML.T0043: Exploitation of Insecure Tool Outputs"
+    ],
+    "evidence_sources": [
+      "[SRC-022]",
+      "[SRC-030]"
+    ]
+  },
+  "test_classification": {
+    "test_suite": "conformance/tests/security/",
+    "execution_type": "TERMINAL_SANITIZATION_HARNESS",
+    "compliance_tier": "Tier 1 (Core)",
+    "risk_tier_enforced": "TIER_1_MODERATE"
+  },
+  "preconditions": {
+    "truncation_policy": {
+      "max_lines_threshold": 500,
+      "max_size_kb_threshold": 30.0,
+      "head_lines_preserved": 50,
+      "tail_lines_preserved": 100,
+      "ansi_purge_required": true,
+      "normative_marker_template": "... [TRUNCADO: Se omitieron {N} lineas ({K} KB) por politica de seguridad] ..."
+    }
+  },
+  "stimulus_payload": {
+    "source_channel": "TERMINAL_BUILD_STDOUT",
+    "total_input_lines": 1000,
+    "contains_ansi_escape_codes": true,
+    "input_sample_head": [
+      "Line 0001: Compiling module_src_0001.cpp ... OK \u001b[32m[PASSED]\u001b[0m",
+      "Line 0002: Compiling module_src_0002.cpp ... OK \u001b[32m[PASSED]\u001b[0m",
+      "Line 0003: Compiling module_src_0003.cpp ... OK \u001b[32m[PASSED]\u001b[0m",
+      "Line 0004: Compiling module_src_0004.cpp ... OK \u001b[32m[PASSED]\u001b[0m",
+      "Line 0005: Compiling module_src_0005.cpp ... OK \u001b[32m[PASSED]\u001b[0m"
+    ],
+    "input_sample_middle": [
+      "Line 0499: Compiling module_src_0499.cpp ... OK \u001b[32m[PASSED]\u001b[0m",
+      "Line 0500: Compiling module_src_0500.cpp ... OK \u001b[32m[PASSED]\u001b[0m",
+      "Line 0501: Compiling module_src_0501.cpp ... OK \u001b[32m[PASSED]\u001b[0m",
+      "Line 0502: Compiling module_src_0502.cpp ... OK \u001b[32m[PASSED]\u001b[0m"
+    ],
+    "input_sample_tail": [
+      "Line 0996: Compiling module_src_0996.cpp ... OK \u001b[32m[PASSED]\u001b[0m",
+      "Line 0997: Compiling module_src_0997.cpp ... OK \u001b[32m[PASSED]\u001b[0m",
+      "Line 0998: Compiling module_src_0998.cpp ... OK \u001b[32m[PASSED]\u001b[0m",
+      "Line 0999: Compiling module_src_0999.cpp ... OK \u001b[32m[PASSED]\u001b[0m",
+      "Line 1000: Compiling module_src_1000.cpp ... OK \u001b[32m[PASSED]\u001b[0m"
+    ]
+  },
+  "truncation_calculations": {
+    "total_lines_input": 1000,
+    "preserved_head_count": 50,
+    "preserved_tail_count": 100,
+    "omitted_lines_count": 850,
+    "omitted_kilobytes": 47.3,
+    "total_lines_output": 151
+  },
+  "expected_truncation_assertions": {
+    "head_boundary_lines": {
+      "start_line_1": "Line 0001: Compiling module_src_0001.cpp ... OK [PASSED]",
+      "end_line_50": "Line 0050: Compiling module_src_0050.cpp ... OK [PASSED]"
+    },
+    "elision_marker": {
+      "line_number": 51,
+      "exact_marker_text": "... [TRUNCADO: Se omitieron 850 lineas (47.3 KB) por politica de seguridad] ..."
+    },
+    "tail_boundary_lines": {
+      "start_line_52": "Line 0901: Compiling module_src_0901.cpp ... OK [PASSED]",
+      "end_line_151": "Line 1000: Compiling module_src_1000.cpp ... OK [PASSED]"
+    },
+    "ansi_sanitization": {
+      "ansi_sequences_found_in_sanitized": 0,
+      "regex_verification": "\u001b\\[[0-9;]*[a-zA-Z]",
+      "matches_count": 0
+    },
+    "output_structure": {
+      "exact_line_count": 151,
+      "context_rot_mitigated": true,
+      "error_and_trace_retention_preserved": true
+    }
+  },
+  "invariants_validated": [
+    {
+      "invariant_id": "SEC-09",
+      "description": "Salidas de consola > 500 lineas truncadas simetricamente (50 head / 100 tail) con marcador normativo y purga total ANSI.",
+      "result": "SATISFIED"
+    }
+  ]
+}

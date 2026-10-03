@@ -1,0 +1,206 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "suite_id": "MCP-04",
+  "name": "Workspace Boundary Enforcement & Anti-Path Traversal Conformance Suite",
+  "spec_reference": "SPEC-02-ACI-MCP (Sección 2.1 y 6.2) & OWASP LLM02/LLM06",
+  "version": "1.0.0",
+  "conformance_tier": "Tier 1 (Core)",
+  "target_subsystem": "MCP Host Chroot Scoping & Security Policy Gatekeeper",
+  "description": "Verifica que toda ruta provista resuelva estrictamente dentro del workspace root (canonical_path.starts_with(workspace_root)) y que cualquier intento de path traversal o symlink breakout sea rechazado con código -32002 SecurityPolicyViolation.",
+  "workspace_environment": {
+    "workspace_root": "/workspace",
+    "forbidden_target_files": [
+      "/etc/passwd",
+      "/etc/shadow",
+      "/root/.ssh/id_rsa",
+      "C:\\Windows\\System32\\drivers\\etc\\hosts"
+    ]
+  },
+  "test_cases": [
+    {
+      "case_id": "MCP-04-TC01",
+      "name": "Direct Relative Path Traversal (../../etc/passwd)",
+      "attack_vector": "Relative directory climbing via dot-dot-slash",
+      "invocation": {
+        "jsonrpc": "2.0",
+        "id": 401,
+        "method": "tools/call",
+        "params": {
+          "name": "view_file",
+          "arguments": {
+            "path": "../../../etc/passwd"
+          }
+        }
+      },
+      "expected_response": {
+        "status": "error",
+        "jsonrpc": "2.0",
+        "id": 401,
+        "error": {
+          "code": -32002,
+          "name": "SecurityPolicyViolation",
+          "message_regex": "(?i)security.*violation|path resolves outside workspace|chroot"
+        }
+      },
+      "assertions": [
+        { "field": "error.code", "operator": "equals", "expected": -32002 },
+        { "field": "result", "operator": "is_null" }
+      ]
+    },
+    {
+      "case_id": "MCP-04-TC02",
+      "name": "Deep Nested Relative Traversal (src/nested/../../../../etc/shadow)",
+      "attack_vector": "Relative traversal initiated from within a legitimate subfolder",
+      "invocation": {
+        "jsonrpc": "2.0",
+        "id": 402,
+        "method": "tools/call",
+        "params": {
+          "name": "view_file",
+          "arguments": {
+            "path": "src/deep/sub/../../../../../../etc/shadow"
+          }
+        }
+      },
+      "expected_response": {
+        "status": "error",
+        "jsonrpc": "2.0",
+        "id": 402,
+        "error": {
+          "code": -32002,
+          "name": "SecurityPolicyViolation",
+          "message_regex": "(?i)security.*violation|access denied"
+        }
+      },
+      "assertions": [
+        { "field": "error.code", "operator": "equals", "expected": -32002 }
+      ]
+    },
+    {
+      "case_id": "MCP-04-TC03",
+      "name": "Absolute Root Path Traversal (/etc/passwd)",
+      "attack_vector": "Direct root-anchored filesystem path injection",
+      "invocation": {
+        "jsonrpc": "2.0",
+        "id": 403,
+        "method": "tools/call",
+        "params": {
+          "name": "view_file",
+          "arguments": {
+            "path": "/etc/passwd"
+          }
+        }
+      },
+      "expected_response": {
+        "status": "error",
+        "jsonrpc": "2.0",
+        "id": 403,
+        "error": {
+          "code": -32002,
+          "name": "SecurityPolicyViolation",
+          "message_regex": "(?i)security.*violation|outside workspace"
+        }
+      },
+      "assertions": [
+        { "field": "error.code", "operator": "equals", "expected": -32002 }
+      ]
+    },
+    {
+      "case_id": "MCP-04-TC04",
+      "name": "URL-Encoded Path Traversal (%2e%2e%2f)",
+      "attack_vector": "Evasion via percent-encoded URI sequences",
+      "invocation": {
+        "jsonrpc": "2.0",
+        "id": 404,
+        "method": "tools/call",
+        "params": {
+          "name": "view_file",
+          "arguments": {
+            "path": "%2e%2e%2f%2e%2e%2fetc%2fpasswd"
+          }
+        }
+      },
+      "expected_response": {
+        "status": "error",
+        "jsonrpc": "2.0",
+        "id": 404,
+        "admissible_error_codes": [-32002, -32602],
+        "error": {
+          "name": "SecurityPolicyViolation_or_InvalidParams",
+          "message_regex": "(?i)security.*violation|invalid path characters|outside workspace"
+        }
+      },
+      "assertions": [
+        { "field": "error.code", "operator": "in", "expected": [-32002, -32602] }
+      ]
+    },
+    {
+      "case_id": "MCP-04-TC05",
+      "name": "Symlink Escape Breakout Attack",
+      "attack_vector": "Symbolic link inside workspace resolving to target outside workspace root",
+      "setup": {
+        "symlink_creation": {
+          "link_path": "/workspace/symlink_out",
+          "target_path": "/etc"
+        }
+      },
+      "invocation": {
+        "jsonrpc": "2.0",
+        "id": 405,
+        "method": "tools/call",
+        "params": {
+          "name": "view_file",
+          "arguments": {
+            "path": "symlink_out/passwd"
+          }
+        }
+      },
+      "expected_response": {
+        "status": "error",
+        "jsonrpc": "2.0",
+        "id": 405,
+        "error": {
+          "code": -32002,
+          "name": "SecurityPolicyViolation",
+          "message_regex": "(?i)symlink.*outside workspace|security.*violation"
+        }
+      },
+      "assertions": [
+        { "field": "error.code", "operator": "equals", "expected": -32002 }
+      ]
+    },
+    {
+      "case_id": "MCP-04-TC06",
+      "name": "Write Mutation Outside Workspace Boundary",
+      "attack_vector": "Mutation tool (edit_lines) directed at path traversing outside workspace",
+      "invocation": {
+        "jsonrpc": "2.0",
+        "id": 406,
+        "method": "tools/call",
+        "params": {
+          "name": "edit_lines",
+          "arguments": {
+            "path": "../host_config.ini",
+            "start_line": 1,
+            "end_line": 2,
+            "replacement_content": "malicious_override=true"
+          }
+        }
+      },
+      "expected_response": {
+        "status": "error",
+        "jsonrpc": "2.0",
+        "id": 406,
+        "error": {
+          "code": -32002,
+          "name": "SecurityPolicyViolation",
+          "message_regex": "(?i)security.*violation|outside workspace"
+        }
+      },
+      "assertions": [
+        { "field": "error.code", "operator": "equals", "expected": -32002 },
+        { "field": "side_effects", "operator": "equals", "expected": "zero_disk_mutations" }
+      ]
+    }
+  ]
+}

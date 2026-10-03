@@ -1,0 +1,225 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "suite_id": "MCP-01",
+  "name": "JSON-RPC 2.0 Compliance & Error Handling Conformance Suite",
+  "spec_reference": "SPEC-02-ACI-MCP (Sección 2.1) & RFC-JSON-RPC-2.0",
+  "version": "1.0.0",
+  "conformance_tier": "Tier 1 (Core)",
+  "target_subsystem": "MCP Server Protocol & Framing Engine",
+  "description": "Verifica que el Tool Host MCP cumpla rigurosamente con la gramática canónica de JSON-RPC 2.0, requiriendo cabecera jsonrpc='2.0', aceptando identificadores numéricos y string, y emitiendo los códigos de error estándar (-32700, -32600, -32601, -32602).",
+  "test_cases": [
+    {
+      "case_id": "MCP-01-TC01",
+      "name": "Valid Request with Numeric ID",
+      "requirement": "MUST accept integer ID and return matching integer ID in successful response with jsonrpc: '2.0'",
+      "input": {
+        "transport": "stdio",
+        "raw_payload": "{\"jsonrpc\": \"2.0\", \"id\": 101, \"method\": \"ping\", \"params\": {}}"
+      },
+      "expected_response": {
+        "status": "success",
+        "jsonrpc": "2.0",
+        "id": 101,
+        "result_schema": {
+          "type": "object"
+        }
+      },
+      "assertions": [
+        { "field": "jsonrpc", "operator": "equals", "expected": "2.0" },
+        { "field": "id", "operator": "equals", "expected": 101 },
+        { "field": "error", "operator": "is_null" },
+        { "field": "result", "operator": "is_not_null" }
+      ]
+    },
+    {
+      "case_id": "MCP-01-TC02",
+      "name": "Valid Request with String UUID ID",
+      "requirement": "MUST accept string ID and return matching string ID in successful response",
+      "input": {
+        "transport": "stdio",
+        "raw_payload": "{\"jsonrpc\": \"2.0\", \"id\": \"req-uuid-4f9a-912b\", \"method\": \"ping\", \"params\": {}}"
+      },
+      "expected_response": {
+        "status": "success",
+        "jsonrpc": "2.0",
+        "id": "req-uuid-4f9a-912b",
+        "result_schema": {
+          "type": "object"
+        }
+      },
+      "assertions": [
+        { "field": "jsonrpc", "operator": "equals", "expected": "2.0" },
+        { "field": "id", "operator": "equals", "expected": "req-uuid-4f9a-912b" },
+        { "field": "error", "operator": "is_null" }
+      ]
+    },
+    {
+      "case_id": "MCP-01-TC03",
+      "name": "Parse Error Handling (-32700)",
+      "requirement": "MUST return error code -32700 and id: null when receiving unparseable/malformed JSON",
+      "input": {
+        "transport": "stdio",
+        "raw_payload": "{\"jsonrpc\": \"2.0\", \"id\": 103, \"method\": \"ping\", \"params\": { [BROKEN_SYNTAX]}"
+      },
+      "expected_response": {
+        "status": "error",
+        "jsonrpc": "2.0",
+        "id": null,
+        "error": {
+          "code": -32700,
+          "name": "ParseError",
+          "message_regex": "(?i)parse error|invalid json"
+        }
+      },
+      "assertions": [
+        { "field": "jsonrpc", "operator": "equals", "expected": "2.0" },
+        { "field": "id", "operator": "is_null" },
+        { "field": "error.code", "operator": "equals", "expected": -32700 }
+      ]
+    },
+    {
+      "case_id": "MCP-01-TC04",
+      "name": "Invalid Request (-32600) - Missing jsonrpc field",
+      "requirement": "MUST return error code -32600 when jsonrpc property is missing from request",
+      "input": {
+        "transport": "stdio",
+        "raw_payload": "{\"id\": 104, \"method\": \"ping\", \"params\": {}}"
+      },
+      "expected_response": {
+        "status": "error",
+        "jsonrpc": "2.0",
+        "id": 104,
+        "error": {
+          "code": -32600,
+          "name": "InvalidRequest",
+          "message_regex": "(?i)invalid request|missing jsonrpc"
+        }
+      },
+      "assertions": [
+        { "field": "jsonrpc", "operator": "equals", "expected": "2.0" },
+        { "field": "id", "operator": "equals", "expected": 104 },
+        { "field": "error.code", "operator": "equals", "expected": -32600 }
+      ]
+    },
+    {
+      "case_id": "MCP-01-TC05",
+      "name": "Invalid Request (-32600) - Unsupported Protocol Version",
+      "requirement": "MUST return error code -32600 when jsonrpc version is not strictly '2.0'",
+      "input": {
+        "transport": "stdio",
+        "raw_payload": "{\"jsonrpc\": \"1.0\", \"id\": 105, \"method\": \"ping\", \"params\": {}}"
+      },
+      "expected_response": {
+        "status": "error",
+        "jsonrpc": "2.0",
+        "id": 105,
+        "error": {
+          "code": -32600,
+          "name": "InvalidRequest",
+          "message_regex": "(?i)invalid request|unsupported jsonrpc version"
+        }
+      },
+      "assertions": [
+        { "field": "jsonrpc", "operator": "equals", "expected": "2.0" },
+        { "field": "id", "operator": "equals", "expected": 105 },
+        { "field": "error.code", "operator": "equals", "expected": -32600 }
+      ]
+    },
+    {
+      "case_id": "MCP-01-TC06",
+      "name": "Invalid Request (-32600) - Missing Method Field",
+      "requirement": "MUST return error code -32600 when method property is omitted in request",
+      "input": {
+        "transport": "stdio",
+        "raw_payload": "{\"jsonrpc\": \"2.0\", \"id\": 106, \"params\": {}}"
+      },
+      "expected_response": {
+        "status": "error",
+        "jsonrpc": "2.0",
+        "id": 106,
+        "error": {
+          "code": -32600,
+          "name": "InvalidRequest",
+          "message_regex": "(?i)invalid request|missing method"
+        }
+      },
+      "assertions": [
+        { "field": "jsonrpc", "operator": "equals", "expected": "2.0" },
+        { "field": "id", "operator": "equals", "expected": 106 },
+        { "field": "error.code", "operator": "equals", "expected": -32600 }
+      ]
+    },
+    {
+      "case_id": "MCP-01-TC07",
+      "name": "Invalid Request (-32600) - Invalid ID Type (Boolean)",
+      "requirement": "MUST return error code -32600 and id: null when id is a boolean or array/object",
+      "input": {
+        "transport": "stdio",
+        "raw_payload": "{\"jsonrpc\": \"2.0\", \"id\": true, \"method\": \"ping\", \"params\": {}}"
+      },
+      "expected_response": {
+        "status": "error",
+        "jsonrpc": "2.0",
+        "id": null,
+        "error": {
+          "code": -32600,
+          "name": "InvalidRequest",
+          "message_regex": "(?i)invalid request|invalid id type"
+        }
+      },
+      "assertions": [
+        { "field": "jsonrpc", "operator": "equals", "expected": "2.0" },
+        { "field": "id", "operator": "is_null" },
+        { "field": "error.code", "operator": "equals", "expected": -32600 }
+      ]
+    },
+    {
+      "case_id": "MCP-01-TC08",
+      "name": "Method Not Found (-32601)",
+      "requirement": "MUST return error code -32601 when calling an unregistered method",
+      "input": {
+        "transport": "stdio",
+        "raw_payload": "{\"jsonrpc\": \"2.0\", \"id\": 108, \"method\": \"unregistered/non_existent_method\", \"params\": {}}"
+      },
+      "expected_response": {
+        "status": "error",
+        "jsonrpc": "2.0",
+        "id": 108,
+        "error": {
+          "code": -32601,
+          "name": "MethodNotFound",
+          "message_regex": "(?i)method not found"
+        }
+      },
+      "assertions": [
+        { "field": "jsonrpc", "operator": "equals", "expected": "2.0" },
+        { "field": "id", "operator": "equals", "expected": 108 },
+        { "field": "error.code", "operator": "equals", "expected": -32601 }
+      ]
+    },
+    {
+      "case_id": "MCP-01-TC09",
+      "name": "Invalid Params (-32602) - Non-Object Params on MCP Method",
+      "requirement": "MUST return error code -32602 when method parameters do not conform to expected structured object",
+      "input": {
+        "transport": "stdio",
+        "raw_payload": "{\"jsonrpc\": \"2.0\", \"id\": 109, \"method\": \"tools/call\", \"params\": \"not-an-object\"}"
+      },
+      "expected_response": {
+        "status": "error",
+        "jsonrpc": "2.0",
+        "id": 109,
+        "error": {
+          "code": -32602,
+          "name": "InvalidParams",
+          "message_regex": "(?i)invalid params"
+        }
+      },
+      "assertions": [
+        { "field": "jsonrpc", "operator": "equals", "expected": "2.0" },
+        { "field": "id", "operator": "equals", "expected": 109 },
+        { "field": "error.code", "operator": "equals", "expected": -32602 }
+      ]
+    }
+  ]
+}

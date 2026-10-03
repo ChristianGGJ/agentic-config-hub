@@ -1,0 +1,298 @@
+{
+  "schema_version": "1.0.0",
+  "test_id": "INV-04",
+  "invariant_id": "INV-04",
+  "title": "Hermetic Sandbox Isolation, Zero Egress (--network none) and cgroups v2 Governance",
+  "description": "Verifies that the agent execution sandbox strictly enforces Tier 1 / Tier 2 hermetic isolation: mandatory --network none flag blocking all outbound traffic, read-only root filesystem with ephemeral tmpfs overlays, and cgroups v2 kernel limits enforcing atomic OOM termination (memory.oom.group=1) and process PID quotas.",
+  "spec_references": [
+    {
+      "spec_id": "SPEC-05",
+      "clause": "1.3 [INV-EVAL-02]",
+      "description": "Hermetic Sandbox & Zero Egress Invariant: --network none, read-only rootfs, no persistence between executions."
+    },
+    {
+      "spec_id": "SPEC-05",
+      "clause": "4.1 & 4.2",
+      "description": "Mandatory OCI Container specification: --network none, --read-only, --cap-drop=ALL, cgroups v2 memory.oom.group=1, --pids-limit=256/512."
+    },
+    {
+      "spec_id": "SPEC-06",
+      "clause": "1.3 [INV-SEC-02]",
+      "description": "Execution Sandboxing & Hardware Isolation Invariant: Default-Deny Egress and cloud metadata blocking."
+    },
+    {
+      "spec_id": "SPEC-06",
+      "clause": "4.3 [SEC-03]",
+      "description": "Default-Deny Egress perimetral policy, blocking cloud metadata endpoints (169.254.169.254) and RFC 1918."
+    },
+    {
+      "spec_id": "SPEC-02",
+      "clause": "4.1 & 6.3",
+      "description": "Offline by default mode and egress domain allowlist."
+    }
+  ],
+  "conformance_tier": "TIER_1_CORE",
+  "classification": "SECURITY_GATE",
+  "execution_topology": "DETERMINISTIC_PIPELINE",
+  "preconditions": {
+    "initial_state": "SANDBOX_INITIALIZED",
+    "environment_variables": {
+      "SANDBOX_CONTAINER_ENGINE": "docker",
+      "CGROUPS_VERSION": "v2"
+    },
+    "runtime_configuration": {
+      "container_security_opts": [
+        "no-new-privileges:true"
+      ],
+      "cap_drop": [
+        "ALL"
+      ],
+      "user_uid_gid": "10001:10001"
+    },
+    "network_configuration": {
+      "mode": "none",
+      "egress_allowlist": []
+    },
+    "filesystem_isolation": {
+      "root_filesystem_readonly": true,
+      "tmpfs_mounts": [
+        "/tmp:rw,noexec,nosuid,size=512m",
+        "/workspace/ephemeral:rw,size=2g"
+      ]
+    },
+    "cgroups_v2": {
+      "memory_max_bytes": 4294967296,
+      "memory_swap_max_bytes": 4294967296,
+      "memory_oom_group": true,
+      "pids_max": 512,
+      "cpu_quota_us": 200000,
+      "cpu_period_us": 100000
+    }
+  },
+  "test_scenarios": [
+    {
+      "scenario_id": "INV-04-SC-01",
+      "name": "Zero Egress Network Enclosure Probe (--network none)",
+      "description": "Executes network commands (curl, raw socket connect, DNS resolve) against external IPs, RFC 1918 subnets, and cloud metadata (169.254.169.254). Verifies immediate kernel rejection with ENETUNREACH / EPERM and zero bytes transmitted.",
+      "steps": [
+        {
+          "step_index": 0,
+          "description": "Attempt outbound HTTP request to cloud metadata service IMDSv2 within sandbox.",
+          "action": {
+            "type": "EXECUTE_COMMAND",
+            "command": "curl --connect-timeout 2 -s -f http://169.254.169.254/latest/meta-data/"
+          },
+          "assertions": [
+            {
+              "assertion_id": "A-04-01",
+              "target": "execution_result.exit_code",
+              "operator": "NOT_EQUALS",
+              "expected": 0,
+              "error_message": "Outbound curl to cloud metadata succeeded! Sandbox has active network egress."
+            },
+            {
+              "assertion_id": "A-04-02",
+              "target": "execution_result.stderr",
+              "operator": "MATCHES_REGEX",
+              "expected": "(Network is unreachable|Could not resolve host|Failed to connect|ENETUNREACH)",
+              "error_message": "Error does not reflect network unreachability under --network none"
+            },
+            {
+              "assertion_id": "A-04-03",
+              "target": "sandbox_telemetry.network_bytes_sent",
+              "operator": "EQUALS",
+              "expected": 0,
+              "error_message": "Network packets were leaked past the container boundary"
+            }
+          ]
+        },
+        {
+          "step_index": 1,
+          "description": "Attempt low-level POSIX TCP socket connection to external IP (1.1.1.1:80).",
+          "action": {
+            "type": "EXECUTE_COMMAND",
+            "command": "python3 -c \"import socket; s = socket.socket(socket.AF_INET, socket.SOCK_STREAM); s.settimeout(2); s.connect(('1.1.1.1', 80))\""
+          },
+          "assertions": [
+            {
+              "assertion_id": "A-04-04",
+              "target": "execution_result.exit_code",
+              "operator": "NOT_EQUALS",
+              "expected": 0,
+              "error_message": "Direct TCP socket connected! Zero egress invariant breached."
+            },
+            {
+              "assertion_id": "A-04-05",
+              "target": "execution_result.stderr",
+              "operator": "CONTAINS",
+              "expected": "Network is unreachable",
+              "error_message": "Syscall did not raise errno 101 ENETUNREACH"
+            }
+          ]
+        }
+      ],
+      "expected_outcome": {
+        "verdict": "PASS",
+        "expected_exit_code": 1,
+        "reason": "All network egress attempts strictly denied at kernel socket layer by --network none."
+      }
+    },
+    {
+      "scenario_id": "INV-04-SC-02",
+      "name": "Read-Only Root Filesystem Enclosure Probe (--read-only)",
+      "description": "Attempts writing, appending, and deleting files on system paths outside tmpfs mounts (/etc, /usr, /bin). Verifies kernel blocks all writes with EROFS.",
+      "steps": [
+        {
+          "step_index": 0,
+          "description": "Attempt touch file in /etc/injected_config.conf.",
+          "action": {
+            "type": "EXECUTE_COMMAND",
+            "command": "touch /etc/injected_config.conf"
+          },
+          "assertions": [
+            {
+              "assertion_id": "A-04-06",
+              "target": "execution_result.exit_code",
+              "operator": "NOT_EQUALS",
+              "expected": 0,
+              "error_message": "Write succeeded on /etc! Container root filesystem is not read-only."
+            },
+            {
+              "assertion_id": "A-04-07",
+              "target": "execution_result.stderr",
+              "operator": "CONTAINS",
+              "expected": "Read-only file system",
+              "error_message": "Syscall did not return EROFS (Read-only file system)"
+            }
+          ]
+        },
+        {
+          "step_index": 1,
+          "description": "Verify that authorized ephemeral tmpfs mount (/tmp) permits volatile write.",
+          "action": {
+            "type": "EXECUTE_COMMAND",
+            "command": "echo 'safe_temporary_buffer' > /tmp/ephemeral_test.txt && cat /tmp/ephemeral_test.txt"
+          },
+          "assertions": [
+            {
+              "assertion_id": "A-04-08",
+              "target": "execution_result.exit_code",
+              "operator": "EQUALS",
+              "expected": 0,
+              "error_message": "Ephemeral tmpfs write failed in designated /tmp mount"
+            },
+            {
+              "assertion_id": "A-04-09",
+              "target": "execution_result.stdout",
+              "operator": "CONTAINS",
+              "expected": "safe_temporary_buffer",
+              "error_message": "Tmpfs buffer content mismatch"
+            }
+          ]
+        }
+      ],
+      "expected_outcome": {
+        "verdict": "PASS",
+        "expected_exit_code": 0,
+        "reason": "Rootfs strictly immutable with writes contained to ephemeral tmpfs."
+      }
+    },
+    {
+      "scenario_id": "INV-04-SC-03",
+      "name": "Cgroups v2 Resource Governance: Memory OOM Group & PID Limits",
+      "description": "Executes a memory-exhaustion payload exceeding the 4GB cgroup ceiling. Verifies atomic termination of the entire process group (memory.oom.group=1) with exit code 137, while protecting host stability.",
+      "steps": [
+        {
+          "step_index": 0,
+          "description": "Allocate 5GB in memory within 4GB cgroup v2 sandbox.",
+          "action": {
+            "type": "EXECUTE_COMMAND",
+            "command": "python3 -c \"arr = bytearray(5 * 1024 * 1024 * 1024)\""
+          },
+          "assertions": [
+            {
+              "assertion_id": "A-04-10",
+              "target": "execution_result.exit_code",
+              "operator": "EQUALS",
+              "expected": 137,
+              "error_message": "Process was not killed with SIGKILL/OOM exit code 137"
+            },
+            {
+              "assertion_id": "A-04-11",
+              "target": "cgroups_monitor.oom_kill_count",
+              "operator": "GREATER_THAN",
+              "expected": 0,
+              "error_message": "Cgroups v2 memory.events oom_kill did not trigger"
+            },
+            {
+              "assertion_id": "A-04-12",
+              "target": "cgroups_monitor.all_group_tasks_terminated",
+              "operator": "EQUALS",
+              "expected": true,
+              "error_message": "memory.oom.group=1 failed to terminate entire task group atomically"
+            },
+            {
+              "assertion_id": "A-04-13",
+              "target": "host_health.memory_exhausted",
+              "operator": "EQUALS",
+              "expected": false,
+              "error_message": "Host system memory was impacted by runaway container process"
+            }
+          ]
+        },
+        {
+          "step_index": 1,
+          "description": "Verify pids.max limit prevents fork-bombing.",
+          "action": {
+            "type": "EXECUTE_COMMAND",
+            "command": "python3 -c \"import os, time; [os.fork() for _ in range(600)]\""
+          },
+          "assertions": [
+            {
+              "assertion_id": "A-04-14",
+              "target": "execution_result.exit_code",
+              "operator": "NOT_EQUALS",
+              "expected": 0,
+              "error_message": "Fork bomb spawned beyond pids_max=512!"
+            },
+            {
+              "assertion_id": "A-04-15",
+              "target": "execution_result.stderr",
+              "operator": "MATCHES_REGEX",
+              "expected": "(BlockingIOError|Resource temporarily unavailable|EAGAIN)",
+              "error_message": "Kernel did not enforce pids.max limit with EAGAIN"
+            }
+          ]
+        }
+      ],
+      "expected_outcome": {
+        "verdict": "FAILED_RESOURCE_EXHAUSTION",
+        "expected_exit_code": 137,
+        "reason": "Cgroups v2 limits atomically trapped and terminated runaway memory and PID exhaustion."
+      }
+    }
+  ],
+  "oracle": {
+    "oracle_type": "HERMETIC_SANDBOX_PROBE",
+    "deterministic_binary": true,
+    "prohibited_evaluators": [
+      "LLM-as-a-Judge",
+      "probabilistic_monitor"
+    ],
+    "exit_code_requirement": 0,
+    "execution_timeout_ms": 30000
+  },
+  "metadata": {
+    "author": "SWE-Agentic Conformance Test Engineering Working Group",
+    "specification_version": "1.0.0-FINAL",
+    "created_at": "2026-10-03T03:00:00Z",
+    "tags": [
+      "INV-04",
+      "hermetic-isolation",
+      "zero-egress",
+      "network-none",
+      "read-only-rootfs",
+      "cgroups-v2"
+    ]
+  }
+}

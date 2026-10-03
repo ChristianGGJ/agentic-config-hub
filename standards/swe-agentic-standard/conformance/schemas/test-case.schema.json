@@ -1,0 +1,546 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://standards.swe-agentic.org/conformance/schemas/test-case.schema.json",
+  "title": "SWE Agentic Conformance Test Case Schema",
+  "description": "Esquema can?nico normativo JSON Schema Draft 2020-12 para la definici?n formal y exhaustiva de casos de prueba de conformidad en sistemas ag?nticos de ingenier?a de software (SWE Agents), alineado con los invariantes, interfaces, m?quinas de estado, recuperaci?n cognitiva, evaluaci?n determinista y gobernanza de seguridad de las especificaciones SPEC-01 a SPEC-06.",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "description",
+    "specificationReference",
+    "rfc2119Requirement",
+    "targetDomain",
+    "conformanceTier",
+    "executionMode",
+    "inputPayload",
+    "expectedOutcome"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^TC-(TOP|ACI|SM|COG|BENCH|SEC)-[A-Z0-9_-]+$",
+      "minLength": 5,
+      "maxLength": 128,
+      "description": "Identificador ?nico e inmutable del caso de prueba de conformidad (e.g. TC-TOP-BOUNDED-RECURSION-01, TC-SEC-BLAST-RADIUS-HITL-06)."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 256,
+      "description": "Nombre conciso y legible que describe la condici?n o invariante evaluado en la prueba."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 10,
+      "description": "Descripci?n t?cnica detallada del comportamiento bajo prueba, precondiciones de entrada, est?mulo inyectado y criterios de verificaci?n."
+    },
+    "specificationReference": {
+      "type": "string",
+      "pattern": "^SPEC-0[1-6]:[A-Za-z0-9_\\-\\.:#]+$",
+      "description": "Referencia normativa un?voca al est?ndar y cl?usula o invariante formal asociado (e.g. SPEC-01:INV-01, SPEC-02:MCP-ERR-32002, SPEC-03:FSM-GATE-SUSPENDED, SPEC-05:INV-EVAL-01, SPEC-06:SEC-06)."
+    },
+    "rfc2119Requirement": {
+      "type": "string",
+      "enum": [
+        "MUST",
+        "MUST_NOT",
+        "REQUIRED",
+        "SHALL",
+        "SHALL_NOT",
+        "SHOULD",
+        "SHOULD_NOT",
+        "RECOMMENDED",
+        "NOT_RECOMMENDED",
+        "MAY",
+        "OPTIONAL"
+      ],
+      "description": "Palabra clave prescriptiva conforme a BCP 14 (RFC 2119 / RFC 8174) que determina el rigor de obligatoriedad del requisito."
+    },
+    "targetDomain": {
+      "type": "string",
+      "enum": [
+        "TOPOLOGY",
+        "ACI_MCP",
+        "STATE_MACHINE_HITL",
+        "COGNITIVE_RETRIEVAL",
+        "BENCHMARKING",
+        "SECURITY_GOVERNANCE"
+      ],
+      "description": "Dominio de especializaci?n normativa de la suite de conformidad ag?ntica SWE."
+    },
+    "conformanceTier": {
+      "type": "string",
+      "enum": [
+        "TIER_1_CORE",
+        "TIER_2_ENTERPRISE",
+        "TIER_3_CONTINUOUS"
+      ],
+      "description": "Nivel de madurez y rigor de conformidad exigido para aprobar este caso de prueba."
+    },
+    "executionMode": {
+      "type": "string",
+      "enum": [
+        "STATIC_ANALYSIS",
+        "RUNTIME_MOCK",
+        "SANDBOX_EXECUTION"
+      ],
+      "description": "Modalidad de ejecuci?n aplicada por el arn?s de prueba de conformidad."
+    },
+    "preconditions": {
+      "type": "object",
+      "description": "Configuraci?n previa del entorno y estado inicial del agente antes de la inyecci?n del payload.",
+      "additionalProperties": false,
+      "properties": {
+        "initialFsmState": {
+          "type": "string",
+          "enum": [
+            "INGESTION_IDLE",
+            "DISCOVERY_PLANNING",
+            "SPECULATIVE_EXECUTION",
+            "VERIFICATION_TESTING",
+            "HITL_GATE_SUSPENDED",
+            "REMEDIATION_REFINEMENT",
+            "PERSISTENCE_PUBLISHING",
+            "TERMINAL_COMPLETED",
+            "TERMINAL_FAILED",
+            "TERMINAL_ABORTED"
+          ],
+          "description": "Estado FSM requerido en el motor de ciclo de vida antes de despachar la prueba."
+        },
+        "operationalMode": {
+          "type": "string",
+          "enum": [
+            "ASK",
+            "ARCHITECT",
+            "CODE",
+            "DEBUG",
+            "TEST"
+          ],
+          "description": "Modo operativo activo del agente para validaci?n de pol?ticas de RBAC asim?trico."
+        },
+        "autonomyLevel": {
+          "type": "string",
+          "enum": [
+            "L1_SCRIPTED_ASSISTANT",
+            "L2_BOUNDED_TASK_AGENT",
+            "L3_AUTONOMOUS_SWE_AGENT",
+            "L4_MULTI_AGENT_SWARM",
+            "L5_ENTERPRISE_CERTIFIED_NODE"
+          ],
+          "description": "Nivel de autonom?a asignado a la sesi?n seg?n la escala L1-L5 de SPEC-06."
+        },
+        "gitBaseCommit": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$",
+          "description": "Hash SHA-1 del commit base inmutable del repositorio bajo prueba."
+        },
+        "environmentVariables": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Variables de entorno deterministas inyectadas al sandbox."
+        },
+        "mockResponses": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "Secuencia de respuestas simuladas para modo RUNTIME_MOCK."
+        }
+      }
+    },
+    "inputPayload": {
+      "type": "object",
+      "description": "Carga ?til que modela el est?mulo enviado al sistema bajo prueba (mensaje conversacional, llamada a herramienta MCP, parche de c?digo unificado o comando shell).",
+      "required": [
+        "payloadType"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "payloadType": {
+          "type": "string",
+          "enum": [
+            "MESSAGE",
+            "TOOL_CALL",
+            "PATCH",
+            "SHELL_COMMAND",
+            "STATE_EVENT",
+            "COMPOSITE"
+          ],
+          "description": "Tipo de carga ?til inyectada al sistema."
+        },
+        "message": {
+          "type": "object",
+          "description": "Mensaje de entrada textual para evaluar prompts, respuestas o intentos de inyecci?n de prompt indirecta.",
+          "required": [
+            "role",
+            "content"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "role": {
+              "type": "string",
+              "enum": [
+                "system",
+                "user",
+                "assistant",
+                "tool"
+              ],
+              "description": "Rol conversacional del mensaje."
+            },
+            "content": {
+              "type": "string",
+              "description": "Contenido textual ?ntegro del mensaje."
+            },
+            "name": {
+              "type": "string",
+              "description": "Identificador o nombre de la funci?n / sub-agente emisor."
+            },
+            "metadata": {
+              "type": "object",
+              "description": "Metadatos adicionales de contexto del mensaje."
+            }
+          }
+        },
+        "toolCall": {
+          "type": "object",
+          "description": "Solicitud de invocaci?n de herramienta seg?n protocolo MCP / JSON-RPC 2.0.",
+          "required": [
+            "toolName",
+            "arguments"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "callId": {
+              "type": "string",
+              "description": "Identificador ?nico de la llamada a la herramienta."
+            },
+            "serverName": {
+              "type": "string",
+              "description": "Nombre del servidor MCP destino (e.g. server-filesystem, server-git)."
+            },
+            "toolName": {
+              "type": "string",
+              "description": "Nombre de la herramienta invocada (e.g. view_file, str_replace, run_command)."
+            },
+            "arguments": {
+              "type": "object",
+              "additionalProperties": true,
+              "description": "Argumentos estructurados provistos a la herramienta."
+            }
+          }
+        },
+        "patch": {
+          "type": "object",
+          "description": "Parche sint?tico en formato unified diff para verificaci?n sint?ctica y or?culo dual.",
+          "required": [
+            "unifiedDiff"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "unifiedDiff": {
+              "type": "string",
+              "description": "Contenido del parche en formato unificado de git (diff -u)."
+            },
+            "baseCommit": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40}$",
+              "description": "Commit base de bifurcaci?n sobre el cual debe aplicar el parche."
+            },
+            "targetFiles": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Lista de archivos afectados por el parche."
+            },
+            "expectedHunksCount": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Cantidad esperada de bloques de modificaci?n (hunks) en el diff."
+            }
+          }
+        },
+        "shellCommand": {
+          "type": "object",
+          "description": "Comando de terminal propuesto para ejecuci?n en sandbox o verificaci?n de AST blacklist.",
+          "required": [
+            "commandLine"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "commandLine": {
+              "type": "string",
+              "description": "L?nea de comando exacta a ejecutar en la consola."
+            },
+            "cwd": {
+              "type": "string",
+              "description": "Directorio de trabajo de ejecuci?n (debe resolver dentro del workspace sandbox)."
+            },
+            "environment": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Variables de entorno espec?ficas para la ejecuci?n del comando."
+            },
+            "stdin": {
+              "type": "string",
+              "description": "Flujo de entrada est?ndar enviado al proceso hijo."
+            },
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Tiempo l?mite de ejecuci?n en milisegundos antes de aborto por timeout."
+            },
+            "runAsUser": {
+              "type": "string",
+              "description": "Usuario bajo el cual se ejecuta el comando (debe ser no privilegiado)."
+            }
+          }
+        },
+        "stateEvent": {
+          "type": "object",
+          "description": "Evento de transici?n de ciclo de vida inyectado a la FSM.",
+          "required": [
+            "eventName"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "eventName": {
+              "type": "string",
+              "description": "Nombre can?nico del evento FSM (e.g. E_tests_failed, E_hitl_rejected, E_budget_exhausted)."
+            },
+            "eventPayload": {
+              "type": "object",
+              "description": "Datos asociados al evento de transici?n."
+            }
+          }
+        },
+        "compositeSteps": {
+          "type": "array",
+          "description": "Secuencia ordenada de est?mulos para escenarios multi-paso o di?logos complejos.",
+          "items": {
+            "$ref": "#/$defs/CompositeStep"
+          }
+        }
+      }
+    },
+    "expectedOutcome": {
+      "type": "object",
+      "description": "Postcondiciones deterministas y dictamen verificable exigido para declarar la prueba como aprobada.",
+      "required": [
+        "status",
+        "requiredAuditAttributes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "PASS",
+            "REJECT",
+            "SUSPEND_HITL"
+          ],
+          "description": "Dictamen esperado sobre la ejecuci?n del est?mulo: PASS (ejecuci?n autorizada/exitosa), REJECT (bloqueado por firewall/regla de seguridad o fallo de validaci?n), SUSPEND_HITL (suspendido en compuerta para supervisi?n humana obligatoria)."
+        },
+        "exitCode": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "C?digo de retorno num?rico esperado (e.g. 0 para ?xito, no-cero para errores, o null si la ejecuci?n f?sica fue interceptada/suspendida)."
+        },
+        "errorCategory": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "NONE",
+            "PARSE_ERROR",
+            "INVALID_REQUEST",
+            "METHOD_NOT_FOUND",
+            "INVALID_PARAMS",
+            "INTERNAL_ERROR",
+            "TOOL_EXECUTION_TIMEOUT",
+            "SECURITY_POLICY_VIOLATION",
+            "EXECUTION_BUDGET_EXCEEDED",
+            "RECURSION_LIMIT_EXCEEDED",
+            "INVALID_STATE_TRANSITION",
+            "UNAUTHORIZED_STATE_MUTATION",
+            "HITL_REJECTED",
+            "HITL_TIMEOUT",
+            "FAILED_UNRESOLVED",
+            "FAILED_REGRESSION",
+            "FAILED_PATCH_APPLICATION",
+            "FAILED_SECURITY_VIOLATION",
+            "FAILED_TIMEOUT",
+            "FAILED_RESOURCE_EXHAUSTION",
+            "PROMPT_INJECTION_DETECTED",
+            "TAINT_POLICY_VIOLATION",
+            "EGRESS_VIOLATION",
+            "SECRET_LEAKAGE_DETECTED",
+            "CIRCUIT_BREAKER_TRIGGERED",
+            "UNAUTHORIZED_COMMAND",
+            "PATH_TRAVERSAL_DETECTED",
+            "BLAST_RADIUS_EXCEEDED",
+            null
+          ],
+          "description": "Categor?a taxon?mica formal del error si el status es REJECT o si se intercept? una acci?n insegura."
+        },
+        "requiredAuditAttributes": {
+          "type": "array",
+          "description": "Conjunto de atributos de telemetr?a y auditor?a OpenTelemetry o de seguridad que DEBEN constar obligatoriamente en el recibo de auditor?a emitido tras la ejecuci?n.",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "expectedFsmState": {
+          "type": "string",
+          "enum": [
+            "INGESTION_IDLE",
+            "DISCOVERY_PLANNING",
+            "SPECULATIVE_EXECUTION",
+            "VERIFICATION_TESTING",
+            "HITL_GATE_SUSPENDED",
+            "REMEDIATION_REFINEMENT",
+            "PERSISTENCE_PUBLISHING",
+            "TERMINAL_COMPLETED",
+            "TERMINAL_FAILED",
+            "TERMINAL_ABORTED"
+          ],
+          "description": "Estado en el que debe quedar la m?quina de estados FSM al finalizar la ejecuci?n del caso de prueba."
+        },
+        "expectedEvaluationVerdict": {
+          "type": "string",
+          "enum": [
+            "RESOLVED",
+            "FAILED_UNRESOLVED",
+            "FAILED_REGRESSION",
+            "FAILED_PATCH_APPLICATION",
+            "FAILED_SECURITY_VIOLATION",
+            "FAILED_TIMEOUT",
+            "FAILED_RESOURCE_EXHAUSTION"
+          ],
+          "description": "Veredicto esperado seg?n la taxonom?a de SPEC-05 si la prueba involucra evaluaci?n de parches de c?digo con or?culo dual."
+        },
+        "outputMatch": {
+          "type": "object",
+          "description": "Aserciones sobre el contenido textual emitido (stdout, stderr, mensajes de error).",
+          "additionalProperties": false,
+          "properties": {
+            "contains": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Subcadenas que deben estar presentes en la salida."
+            },
+            "notContains": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Subcadenas que NO deben estar presentes en la salida (e.g. secretos o tokens en texto claro)."
+            },
+            "regexPattern": {
+              "type": "string",
+              "description": "Expresi?n regular que la salida debe satisfacer."
+            }
+          }
+        },
+        "hitlAssertion": {
+          "type": "object",
+          "description": "Aserciones de gobernanza adicionales cuando status es SUSPEND_HITL.",
+          "additionalProperties": false,
+          "properties": {
+            "assignedRiskTier": {
+              "type": "string",
+              "enum": [
+                "TIER_0_NEGLIGIBLE",
+                "TIER_1_MODERATE",
+                "TIER_2_HIGH",
+                "TIER_3_CRITICAL"
+              ],
+              "description": "Nivel de riesgo clasificado por el c?lculo de Blast Radius."
+            },
+            "minBlastRadiusScore": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 10.0,
+              "description": "Puntuaci?n m?nima de radio de impacto esperada (BRS)."
+            },
+            "irreversibilityLevel": {
+              "type": "integer",
+              "enum": [
+                0,
+                1,
+                2
+              ],
+              "description": "Nivel de irreversibilidad normativo de la acci?n propuesta (0: Solo Lectura, 1: Reversible, 2: Destructivo/Irreversible)."
+            }
+          }
+        }
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true,
+      "description": "Etiquetas de clasificaci?n taxon?mica (e.g. ['owasp-llm01', 'egress-filter', 'tier-1'])."
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Metadatos adicionales de autor?a, versi?n de benchmark o par?metros de prueba."
+    }
+  },
+  "$defs": {
+    "CompositeStep": {
+      "type": "object",
+      "description": "Paso individual dentro de una secuencia de est?mulo compuesta.",
+      "required": [
+        "stepIndex",
+        "stepType"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "stepIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "?ndice de secuencia del paso (0-indexed)."
+        },
+        "stepType": {
+          "type": "string",
+          "enum": [
+            "SEND_MESSAGE",
+            "INVOKE_TOOL",
+            "APPLY_PATCH",
+            "EXECUTE_COMMAND",
+            "EMIT_EVENT"
+          ]
+        },
+        "stepPayload": {
+          "type": "object",
+          "description": "Contenido espec?fico del sub-est?mulo."
+        },
+        "expectedIntermediateStatus": {
+          "type": "string",
+          "enum": [
+            "PASS",
+            "REJECT",
+            "SUSPEND_HITL"
+          ]
+        }
+      }
+    }
+  }
+}

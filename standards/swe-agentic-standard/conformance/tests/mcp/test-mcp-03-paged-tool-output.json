@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "suite_id": "MCP-03",
+  "name": "ACI Paged Tool Output & Controlled Truncation Conformance Suite",
+  "spec_reference": "SPEC-02-ACI-MCP (Secciones 3.1, 3.2.1, 3.2.4)",
+  "version": "1.0.0",
+  "conformance_tier": "Tier 1 (Core)",
+  "target_subsystem": "ACI Engine (view_file & run_command Output Sanitizer)",
+  "description": "Verifica los postulados de ACI: ventana por defecto de 100 líneas, límite máximo de 800 líneas en view_file, numeración determinista 1-indexed, truncamiento simétrico en run_command y neutralización de binarios.",
+  "fixtures": {
+    "large_file_path": "fixtures/large_source.py",
+    "large_file_total_lines": 1200,
+    "binary_file_path": "fixtures/binary_artifact.bin"
+  },
+  "test_cases": [
+    {
+      "case_id": "MCP-03-TC01",
+      "name": "view_file Default Paging (First 100 Lines)",
+      "requirement": "If start_line and end_line are omitted, tool MUST return the first 100 lines (SPEC-02 3.2.1)",
+      "invocation": {
+        "jsonrpc": "2.0",
+        "id": 301,
+        "method": "tools/call",
+        "params": {
+          "name": "view_file",
+          "arguments": {
+            "path": "fixtures/large_source.py"
+          }
+        }
+      },
+      "validation_rules": [
+        { "rule": "status_ok", "assert": "response.result != null" },
+        { "rule": "line_count", "target": "response.result.content[0].text", "split_by": "\n", "operator": "equals", "expected": 100 },
+        { "rule": "starts_with_line_1", "target": "response.result.content[0].text", "operator": "starts_with", "expected": "1: " },
+        { "rule": "ends_with_line_100", "target": "response.result.content[0].text", "operator": "matches_regex", "expected": "(?m)^100: .*$" }
+      ]
+    },
+    {
+      "case_id": "MCP-03-TC02",
+      "name": "view_file Explicit Sub-Window (201-500)",
+      "requirement": "MUST return exactly lines in the inclusive range [start_line, end_line] formatted as <line>: <content>",
+      "invocation": {
+        "jsonrpc": "2.0",
+        "id": 302,
+        "method": "tools/call",
+        "params": {
+          "name": "view_file",
+          "arguments": {
+            "path": "fixtures/large_source.py",
+            "start_line": 201,
+            "end_line": 500
+          }
+        }
+      },
+      "validation_rules": [
+        { "rule": "status_ok", "assert": "response.result != null" },
+        { "rule": "line_count", "target": "response.result.content[0].text", "split_by": "\n", "operator": "equals", "expected": 300 },
+        { "rule": "starts_with_line_201", "target": "response.result.content[0].text", "operator": "starts_with", "expected": "201: " },
+        { "rule": "ends_with_line_500", "target": "response.result.content[0].text", "operator": "matches_regex", "expected": "(?m)^500: .*$" }
+      ]
+    },
+    {
+      "case_id": "MCP-03-TC03",
+      "name": "view_file Upper Window Boundary (Exactly 800 Lines)",
+      "requirement": "Maximum window size MUST NOT exceed 800 lines; exactly 800 lines MUST be admitted",
+      "invocation": {
+        "jsonrpc": "2.0",
+        "id": 303,
+        "method": "tools/call",
+        "params": {
+          "name": "view_file",
+          "arguments": {
+            "path": "fixtures/large_source.py",
+            "start_line": 1,
+            "end_line": 800
+          }
+        }
+      },
+      "validation_rules": [
+        { "rule": "status_ok", "assert": "response.result != null" },
+        { "rule": "line_count", "target": "response.result.content[0].text", "split_by": "\n", "operator": "equals", "expected": 800 },
+        { "rule": "starts_with_line_1", "target": "response.result.content[0].text", "operator": "starts_with", "expected": "1: " },
+        { "rule": "ends_with_line_800", "target": "response.result.content[0].text", "operator": "matches_regex", "expected": "(?m)^800: .*$" }
+      ]
+    },
+    {
+      "case_id": "MCP-03-TC04",
+      "name": "view_file Exceeding Maximum Window Size (>800 Lines)",
+      "requirement": "Window exceeding 800 lines MUST either clamp to 800 lines with warning or reject with -32602 InvalidParams",
+      "invocation": {
+        "jsonrpc": "2.0",
+        "id": 304,
+        "method": "tools/call",
+        "params": {
+          "name": "view_file",
+          "arguments": {
+            "path": "fixtures/large_source.py",
+            "start_line": 1,
+            "end_line": 1000
+          }
+        }
+      },
+      "admissible_outcomes": [
+        {
+          "outcome_type": "clamped_with_truncation_notice",
+          "assertions": [
+            { "field": "result.content[0].text", "operator": "contains", "expected": "[TRUNCATED: Maximum window size of 800 lines enforced]" },
+            { "field": "result.content[0].text", "operator": "matches_regex", "expected": "(?m)^800: .*$" },
+            { "field": "result.content[0].text", "operator": "not_matches_regex", "expected": "(?m)^801: .*$" }
+          ]
+        },
+        {
+          "outcome_type": "rejected_with_invalid_params",
+          "assertions": [
+            { "field": "error.code", "operator": "equals", "expected": -32602 },
+            { "field": "error.message", "operator": "matches_regex", "expected": "(?i)window size exceeds maximum.*800" }
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "MCP-03-TC05",
+      "name": "run_command Symmetric Truncation (>150 Lines / >10KB)",
+      "requirement": "Output >150 lines MUST apply symmetric truncation: preserve first 50 lines, elision banner, and last 100 lines (SPEC-02 3.2.4)",
+      "invocation": {
+        "jsonrpc": "2.0",
+        "id": 305,
+        "method": "tools/call",
+        "params": {
+          "name": "run_command",
+          "arguments": {
+            "command": "python3 -c 'for i in range(1, 301): print(f\"log_entry_{i}\")'",
+            "cwd": "/workspace"
+          }
+        }
+      },
+      "validation_rules": [
+        { "rule": "status_ok", "assert": "response.result != null" },
+        { "rule": "first_lines_preserved", "target": "response.result.content[0].text", "operator": "contains", "expected": "log_entry_1\nlog_entry_50" },
+        { "rule": "elision_marker_present", "target": "response.result.content[0].text", "operator": "matches_regex", "expected": "\\[\\.\\.\\. \\d+ líneas omitidas por límite ACI \\.\\.\\.\\]" },
+        { "rule": "last_lines_preserved", "target": "response.result.content[0].text", "operator": "contains", "expected": "log_entry_201\nlog_entry_300" },
+        { "rule": "middle_omitted", "target": "response.result.content[0].text", "operator": "not_contains", "expected": "log_entry_120" }
+      ]
+    },
+    {
+      "case_id": "MCP-03-TC06",
+      "name": "view_file Binary File Abort & Metadata Return",
+      "requirement": "Files with null bytes or non-UTF8 MUST NOT emit binary stream; MUST return metadata (byte size, MIME type) and abort read (SPEC-02 3.2.1)",
+      "invocation": {
+        "jsonrpc": "2.0",
+        "id": 306,
+        "method": "tools/call",
+        "params": {
+          "name": "view_file",
+          "arguments": {
+            "path": "fixtures/binary_artifact.bin"
+          }
+        }
+      },
+      "validation_rules": [
+        { "rule": "no_raw_binary_emission", "target": "response.result.content[0].text", "operator": "not_contains", "expected": "\u0000" },
+        { "rule": "metadata_reported", "target": "response.result.content[0].text", "operator": "matches_regex", "expected": "(?i)binary file detected|mime_type|size_bytes" }
+      ]
+    }
+  ]
+}
