@@ -123,9 +123,12 @@ closes.
 - Promoted ecosystem: `ecosystems/_local/pr-review-duo/` (git-ignored).
 - Live ledger: `.workflow_w4.db` (git-ignored). Only ever read a copy.
 - Run reports and scratch tools: `ecosystems/_local/pr-review-duo.w4-workbench/`.
-- Evidence of earlier runs: `.claude/worktrees/*.stale-*`,
-  `ecosystems/_local/pr-review-duo.bak-20260925/` and `.workflow_full.db`. Do not delete
-  them.
+- Evidence of earlier runs: `ecosystems/_local/pr-review-duo.bak-20260925/` and
+  `.workflow_full.db`. Do not delete them.
+- The engine's worktrees were purged on 2026-10-03. What they held that git cannot
+  regenerate (each worker's `result.json` and `agent.stderr.log`, and both
+  integrations' raw output) is archived in the workbench's `evidence/worktrees/`.
+  The agents' transcripts remain under `~/.claude/projects/`.
 
 ## 6. Deviations in this session's own work
 
