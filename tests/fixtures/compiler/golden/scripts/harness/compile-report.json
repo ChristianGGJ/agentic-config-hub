@@ -1,0 +1,645 @@
+{
+  "agents": [
+    {
+      "body_sha256": "62cd661c13060085526553841a12b90cc316d0fce2bc585f70bd0698399eb219",
+      "domain": "security",
+      "extras": {},
+      "fields": {
+        "body": {
+          "antigravity": "mapped:body",
+          "claude-code": "mapped:body"
+        },
+        "description": {
+          "antigravity": "mapped:description",
+          "claude-code": "mapped:description"
+        },
+        "domain": {
+          "antigravity": "recorded:report",
+          "claude-code": "recorded:report"
+        },
+        "isolation": {
+          "antigravity": "mapped:none",
+          "claude-code": "mapped:none"
+        },
+        "limits.max_turns": {
+          "antigravity": "recorded:human-gate",
+          "claude-code": "mapped:maxTurns"
+        },
+        "model_tier": {
+          "antigravity": "collapsed:pro",
+          "claude-code": "mapped:model"
+        },
+        "name": {
+          "antigravity": "mapped:name",
+          "claude-code": "mapped:name"
+        },
+        "role": {
+          "antigravity": "mapped:commandExecutionPolicy",
+          "claude-code": "mapped:disallowedTools"
+        },
+        "session_types.gate": {
+          "antigravity": "launch-line",
+          "claude-code": "launch-line"
+        },
+        "session_types.supervised": {
+          "antigravity": "launch-line",
+          "claude-code": "launch-line"
+        },
+        "tools": {
+          "antigravity": "mapped:tools",
+          "claude-code": "mapped:tools+disallowedTools"
+        }
+      },
+      "harness_sections": [],
+      "isolation": "none",
+      "launch": {
+        "antigravity": {
+          "gate": "Request review in the app, or request-review and asks-for-review in agy; a person answers",
+          "supervised": "the Antigravity app or the agy TUI; a person watches and answers prompts"
+        },
+        "claude-code": {
+          "gate": "Manual mode on the desktop or the default mode in the terminal on that step, so every prompt reaches a person (D-21); --restricted alone does not qualify (CC-56, CC-64)",
+          "supervised": "desktop app or terminal; a person watches and answers prompts; auto mode stays allowed outside gate steps (D-23)"
+        }
+      },
+      "limits": {
+        "max_turns": 30
+      },
+      "model_tier": "deep",
+      "name": "fx-audit",
+      "outputs": {
+        "antigravity": {
+          "path": ".agents/agents/fx-audit.md",
+          "sha256": "8bcf33f588f661ed0394cbfd33e7406a6e389cdf203b26dce623bc387785aeaa"
+        },
+        "claude-code": {
+          "path": ".claude/agents/fx-audit.md",
+          "sha256": "7614427fb73d8e8346426883034d6a04abdba08eeebbf970ddfd77546f44d7f0"
+        }
+      },
+      "role": "audit",
+      "session_types": [
+        "supervised",
+        "gate"
+      ],
+      "skills": [],
+      "source": "sources/fx-audit.md",
+      "source_sha256": "5dc5bc6d4aeaa5c05d2e21e30161e8461c5c29b126ad04d7790387a4d57f2cff",
+      "tools": [
+        "read"
+      ],
+      "warnings": [
+        {
+          "code": "W-COLLAPSE",
+          "field": "model_tier",
+          "harness": "antigravity",
+          "message": "tiers deep and standard map to the one native value pro"
+        },
+        {
+          "code": "W-RESIDUAL",
+          "field": "limits.max_turns",
+          "harness": "antigravity",
+          "message": "Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)"
+        }
+      ]
+    },
+    {
+      "body_sha256": "56bc57d3d6386e816215c74d849d4d34fe3a4e90a420b88127b015fd6ff7f13f",
+      "domain": "engineering",
+      "extras": {
+        "antigravity": {},
+        "claude": {
+          "effort": "low"
+        }
+      },
+      "fields": {
+        "body": {
+          "antigravity": "mapped:body",
+          "claude-code": "mapped:body"
+        },
+        "description": {
+          "antigravity": "mapped:description",
+          "claude-code": "mapped:description"
+        },
+        "domain": {
+          "antigravity": "recorded:report",
+          "claude-code": "recorded:report"
+        },
+        "extras.claude.effort": {
+          "claude-code": "harness-only:effort"
+        },
+        "isolation": {
+          "antigravity": "mapped:none",
+          "claude-code": "mapped:none"
+        },
+        "limits.budget.seconds": {
+          "antigravity": "recorded:human-gate",
+          "claude-code": "recorded:human-gate"
+        },
+        "limits.budget.usd": {
+          "antigravity": "recorded:human-gate",
+          "claude-code": "launch-line"
+        },
+        "limits.max_turns": {
+          "antigravity": "recorded:human-gate",
+          "claude-code": "mapped:maxTurns"
+        },
+        "model_tier": {
+          "antigravity": "mapped:model",
+          "claude-code": "mapped:model"
+        },
+        "name": {
+          "antigravity": "mapped:name",
+          "claude-code": "mapped:name"
+        },
+        "role": {
+          "antigravity": "mapped:commandExecutionPolicy",
+          "claude-code": "mapped:disallowedTools"
+        },
+        "session_types.supervised": {
+          "antigravity": "launch-line",
+          "claude-code": "launch-line"
+        },
+        "session_types.unattended": {
+          "antigravity": "not-offered:D-24",
+          "claude-code": "launch-line"
+        },
+        "skills": {
+          "antigravity": "mapped:skills",
+          "claude-code": "mapped:skills"
+        },
+        "tools": {
+          "antigravity": "mapped:tools",
+          "claude-code": "mapped:tools+disallowedTools"
+        }
+      },
+      "harness_sections": [],
+      "isolation": "none",
+      "launch": {
+        "antigravity": {
+          "supervised": "the Antigravity app or the agy TUI; a person watches and answers prompts",
+          "unattended": "not-offered:D-24"
+        },
+        "claude-code": {
+          "supervised": "desktop app or terminal; a person watches and answers prompts; auto mode stays allowed outside gate steps (D-23)",
+          "unattended": "claude -p --agent fx-discovery --permission-mode dontAsk --settings {manifest_rules} --permission-prompts none --max-turns 20 --max-budget-usd 1.5 --output-format json"
+        }
+      },
+      "limits": {
+        "budget": {
+          "seconds": 600,
+          "usd": 1.5
+        },
+        "max_turns": 20
+      },
+      "model_tier": "fast",
+      "name": "fx-discovery",
+      "outputs": {
+        "antigravity": {
+          "path": ".agents/agents/fx-discovery.md",
+          "sha256": "11904c92fbc5ad50e52c57565d4914024feeaa435f3f32918afd7c8e8010ca46"
+        },
+        "claude-code": {
+          "path": ".claude/agents/fx-discovery.md",
+          "sha256": "2e7f28c10973b90a92a47d8649f1cef7bcea55e04e0f2dc6f5bbb4570be442d5"
+        }
+      },
+      "role": "discovery",
+      "session_types": [
+        "supervised",
+        "unattended"
+      ],
+      "skills": [
+        "skills/fx-skill"
+      ],
+      "source": "sources/fx-discovery.md",
+      "source_sha256": "77633e56c10df1b54ca1094a6cb6ba83a8a1ad6b48a707b5f43f539a6da6600c",
+      "tools": [
+        "read"
+      ],
+      "warnings": [
+        {
+          "code": "W-RESIDUAL",
+          "field": "limits.budget.seconds",
+          "harness": "claude-code",
+          "message": "Claude Code measures no time ceiling (CC-45 offers only --max-budget-usd); the human gate covers it (D-27)"
+        },
+        {
+          "code": "W-HARNESS-ONLY",
+          "field": "extras.claude.effort",
+          "harness": "claude-code",
+          "message": "effort exists for claude-code only"
+        },
+        {
+          "code": "W-RESIDUAL",
+          "field": "limits.max_turns",
+          "harness": "antigravity",
+          "message": "Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)"
+        },
+        {
+          "code": "W-RESIDUAL",
+          "field": "limits.budget.usd",
+          "harness": "antigravity",
+          "message": "Antigravity has no native cost cap (AG-46); the human gate covers it (D-27)"
+        },
+        {
+          "code": "W-RESIDUAL",
+          "field": "limits.budget.seconds",
+          "harness": "antigravity",
+          "message": "an agy time ceiling (AG-41, --print-timeout) needs a headless line that D-24 does not offer; the human gate covers it (D-27)"
+        }
+      ]
+    },
+    {
+      "body_sha256": "9b7f3cbc2ced4077b26c7c4e02780eb09160af9bafc83e813ba155a9c6ffe8e8",
+      "domain": "engineering",
+      "extras": {},
+      "fields": {
+        "body": {
+          "antigravity": "mapped:body",
+          "claude-code": "mapped:body"
+        },
+        "description": {
+          "antigravity": "mapped:description",
+          "claude-code": "mapped:description"
+        },
+        "domain": {
+          "antigravity": "recorded:report",
+          "claude-code": "recorded:report"
+        },
+        "isolation": {
+          "antigravity": "mapped:none",
+          "claude-code": "mapped:none"
+        },
+        "limits.max_turns": {
+          "antigravity": "recorded:human-gate",
+          "claude-code": "mapped:maxTurns"
+        },
+        "model_tier": {
+          "antigravity": "collapsed:pro",
+          "claude-code": "mapped:model"
+        },
+        "name": {
+          "antigravity": "mapped:name",
+          "claude-code": "mapped:name"
+        },
+        "role": {
+          "antigravity": "mapped:commandExecutionPolicy",
+          "claude-code": "recorded:report"
+        },
+        "session_types.gate": {
+          "antigravity": "launch-line",
+          "claude-code": "launch-line"
+        },
+        "session_types.supervised": {
+          "antigravity": "launch-line",
+          "claude-code": "launch-line"
+        },
+        "tools": {
+          "antigravity": "mapped:tools",
+          "claude-code": "mapped:tools"
+        }
+      },
+      "harness_sections": [],
+      "isolation": "none",
+      "launch": {
+        "antigravity": {
+          "gate": "Request review in the app, or request-review and asks-for-review in agy; a person answers",
+          "supervised": "the Antigravity app or the agy TUI; a person watches and answers prompts"
+        },
+        "claude-code": {
+          "gate": "Manual mode on the desktop or the default mode in the terminal on that step, so every prompt reaches a person (D-21); --restricted alone does not qualify (CC-56, CC-64)",
+          "supervised": "desktop app or terminal; a person watches and answers prompts; auto mode stays allowed outside gate steps (D-23)"
+        }
+      },
+      "limits": {
+        "max_turns": 25
+      },
+      "model_tier": "deep",
+      "name": "fx-gate-keeper",
+      "outputs": {
+        "antigravity": {
+          "path": ".agents/agents/fx-gate-keeper.md",
+          "sha256": "628aac50649f48ac86c7fc6041d9aef7ddce31df77565151bf12403b7ffbee67"
+        },
+        "claude-code": {
+          "path": ".claude/agents/fx-gate-keeper.md",
+          "sha256": "64c10d05d4d24060f7418bdbbc7996f5cfd050668a4ece97f659a078ad319515"
+        }
+      },
+      "role": "gate_keeper",
+      "session_types": [
+        "supervised",
+        "gate"
+      ],
+      "skills": [],
+      "source": "sources/fx-gate-keeper.md",
+      "source_sha256": "52072fe13709ef255b59c317b7849751c38037e10d480a33f35818550ae1e06e",
+      "tools": [
+        "read",
+        "shell"
+      ],
+      "warnings": [
+        {
+          "code": "W-COLLAPSE",
+          "field": "model_tier",
+          "harness": "antigravity",
+          "message": "tiers deep and standard map to the one native value pro"
+        },
+        {
+          "code": "W-RESIDUAL",
+          "field": "limits.max_turns",
+          "harness": "antigravity",
+          "message": "Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)"
+        }
+      ]
+    },
+    {
+      "body_sha256": "d62a8e97cda0b40d9760c3fa1735075c9d31cf33cfdb402f566f10ad450aeb39",
+      "domain": "engineering",
+      "extras": {
+        "antigravity": {
+          "commandExecutionPolicy": "off",
+          "inheritCustomizations": true
+        }
+      },
+      "fields": {
+        "body": {
+          "antigravity": "mapped:body",
+          "claude-code": "mapped:body"
+        },
+        "description": {
+          "antigravity": "mapped:description",
+          "claude-code": "mapped:description"
+        },
+        "domain": {
+          "antigravity": "recorded:report",
+          "claude-code": "recorded:report"
+        },
+        "extras.antigravity.commandExecutionPolicy": {
+          "antigravity": "harness-only:commandExecutionPolicy"
+        },
+        "extras.antigravity.inheritCustomizations": {
+          "antigravity": "harness-only:inheritCustomizations"
+        },
+        "isolation": {
+          "antigravity": "recorded:human-gate",
+          "claude-code": "mapped:isolation"
+        },
+        "limits.max_turns": {
+          "antigravity": "recorded:human-gate",
+          "claude-code": "mapped:maxTurns"
+        },
+        "model_tier": {
+          "antigravity": "collapsed:pro",
+          "claude-code": "mapped:model"
+        },
+        "name": {
+          "antigravity": "mapped:name",
+          "claude-code": "mapped:name"
+        },
+        "role": {
+          "antigravity": "mapped:commandExecutionPolicy",
+          "claude-code": "recorded:report"
+        },
+        "session_types.supervised": {
+          "antigravity": "launch-line",
+          "claude-code": "launch-line"
+        },
+        "skills": {
+          "antigravity": "mapped:skills",
+          "claude-code": "mapped:skills"
+        },
+        "tools": {
+          "antigravity": "mapped:tools",
+          "claude-code": "mapped:tools"
+        }
+      },
+      "harness_sections": [
+        {
+          "harness": "claude-code",
+          "lines": 1
+        },
+        {
+          "harness": "antigravity",
+          "lines": 1
+        }
+      ],
+      "isolation": "worktree",
+      "launch": {
+        "antigravity": {
+          "supervised": "the Antigravity app or the agy TUI; a person watches and answers prompts"
+        },
+        "claude-code": {
+          "supervised": "desktop app or terminal; a person watches and answers prompts; auto mode stays allowed outside gate steps (D-23)"
+        }
+      },
+      "limits": {
+        "max_turns": 40
+      },
+      "model_tier": "standard",
+      "name": "fx-implementation",
+      "outputs": {
+        "antigravity": {
+          "path": ".agents/agents/fx-implementation.md",
+          "sha256": "5f15037081f9668d5d30794796b5e183b62fa5c1c8333fc0f6cfaabb031da126"
+        },
+        "claude-code": {
+          "path": ".claude/agents/fx-implementation.md",
+          "sha256": "8d274190a1af9434bd1a1bd35eedbe6bdd5310c5468dfdf4dafedf3725707e29"
+        }
+      },
+      "role": "implementation",
+      "session_types": [
+        "supervised"
+      ],
+      "skills": [
+        "skills/fx-skill"
+      ],
+      "source": "sources/fx-implementation.md",
+      "source_sha256": "ec23b59d60209781a6c1481566f797b642923a2525ca99525e27fad79181b531",
+      "tools": [
+        "read",
+        "write",
+        "shell"
+      ],
+      "warnings": [
+        {
+          "code": "W-COLLAPSE",
+          "field": "model_tier",
+          "harness": "antigravity",
+          "message": "tiers standard and deep map to the one native value pro"
+        },
+        {
+          "code": "W-RESIDUAL",
+          "field": "limits.max_turns",
+          "harness": "antigravity",
+          "message": "Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)"
+        },
+        {
+          "code": "W-RESIDUAL",
+          "field": "isolation",
+          "harness": "antigravity",
+          "message": "Antigravity takes the workspace mode from the parent (AG-15); the human gate covers it (D-27)"
+        },
+        {
+          "code": "W-HARNESS-ONLY",
+          "field": "extras.antigravity.commandExecutionPolicy",
+          "harness": "antigravity",
+          "message": "commandExecutionPolicy exists for antigravity only"
+        },
+        {
+          "code": "W-HARNESS-ONLY",
+          "field": "extras.antigravity.inheritCustomizations",
+          "harness": "antigravity",
+          "message": "inheritCustomizations exists for antigravity only"
+        }
+      ]
+    },
+    {
+      "body_sha256": "ab86d54bc6a8014483e5ff7878fed9ef6eb6eb6755aa35eaeb4c288727b8ffee",
+      "domain": "engineering",
+      "extras": {},
+      "fields": {
+        "body": {
+          "antigravity": "mapped:body",
+          "claude-code": "mapped:body"
+        },
+        "description": {
+          "antigravity": "mapped:description",
+          "claude-code": "mapped:description"
+        },
+        "domain": {
+          "antigravity": "recorded:report",
+          "claude-code": "recorded:report"
+        },
+        "isolation": {
+          "antigravity": "recorded:human-gate",
+          "claude-code": "mapped:isolation"
+        },
+        "limits.budget.usd": {
+          "antigravity": "recorded:human-gate",
+          "claude-code": "launch-line"
+        },
+        "limits.max_turns": {
+          "antigravity": "recorded:human-gate",
+          "claude-code": "mapped:maxTurns"
+        },
+        "model_tier": {
+          "antigravity": "collapsed:pro",
+          "claude-code": "mapped:model"
+        },
+        "name": {
+          "antigravity": "mapped:name",
+          "claude-code": "mapped:name"
+        },
+        "role": {
+          "antigravity": "mapped:commandExecutionPolicy",
+          "claude-code": "recorded:report"
+        },
+        "session_types.gate": {
+          "antigravity": "launch-line",
+          "claude-code": "launch-line"
+        },
+        "session_types.supervised": {
+          "antigravity": "launch-line",
+          "claude-code": "launch-line"
+        },
+        "session_types.unattended": {
+          "antigravity": "not-offered:D-24",
+          "claude-code": "launch-line"
+        },
+        "tools": {
+          "antigravity": "mapped:tools",
+          "claude-code": "mapped:tools"
+        }
+      },
+      "harness_sections": [],
+      "isolation": "worktree",
+      "launch": {
+        "antigravity": {
+          "gate": "Request review in the app, or request-review and asks-for-review in agy; a person answers",
+          "supervised": "the Antigravity app or the agy TUI; a person watches and answers prompts",
+          "unattended": "not-offered:D-24"
+        },
+        "claude-code": {
+          "gate": "Manual mode on the desktop or the default mode in the terminal on that step, so every prompt reaches a person (D-21); --restricted alone does not qualify (CC-56, CC-64)",
+          "supervised": "desktop app or terminal; a person watches and answers prompts; auto mode stays allowed outside gate steps (D-23)",
+          "unattended": "claude -p --agent fx-orchestrator --permission-mode dontAsk --settings {manifest_rules} --permission-prompts none --max-turns 60 --max-budget-usd 8 --output-format json"
+        }
+      },
+      "limits": {
+        "budget": {
+          "usd": 8
+        },
+        "max_turns": 60
+      },
+      "model_tier": "standard",
+      "name": "fx-orchestrator",
+      "outputs": {
+        "antigravity": {
+          "path": ".agents/agents/fx-orchestrator.md",
+          "sha256": "317dfac3eec553c799afa9b747d3d566975380a7126a5d400cf8a0c9f2424344"
+        },
+        "claude-code": {
+          "path": ".claude/agents/fx-orchestrator.md",
+          "sha256": "b3c9cb42c17d3e9d07a9a58f599777d6d2f2145eb2733a54c59c05538ede6e52"
+        }
+      },
+      "role": "orchestrator",
+      "session_types": [
+        "supervised",
+        "unattended",
+        "gate"
+      ],
+      "skills": [],
+      "source": "sources/fx-orchestrator.md",
+      "source_sha256": "5036e85f4b5d436f2af2de7e2a261df1cf95ba08a3d6b7aee93d14836f84ee30",
+      "tools": [
+        "read",
+        "write",
+        "agent_spawn"
+      ],
+      "warnings": [
+        {
+          "code": "W-COLLAPSE",
+          "field": "model_tier",
+          "harness": "antigravity",
+          "message": "tiers standard and deep map to the one native value pro"
+        },
+        {
+          "code": "W-RESIDUAL",
+          "field": "limits.max_turns",
+          "harness": "antigravity",
+          "message": "Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)"
+        },
+        {
+          "code": "W-RESIDUAL",
+          "field": "limits.budget.usd",
+          "harness": "antigravity",
+          "message": "Antigravity has no native cost cap (AG-46); the human gate covers it (D-27)"
+        },
+        {
+          "code": "W-RESIDUAL",
+          "field": "isolation",
+          "harness": "antigravity",
+          "message": "Antigravity takes the workspace mode from the parent (AG-15); the human gate covers it (D-27)"
+        }
+      ]
+    }
+  ],
+  "compiler": "agent_compiler.py/2",
+  "schema": "compile-report/1",
+  "skills": {
+    "fx-skill": {
+      "antigravity": {
+        "SKILL.md": "7f50f26aee643b15c17a0c21e39d154861a800dabb13735a36ef53ec6e929ea3",
+        "references/notes.md": "341d05f42ba5d37708fda05f06a09f7888a17d1e4a88563b769d6d5cac8d1f3a"
+      },
+      "claude-code": {
+        "SKILL.md": "7f50f26aee643b15c17a0c21e39d154861a800dabb13735a36ef53ec6e929ea3",
+        "references/notes.md": "341d05f42ba5d37708fda05f06a09f7888a17d1e4a88563b769d6d5cac8d1f3a"
+      }
+    }
+  }
+}

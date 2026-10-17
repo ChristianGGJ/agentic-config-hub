@@ -1,0 +1,235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "agentic-standard/schemas/compile-report/1",
+  "title": "Compile report",
+  "description": "Schema of compile-report.json written by agent_compiler.py: the field accounting per agent and harness, and the sha256 of every registered skill file per skill and harness.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "compiler",
+    "agents"
+  ],
+  "properties": {
+    "schema": {
+      "const": "compile-report/1"
+    },
+    "compiler": {
+      "const": "agent_compiler.py/2"
+    },
+    "agents": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/agent"
+      }
+    },
+    "skills": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/skill_registration"
+      }
+    }
+  },
+  "$defs": {
+    "agent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "source",
+        "source_sha256",
+        "body_sha256",
+        "role",
+        "session_types",
+        "tools",
+        "model_tier",
+        "limits",
+        "isolation",
+        "domain",
+        "skills",
+        "extras",
+        "outputs",
+        "fields",
+        "launch",
+        "harness_sections",
+        "warnings"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "body_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "role": {
+          "type": "string"
+        },
+        "session_types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "model_tier": {
+          "type": "string"
+        },
+        "limits": {
+          "type": "object"
+        },
+        "isolation": {
+          "enum": [
+            "worktree",
+            "none"
+          ]
+        },
+        "domain": {
+          "type": "string"
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "extras": {
+          "type": "object"
+        },
+        "outputs": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/output"
+          }
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "launch": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "harness_sections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/section"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/warning"
+          }
+        }
+      }
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "section": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "harness",
+        "lines"
+      ],
+      "properties": {
+        "harness": {
+          "enum": [
+            "claude-code",
+            "antigravity"
+          ]
+        },
+        "lines": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "warning": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "harness",
+        "field",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^W-[A-Z-]+$"
+        },
+        "harness": {
+          "type": "string"
+        },
+        "field": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "skill_registration": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "claude-code": {
+          "$ref": "#/$defs/file_map"
+        },
+        "antigravity": {
+          "$ref": "#/$defs/file_map"
+        }
+      }
+    },
+    "file_map": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    }
+  }
+}

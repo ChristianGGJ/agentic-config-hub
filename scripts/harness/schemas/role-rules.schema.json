@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "agentic-standard/schemas/role-rules/1",
+  "title": "Mapping table: role rules",
+  "description": "Schema of scripts/harness/tables/role-rules.json: command policy, read-only and writer flags and forbidden session types per role.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "roles"
+  ],
+  "properties": {
+    "schema": {
+      "const": "role-rules/1"
+    },
+    "roles": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "discovery",
+        "implementation",
+        "audit",
+        "gate_keeper",
+        "orchestrator"
+      ],
+      "properties": {
+        "discovery": {
+          "$ref": "#/$defs/role_rule"
+        },
+        "implementation": {
+          "$ref": "#/$defs/role_rule"
+        },
+        "audit": {
+          "$ref": "#/$defs/role_rule"
+        },
+        "gate_keeper": {
+          "$ref": "#/$defs/role_rule"
+        },
+        "orchestrator": {
+          "$ref": "#/$defs/role_rule"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "role_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command_policy",
+        "command_policy_allowed",
+        "read_only",
+        "writer",
+        "forbidden_session_types",
+        "evidence"
+      ],
+      "properties": {
+        "command_policy": {
+          "enum": [
+            "off",
+            "auto",
+            "eager",
+            "sandbox"
+          ]
+        },
+        "command_policy_allowed": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "off",
+              "auto",
+              "eager",
+              "sandbox"
+            ]
+          }
+        },
+        "read_only": {
+          "type": "boolean"
+        },
+        "writer": {
+          "type": "boolean"
+        },
+        "forbidden_session_types": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "supervised",
+              "unattended",
+              "gate"
+            ]
+          }
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

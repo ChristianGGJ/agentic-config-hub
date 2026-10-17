@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "agentic-standard/schemas/tool-names/1",
+  "title": "Mapping table: tool names",
+  "description": "Schema of scripts/harness/tables/tool-names.json: the native tool names of each tool class per harness with their evidence. An empty names list is either declared absent (absent true) or unmapped (E-TOOL-UNMAPPED).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "classes",
+    "harnesses",
+    "mcp",
+    "mcp_read_only"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tool-names/1"
+    },
+    "classes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "harnesses": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claude-code",
+        "antigravity"
+      ],
+      "properties": {
+        "claude-code": {
+          "$ref": "#/$defs/by_class"
+        },
+        "antigravity": {
+          "$ref": "#/$defs/by_class"
+        }
+      }
+    },
+    "mcp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claude-code",
+        "antigravity"
+      ],
+      "properties": {
+        "claude-code": {
+          "$ref": "#/$defs/mcp_rule"
+        },
+        "antigravity": {
+          "$ref": "#/$defs/mcp_rule"
+        }
+      }
+    },
+    "mcp_read_only": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^mcp:[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+$"
+      }
+    }
+  },
+  "$defs": {
+    "by_class": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "read",
+        "search",
+        "edit",
+        "write",
+        "shell",
+        "web_read",
+        "web_write",
+        "agent_spawn",
+        "ask_user",
+        "internal"
+      ],
+      "properties": {
+        "read": {
+          "$ref": "#/$defs/tool_entry"
+        },
+        "search": {
+          "$ref": "#/$defs/tool_entry"
+        },
+        "edit": {
+          "$ref": "#/$defs/tool_entry"
+        },
+        "write": {
+          "$ref": "#/$defs/tool_entry"
+        },
+        "shell": {
+          "$ref": "#/$defs/tool_entry"
+        },
+        "web_read": {
+          "$ref": "#/$defs/tool_entry"
+        },
+        "web_write": {
+          "$ref": "#/$defs/tool_entry"
+        },
+        "agent_spawn": {
+          "$ref": "#/$defs/tool_entry"
+        },
+        "ask_user": {
+          "$ref": "#/$defs/tool_entry"
+        },
+        "internal": {
+          "$ref": "#/$defs/tool_entry"
+        }
+      }
+    },
+    "tool_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "names",
+        "evidence"
+      ],
+      "properties": {
+        "names": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+          }
+        },
+        "denied_extra": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+          }
+        },
+        "absent": {
+          "type": "boolean"
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "mcp_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name_format",
+        "evidence"
+      ],
+      "properties": {
+        "name_format": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

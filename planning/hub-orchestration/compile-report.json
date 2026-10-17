@@ -1,0 +1,1671 @@
+{
+  "agents": [
+    {
+      "body_sha256": "33c68998e56eadad945d127c6df08f2e98cc4c9c76c0f99fb49bdb25a0af1cab",
+      "domain": "agentic-systems",
+      "extras": {},
+      "fields": {
+        "body": {
+          "antigravity": "mapped:body",
+          "claude-code": "mapped:body"
+        },
+        "description": {
+          "antigravity": "mapped:description",
+          "claude-code": "mapped:description"
+        },
+        "domain": {
+          "antigravity": "recorded:report",
+          "claude-code": "recorded:report"
+        },
+        "isolation": {
+          "antigravity": "mapped:none",
+          "claude-code": "mapped:none"
+        },
+        "limits.max_turns": {
+          "antigravity": "recorded:human-gate",
+          "claude-code": "mapped:maxTurns"
+        },
+        "model_tier": {
+          "antigravity": "collapsed:pro",
+          "claude-code": "mapped:model"
+        },
+        "name": {
+          "antigravity": "mapped:name",
+          "claude-code": "mapped:name"
+        },
+        "role": {
+          "antigravity": "mapped:commandExecutionPolicy",
+          "claude-code": "recorded:report"
+        },
+        "session_types.supervised": {
+          "antigravity": "launch-line",
+          "claude-code": "launch-line"
+        },
+        "skills": {
+          "antigravity": "mapped:skills",
+          "claude-code": "mapped:skills"
+        },
+        "tools": {
+          "antigravity": "mapped:tools",
+          "claude-code": "mapped:tools"
+        }
+      },
+      "harness_sections": [],
+      "isolation": "none",
+      "launch": {
+        "antigravity": {
+          "supervised": "the Antigravity app or the agy TUI; a person watches and answers prompts"
+        },
+        "claude-code": {
+          "supervised": "desktop app or terminal; a person watches and answers prompts; auto mode stays allowed outside gate steps (D-23)"
+        }
+      },
+      "limits": {
+        "max_turns": 30
+      },
+      "model_tier": "standard",
+      "name": "cs-agent-designer",
+      "outputs": {
+        "antigravity": {
+          "path": ".agents/agents/cs-agent-designer.md",
+          "sha256": "746fc44dc0e96bd49c4e4f8a65862eb1dfd0407576db5bd2085e2414ddb150bd"
+        },
+        "claude-code": {
+          "path": ".claude/agents/cs-agent-designer.md",
+          "sha256": "816372541241349d59152b2f04025c291f24a6ba148177f1780f0134e9b9b76d"
+        }
+      },
+      "role": "implementation",
+      "session_types": [
+        "supervised"
+      ],
+      "skills": [
+        "skills/agentic-system-architect",
+        "skills/spec-driven-workflow",
+        "skills/agent-designer",
+        "skills/agent-workflow-designer",
+        "skills/microsoft-agent-framework",
+        "skills/ms-agent-framework-enterprise",
+        "skills/langgraph-state-design",
+        "skills/crewai-role-engineering",
+        "skills/multi-llm-routing",
+        "skills/agentic-observability-telemetry",
+        "skills/agentic-evals-benchmarking",
+        "skills/hybrid-rag-memory",
+        "skills/rag-architect",
+        "skills/agentic-guardrails-security",
+        "skills/llm-cost-optimizer",
+        "skills/ai-security",
+        "skills/adversarial-reviewer",
+        "skills/skill-security-auditor",
+        "skills/loop-engineering-mechanisms"
+      ],
+      "source": "agents/cs-agent-designer.md",
+      "source_sha256": "c6b261db3f65b7a19dffaae25cc21f37bf6ebe16fb82edb3095b6698ab360f3f",
+      "tools": [
+        "read",
+        "search",
+        "edit",
+        "write",
+        "shell"
+      ],
+      "warnings": [
+        {
+          "code": "W-TOOL-ABSENT",
+          "field": "tools.search",
+          "harness": "antigravity",
+          "message": "tool class search is declared absent on antigravity (tool-names.json): the output carries no tool for it"
+        },
+        {
+          "code": "W-COLLAPSE",
+          "field": "model_tier",
+          "harness": "antigravity",
+          "message": "tiers standard and deep map to the one native value pro"
+        },
+        {
+          "code": "W-RESIDUAL",
+          "field": "limits.max_turns",
+          "harness": "antigravity",
+          "message": "Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)"
+        }
+      ]
+    },
+    {
+      "body_sha256": "37daa3d403310e0951a493b86a183cc34d399d10447b155976eb3f0fcaf09591",
+      "domain": "agentic-systems",
+      "extras": {},
+      "fields": {
+        "body": {
+          "antigravity": "mapped:body",
+          "claude-code": "mapped:body"
+        },
+        "description": {
+          "antigravity": "mapped:description",
+          "claude-code": "mapped:description"
+        },
+        "domain": {
+          "antigravity": "recorded:report",
+          "claude-code": "recorded:report"
+        },
+        "isolation": {
+          "antigravity": "mapped:none",
+          "claude-code": "mapped:none"
+        },
+        "limits.max_turns": {
+          "antigravity": "recorded:human-gate",
+          "claude-code": "mapped:maxTurns"
+        },
+        "model_tier": {
+          "antigravity": "collapsed:pro",
+          "claude-code": "mapped:model"
+        },
+        "name": {
+          "antigravity": "mapped:name",
+          "claude-code": "mapped:name"
+        },
+        "role": {
+          "antigravity": "mapped:commandExecutionPolicy",
+          "claude-code": "mapped:disallowedTools"
+        },
+        "session_types.gate": {
+          "antigravity": "launch-line",
+          "claude-code": "launch-line"
+        },
+        "session_types.supervised": {
+          "antigravity": "launch-line",
+          "claude-code": "launch-line"
+        },
+        "skills": {
+          "antigravity": "mapped:skills",
+          "claude-code": "mapped:skills"
+        },
+        "tools": {
+          "antigravity": "mapped:tools",
+          "claude-code": "mapped:tools+disallowedTools"
+        }
+      },
+      "harness_sections": [],
+      "isolation": "none",
+      "launch": {
+        "antigravity": {
+          "gate": "Request review in the app, or request-review and asks-for-review in agy; a person answers",
+          "supervised": "the Antigravity app or the agy TUI; a person watches and answers prompts"
+        },
+        "claude-code": {
+          "gate": "Manual mode on the desktop or the default mode in the terminal on that step, so every prompt reaches a person (D-21); --restricted alone does not qualify (CC-56, CC-64)",
+          "supervised": "desktop app or terminal; a person watches and answers prompts; auto mode stays allowed outside gate steps (D-23)"
+        }
+      },
+      "limits": {
+        "max_turns": 30
+      },
+      "model_tier": "deep",
+      "name": "cs-agent-security-auditor",
+      "outputs": {
+        "antigravity": {
+          "path": ".agents/agents/cs-agent-security-auditor.md",
+          "sha256": "7232b8ffef03749de5e06e86f19eb7d1f5e2ba134a7930f17cbd99b9e581799c"
+        },
+        "claude-code": {
+          "path": ".claude/agents/cs-agent-security-auditor.md",
+          "sha256": "6d1170ab495c684366a39a6064c4741b781bd500e5c79113f44d02f0bc3fde0e"
+        }
+      },
+      "role": "audit",
+      "session_types": [
+        "supervised",
+        "gate"
+      ],
+      "skills": [
+        "skills/ai-security",
+        "skills/adversarial-reviewer",
+        "skills/skill-security-auditor",
+        "skills/agentic-system-architect",
+        "skills/agentic-guardrails-security",
+        "skills/subagent-briefing"
+      ],
+      "source": "agents/cs-agent-security-auditor.md",
+      "source_sha256": "683bbd3907f30bf81345623e32e5c25655c772eb9566d512a50b17aa85cbfe65",
+      "tools": [
+        "read",
+        "search"
+      ],
+      "warnings": [
+        {
+          "code": "W-TOOL-ABSENT",
+          "field": "tools.search",
+          "harness": "antigravity",
+          "message": "tool class search is declared absent on antigravity (tool-names.json): the output carries no tool for it"
+        },
+        {
+          "code": "W-COLLAPSE",
+          "field": "model_tier",
+          "harness": "antigravity",
+          "message": "tiers deep and standard map to the one native value pro"
+        },
+        {
+          "code": "W-RESIDUAL",
+          "field": "limits.max_turns",
+          "harness": "antigravity",
+          "message": "Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)"
+        }
+      ]
+    },
+    {
+      "body_sha256": "e48acafd192025d7304c632240322ed1a9698e2597d71b0895d6ffbc0e69a641",
+      "domain": "agentic-systems",
+      "extras": {},
+      "fields": {
+        "body": {
+          "antigravity": "mapped:body",
+          "claude-code": "mapped:body"
+        },
+        "description": {
+          "antigravity": "mapped:description",
+          "claude-code": "mapped:description"
+        },
+        "domain": {
+          "antigravity": "recorded:report",
+          "claude-code": "recorded:report"
+        },
+        "isolation": {
+          "antigravity": "mapped:none",
+          "claude-code": "mapped:none"
+        },
+        "limits.max_turns": {
+          "antigravity": "recorded:human-gate",
+          "claude-code": "mapped:maxTurns"
+        },
+        "model_tier": {
+          "antigravity": "collapsed:pro",
+          "claude-code": "mapped:model"
+        },
+        "name": {
+          "antigravity": "mapped:name",
+          "claude-code": "mapped:name"
+        },
+        "role": {
+          "antigravity": "mapped:commandExecutionPolicy",
+          "claude-code": "recorded:report"
+        },
+        "session_types.gate": {
+          "antigravity": "launch-line",
+          "claude-code": "launch-line"
+        },
+        "session_types.supervised": {
+          "antigravity": "launch-line",
+          "claude-code": "launch-line"
+        },
+        "skills": {
+          "antigravity": "mapped:skills",
+          "claude-code": "mapped:skills"
+        },
+        "tools": {
+          "antigravity": "mapped:tools",
+          "claude-code": "mapped:tools"
+        }
+      },
+      "harness_sections": [],
+      "isolation": "none",
+      "launch": {
+        "antigravity": {
+          "gate": "Request review in the app, or request-review and asks-for-review in agy; a person answers",
+          "supervised": "the Antigravity app or the agy TUI; a person watches and answers prompts"
+        },
+        "claude-code": {
+          "gate": "Manual mode on the desktop or the default mode in the terminal on that step, so every prompt reaches a person (D-21); --restricted alone does not qualify (CC-56, CC-64)",
+          "supervised": "desktop app or terminal; a person watches and answers prompts; auto mode stays allowed outside gate steps (D-23)"
+        }
+      },
+      "limits": {
+        "max_turns": 80
+      },
+      "model_tier": "deep",
+      "name": "cs-agentic-system-architect",
+      "outputs": {
+        "antigravity": {
+          "path": ".agents/agents/cs-agentic-system-architect.md",
+          "sha256": "144aecf83943199397c64acf3e15c9b3b792ea274d7821351e603eb28cd92e2f"
+        },
+        "claude-code": {
+          "path": ".claude/agents/cs-agentic-system-architect.md",
+          "sha256": "eff33136ba882cdbe88fbc034d42a4f94d2c24eb217eb1df8b36a9f86e4e615a"
+        }
+      },
+      "role": "orchestrator",
+      "session_types": [
+        "supervised",
+        "gate"
+      ],
+      "skills": [
+        "skills/agentic-system-architect",
+        "skills/subagent-briefing",
+        "skills/spec-driven-workflow",
+        "skills/multi-llm-routing",
+        "skills/self-eval",
+        "skills/self-improving-agent"
+      ],
+      "source": "agents/cs-agentic-system-architect.md",
+      "source_sha256": "fcbaa01631b789a3b1669aeb7d8349c2736b29c87a218a4a6416751bcdd26faa",
+      "tools": [
+        "read",
+        "search",
+        "edit",
+        "write",
+        "shell",
+        "agent_spawn"
+      ],
+      "warnings": [
+        {
+          "code": "W-TOOL-ABSENT",
+          "field": "tools.search",
+          "harness": "antigravity",
+          "message": "tool class search is declared absent on antigravity (tool-names.json): the output carries no tool for it"
+        },
+        {
+          "code": "W-COLLAPSE",
+          "field": "model_tier",
+          "harness": "antigravity",
+          "message": "tiers deep and standard map to the one native value pro"
+        },
+        {
+          "code": "W-RESIDUAL",
+          "field": "limits.max_turns",
+          "harness": "antigravity",
+          "message": "Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)"
+        }
+      ]
+    },
+    {
+      "body_sha256": "55f5352151b9c214933a8d26e3b15516be6992a8812f1de6db5c9f0ba64ea7c4",
+      "domain": "agentic-systems",
+      "extras": {},
+      "fields": {
+        "body": {
+          "antigravity": "mapped:body",
+          "claude-code": "mapped:body"
+        },
+        "description": {
+          "antigravity": "mapped:description",
+          "claude-code": "mapped:description"
+        },
+        "domain": {
+          "antigravity": "recorded:report",
+          "claude-code": "recorded:report"
+        },
+        "isolation": {
+          "antigravity": "mapped:none",
+          "claude-code": "mapped:none"
+        },
+        "limits.max_turns": {
+          "antigravity": "recorded:human-gate",
+          "claude-code": "mapped:maxTurns"
+        },
+        "model_tier": {
+          "antigravity": "collapsed:pro",
+          "claude-code": "mapped:model"
+        },
+        "name": {
+          "antigravity": "mapped:name",
+          "claude-code": "mapped:name"
+        },
+        "role": {
+          "antigravity": "mapped:commandExecutionPolicy",
+          "claude-code": "recorded:report"
+        },
+        "session_types.supervised": {
+          "antigravity": "launch-line",
+          "claude-code": "launch-line"
+        },
+        "skills": {
+          "antigravity": "mapped:skills",
+          "claude-code": "mapped:skills"
+        },
+        "tools": {
+          "antigravity": "mapped:tools",
+          "claude-code": "mapped:tools"
+        }
+      },
+      "harness_sections": [],
+      "isolation": "none",
+      "launch": {
+        "antigravity": {
+          "supervised": "the Antigravity app or the agy TUI; a person watches and answers prompts"
+        },
+        "claude-code": {
+          "supervised": "desktop app or terminal; a person watches and answers prompts; auto mode stays allowed outside gate steps (D-23)"
+        }
+      },
+      "limits": {
+        "max_turns": 30
+      },
+      "model_tier": "deep",
+      "name": "cs-project-planner",
+      "outputs": {
+        "antigravity": {
+          "path": ".agents/agents/cs-project-planner.md",
+          "sha256": "377cc08155294be9e5a2def8fc4f06d9d9d525ae4a45571459d6bb5674863d52"
+        },
+        "claude-code": {
+          "path": ".claude/agents/cs-project-planner.md",
+          "sha256": "9b8b0f4d9b6ce306ed0f1d77d2752b841a43d43533cab9e11408d5b6ffece696"
+        }
+      },
+      "role": "implementation",
+      "session_types": [
+        "supervised"
+      ],
+      "skills": [
+        "skills/wbs-decomposition",
+        "skills/critical-path-scheduler",
+        "skills/plan-critique",
+        "skills/plan-premortem",
+        "skills/plan-baseline-tracking",
+        "skills/slip-driven-replanning",
+        "skills/blind-spot-audit",
+        "skills/sequential-elicitation",
+        "skills/stakeholder-inference",
+        "skills/plan-ticket-export",
+        "skills/rag-architect",
+        "skills/hybrid-rag-memory",
+        "skills/adversarial-reviewer"
+      ],
+      "source": "agents/cs-project-planner.md",
+      "source_sha256": "8d372a11f42caf2f1ddebb32f02aabdbcffa6b17088873d5b7f3cf8419e090e0",
+      "tools": [
+        "read",
+        "search",
+        "edit",
+        "write",
+        "shell"
+      ],
+      "warnings": [
+        {
+          "code": "W-TOOL-ABSENT",
+          "field": "tools.search",
+          "harness": "antigravity",
+          "message": "tool class search is declared absent on antigravity (tool-names.json): the output carries no tool for it"
+        },
+        {
+          "code": "W-COLLAPSE",
+          "field": "model_tier",
+          "harness": "antigravity",
+          "message": "tiers deep and standard map to the one native value pro"
+        },
+        {
+          "code": "W-RESIDUAL",
+          "field": "limits.max_turns",
+          "harness": "antigravity",
+          "message": "Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)"
+        }
+      ]
+    },
+    {
+      "body_sha256": "5d52fa3f8e6d54d3869bb20bada868e6032f6705df3f10f3496d63d16f32acae",
+      "domain": "agentic-systems",
+      "extras": {},
+      "fields": {
+        "body": {
+          "antigravity": "mapped:body",
+          "claude-code": "mapped:body"
+        },
+        "description": {
+          "antigravity": "mapped:description",
+          "claude-code": "mapped:description"
+        },
+        "domain": {
+          "antigravity": "recorded:report",
+          "claude-code": "recorded:report"
+        },
+        "isolation": {
+          "antigravity": "mapped:none",
+          "claude-code": "mapped:none"
+        },
+        "limits.max_turns": {
+          "antigravity": "recorded:human-gate",
+          "claude-code": "mapped:maxTurns"
+        },
+        "model_tier": {
+          "antigravity": "collapsed:pro",
+          "claude-code": "mapped:model"
+        },
+        "name": {
+          "antigravity": "mapped:name",
+          "claude-code": "mapped:name"
+        },
+        "role": {
+          "antigravity": "mapped:commandExecutionPolicy",
+          "claude-code": "recorded:report"
+        },
+        "session_types.supervised": {
+          "antigravity": "launch-line",
+          "claude-code": "launch-line"
+        },
+        "skills": {
+          "antigravity": "mapped:skills",
+          "claude-code": "mapped:skills"
+        },
+        "tools": {
+          "antigravity": "mapped:tools",
+          "claude-code": "mapped:tools"
+        }
+      },
+      "harness_sections": [],
+      "isolation": "none",
+      "launch": {
+        "antigravity": {
+          "supervised": "the Antigravity app or the agy TUI; a person watches and answers prompts"
+        },
+        "claude-code": {
+          "supervised": "desktop app or terminal; a person watches and answers prompts; auto mode stays allowed outside gate steps (D-23)"
+        }
+      },
+      "limits": {
+        "max_turns": 30
+      },
+      "model_tier": "standard",
+      "name": "cs-prompt-engineer",
+      "outputs": {
+        "antigravity": {
+          "path": ".agents/agents/cs-prompt-engineer.md",
+          "sha256": "0ceabf459f4ec595fa30e26bf7650cdf94de1750c15ae82e32a1aa756a29a487"
+        },
+        "claude-code": {
+          "path": ".claude/agents/cs-prompt-engineer.md",
+          "sha256": "034ff5efabf174ac7a271a85dd0e9c843410fe44f6b11dc3b54542fa1ced7c8e"
+        }
+      },
+      "role": "implementation",
+      "session_types": [
+        "supervised"
+      ],
+      "skills": [
+        "skills/senior-prompt-engineer",
+        "skills/prompt-governance",
+        "skills/agent-self-optimization",
+        "skills/self-eval",
+        "skills/self-improving-agent",
+        "skills/agentic-evals-benchmarking"
+      ],
+      "source": "agents/cs-prompt-engineer.md",
+      "source_sha256": "8ff7dd240ad96047a6b34a523cae3ec0f924e3ae23edbca7d20b1d75c0c6dc15",
+      "tools": [
+        "read",
+        "search",
+        "edit",
+        "write",
+        "shell"
+      ],
+      "warnings": [
+        {
+          "code": "W-TOOL-ABSENT",
+          "field": "tools.search",
+          "harness": "antigravity",
+          "message": "tool class search is declared absent on antigravity (tool-names.json): the output carries no tool for it"
+        },
+        {
+          "code": "W-COLLAPSE",
+          "field": "model_tier",
+          "harness": "antigravity",
+          "message": "tiers standard and deep map to the one native value pro"
+        },
+        {
+          "code": "W-RESIDUAL",
+          "field": "limits.max_turns",
+          "harness": "antigravity",
+          "message": "Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)"
+        }
+      ]
+    },
+    {
+      "body_sha256": "707c244198295955ea16291bed4d83a8d37e3f549b31e7294535941547aeda5c",
+      "domain": "agentic-systems",
+      "extras": {},
+      "fields": {
+        "body": {
+          "antigravity": "mapped:body",
+          "claude-code": "mapped:body"
+        },
+        "description": {
+          "antigravity": "mapped:description",
+          "claude-code": "mapped:description"
+        },
+        "domain": {
+          "antigravity": "recorded:report",
+          "claude-code": "recorded:report"
+        },
+        "isolation": {
+          "antigravity": "mapped:none",
+          "claude-code": "mapped:none"
+        },
+        "limits.max_turns": {
+          "antigravity": "recorded:human-gate",
+          "claude-code": "mapped:maxTurns"
+        },
+        "model_tier": {
+          "antigravity": "collapsed:pro",
+          "claude-code": "mapped:model"
+        },
+        "name": {
+          "antigravity": "mapped:name",
+          "claude-code": "mapped:name"
+        },
+        "role": {
+          "antigravity": "mapped:commandExecutionPolicy",
+          "claude-code": "recorded:report"
+        },
+        "session_types.supervised": {
+          "antigravity": "launch-line",
+          "claude-code": "launch-line"
+        },
+        "skills": {
+          "antigravity": "mapped:skills",
+          "claude-code": "mapped:skills"
+        },
+        "tools": {
+          "antigravity": "mapped:tools",
+          "claude-code": "mapped:tools"
+        }
+      },
+      "harness_sections": [],
+      "isolation": "none",
+      "launch": {
+        "antigravity": {
+          "supervised": "the Antigravity app or the agy TUI; a person watches and answers prompts"
+        },
+        "claude-code": {
+          "supervised": "desktop app or terminal; a person watches and answers prompts; auto mode stays allowed outside gate steps (D-23)"
+        }
+      },
+      "limits": {
+        "max_turns": 30
+      },
+      "model_tier": "standard",
+      "name": "cs-tooling-engineer",
+      "outputs": {
+        "antigravity": {
+          "path": ".agents/agents/cs-tooling-engineer.md",
+          "sha256": "2f96a1cb199532da21b9974d8d49abb195fc7fe353cab45a543588e57fa2973a"
+        },
+        "claude-code": {
+          "path": ".claude/agents/cs-tooling-engineer.md",
+          "sha256": "b0f3137376b8755d95e414cd583f23fd859dffc58f6db344ea62157855f418b7"
+        }
+      },
+      "role": "implementation",
+      "session_types": [
+        "supervised"
+      ],
+      "skills": [
+        "skills/loop-engineering-mechanisms",
+        "skills/mcp-server-builder",
+        "skills/skill-tester",
+        "skills/focused-fix",
+        "skills/browser-automation",
+        "skills/autoresearch-agent",
+        "skills/subagent-briefing"
+      ],
+      "source": "agents/cs-tooling-engineer.md",
+      "source_sha256": "10325c2155172a375fbb1e384a24c359755462aa094808a48b8c17d9dbb6a030",
+      "tools": [
+        "read",
+        "search",
+        "edit",
+        "write",
+        "shell"
+      ],
+      "warnings": [
+        {
+          "code": "W-TOOL-ABSENT",
+          "field": "tools.search",
+          "harness": "antigravity",
+          "message": "tool class search is declared absent on antigravity (tool-names.json): the output carries no tool for it"
+        },
+        {
+          "code": "W-COLLAPSE",
+          "field": "model_tier",
+          "harness": "antigravity",
+          "message": "tiers standard and deep map to the one native value pro"
+        },
+        {
+          "code": "W-RESIDUAL",
+          "field": "limits.max_turns",
+          "harness": "antigravity",
+          "message": "Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)"
+        }
+      ]
+    }
+  ],
+  "compiler": "agent_compiler.py/2",
+  "schema": "compile-report/1",
+  "skills": {
+    "adversarial-reviewer": {
+      "antigravity": {
+        "SKILL.md": "7def164e61151912cdcb18dd7dbb885b6f768e8b24509b462f19e00c8f9f5708"
+      },
+      "claude-code": {
+        "SKILL.md": "7def164e61151912cdcb18dd7dbb885b6f768e8b24509b462f19e00c8f9f5708"
+      }
+    },
+    "agent-designer": {
+      "antigravity": {
+        "README.md": "488eb8068ee5a4dca2d3fadde3fb3403817d5a30c2c7b91de60e9f8df8d548bc",
+        "SKILL.md": "d0acad0c04792d3ff1d26fcd483a2b01a6efab1233874e7cc5daadfcf71bce99",
+        "agent_evaluator.py": "843e0c878cdc4e53eb3cc4dfe7a383cfdd11ebea185e150c33cd173eb00e9181",
+        "agent_planner.py": "ec640ad76040e9ca2994478d9f0a34967caa137f89df90b1a126134e91013177",
+        "assets/sample_execution_logs.json": "23e5c9942f1974922945a0b1a3bf5e79b6804d8c617ed599ebb81deda70ea2c6",
+        "assets/sample_system_requirements.json": "0d7b8541708c4aaf00693f6fb21f12b11ed9718cbf6bf514476681077ec77b5a",
+        "assets/sample_tool_descriptions.json": "a2575c7fcca0963b91e5f8a9f73365a7647835456c178a5d94f18e3c279386ba",
+        "expected_outputs/sample_agent_architecture.json": "fcf53d506653959aafb02577c0926fd2ba57dc7e057a34beaf90364f727519ef",
+        "expected_outputs/sample_evaluation_report.json": "6a509330d432940c605077b8d6338ec0fcd31c60e6d6909011ecc2b5f2336340",
+        "expected_outputs/sample_tool_schemas.json": "b4ed2b9cab0796381d901bb02eaffc0b79635bc7b866b612499c496293847103",
+        "references/agent_architecture_patterns.md": "9c5b59ae011f5054080d45fd8b5d216dc08a19398130482039e44191b8b1a473",
+        "references/agent_prompt_design.md": "59d6bbd670e0455f93dcf88e24f86786491427d21edfff70ac8fe30ca129fc59",
+        "references/communication_protocols.md": "333073377c9997b27d700406d2800d7c15f55eccbfc54ec13dc2eeaf25d33186",
+        "references/evaluation_methodology.md": "8ad77a588476ea86d3f8def519e0b16abf9921a20c85cd121325bc3969e33c96",
+        "references/tool_design_best_practices.md": "aebaf85b515e5cebe018904229e8cf67d22869d4ed8f1ab32c13ccecb3445f77",
+        "tool_schema_generator.py": "e7e106c638d99a047cb3ab18914e0f13049d9b59b4a0383235fbf38e671d4873"
+      },
+      "claude-code": {
+        "README.md": "488eb8068ee5a4dca2d3fadde3fb3403817d5a30c2c7b91de60e9f8df8d548bc",
+        "SKILL.md": "d0acad0c04792d3ff1d26fcd483a2b01a6efab1233874e7cc5daadfcf71bce99",
+        "agent_evaluator.py": "843e0c878cdc4e53eb3cc4dfe7a383cfdd11ebea185e150c33cd173eb00e9181",
+        "agent_planner.py": "ec640ad76040e9ca2994478d9f0a34967caa137f89df90b1a126134e91013177",
+        "assets/sample_execution_logs.json": "23e5c9942f1974922945a0b1a3bf5e79b6804d8c617ed599ebb81deda70ea2c6",
+        "assets/sample_system_requirements.json": "0d7b8541708c4aaf00693f6fb21f12b11ed9718cbf6bf514476681077ec77b5a",
+        "assets/sample_tool_descriptions.json": "a2575c7fcca0963b91e5f8a9f73365a7647835456c178a5d94f18e3c279386ba",
+        "expected_outputs/sample_agent_architecture.json": "fcf53d506653959aafb02577c0926fd2ba57dc7e057a34beaf90364f727519ef",
+        "expected_outputs/sample_evaluation_report.json": "6a509330d432940c605077b8d6338ec0fcd31c60e6d6909011ecc2b5f2336340",
+        "expected_outputs/sample_tool_schemas.json": "b4ed2b9cab0796381d901bb02eaffc0b79635bc7b866b612499c496293847103",
+        "references/agent_architecture_patterns.md": "9c5b59ae011f5054080d45fd8b5d216dc08a19398130482039e44191b8b1a473",
+        "references/agent_prompt_design.md": "59d6bbd670e0455f93dcf88e24f86786491427d21edfff70ac8fe30ca129fc59",
+        "references/communication_protocols.md": "333073377c9997b27d700406d2800d7c15f55eccbfc54ec13dc2eeaf25d33186",
+        "references/evaluation_methodology.md": "8ad77a588476ea86d3f8def519e0b16abf9921a20c85cd121325bc3969e33c96",
+        "references/tool_design_best_practices.md": "aebaf85b515e5cebe018904229e8cf67d22869d4ed8f1ab32c13ccecb3445f77",
+        "tool_schema_generator.py": "e7e106c638d99a047cb3ab18914e0f13049d9b59b4a0383235fbf38e671d4873"
+      }
+    },
+    "agent-self-optimization": {
+      "antigravity": {
+        "SKILL.md": "5416f60ec2d959d6daa2bccfc01986ec961d73cf1566133cee66d91239992d35",
+        "references/corrective_feedback_loops.md": "0ec01f4b307d133a68d510fcdeb21c7c052df7a59a9b15dd0f0318650ac1b480",
+        "references/prompt_optimization_methods.md": "79b59ad4d98979d202b4d747ba3600ba8b1885f05bb98910e6879a3131010808",
+        "scripts/correction_ledger.py": "84c00485be91141b49d69ee706b25246cf4bb7efea5335f6ac89ad1cb5953c1f"
+      },
+      "claude-code": {
+        "SKILL.md": "5416f60ec2d959d6daa2bccfc01986ec961d73cf1566133cee66d91239992d35",
+        "references/corrective_feedback_loops.md": "0ec01f4b307d133a68d510fcdeb21c7c052df7a59a9b15dd0f0318650ac1b480",
+        "references/prompt_optimization_methods.md": "79b59ad4d98979d202b4d747ba3600ba8b1885f05bb98910e6879a3131010808",
+        "scripts/correction_ledger.py": "84c00485be91141b49d69ee706b25246cf4bb7efea5335f6ac89ad1cb5953c1f"
+      }
+    },
+    "agent-workflow-designer": {
+      "antigravity": {
+        "SKILL.md": "f060a7667b389149ded9c2d821393054bab10d82578a07190f881f16843a5cd5",
+        "references/handoff-contracts.md": "0284d0dccfaae9ccd6f077b3e3e6fe45c042bf2f3cc2bb228de2f76c25751d62",
+        "references/workflow-patterns.md": "3fe2c345d29eb753335a69ef0a158caa2e6eaed1e16efea991286860d4c2f7a2",
+        "scripts/workflow_scaffolder.py": "269c2eb92762d36e2bf7668e06411f8dcc8e240aecff75664c4d13b370e32573"
+      },
+      "claude-code": {
+        "SKILL.md": "f060a7667b389149ded9c2d821393054bab10d82578a07190f881f16843a5cd5",
+        "references/handoff-contracts.md": "0284d0dccfaae9ccd6f077b3e3e6fe45c042bf2f3cc2bb228de2f76c25751d62",
+        "references/workflow-patterns.md": "3fe2c345d29eb753335a69ef0a158caa2e6eaed1e16efea991286860d4c2f7a2",
+        "scripts/workflow_scaffolder.py": "269c2eb92762d36e2bf7668e06411f8dcc8e240aecff75664c4d13b370e32573"
+      }
+    },
+    "agentic-evals-benchmarking": {
+      "antigravity": {
+        "SKILL.md": "1f55a990f420a76df69600a62f5d3709c5049d1990bc611423cdc25f2044e366",
+        "assets/golden-dataset-template.json": "03400c3ee1f0301c73f679f69d57b30309a981df1cae6968631c523a517d9120",
+        "assets/golden-dataset-template.jsonl": "170ca4a01453356195223eeff8a1aa06e68fb186dc4659a50661e0006cf40e47",
+        "assets/sample_eval_results.json": "fa85e01d57c594b70d98a03165badd6631baf72a15f28854b790761b7e1e2ff5",
+        "assets/synthetic-data-templates.md": "8f63e6e9c27eb39fa3d366844a8b28af50f711b8a19b465dfd3b643d664a1e43",
+        "references/agent_trajectory_evaluation.md": "8163fd422f62136cc24b92cbc08b80228bba7aa7190135b9c657a15d8371dc89",
+        "references/deepeval_ragas_api.md": "de6093a3fe83adbee2ebc03adc72d4ea92cbbc89738dd9f834782ed599b9497f",
+        "references/eval_methodologies.md": "8845513155b0f86e3dadc3c3de9f1a7617ffba0a1f005d73e59a9bdcbc08cdad",
+        "scripts/eval_gate.py": "031ecf3f5d54611d1fc8d1bd62a5cb4bb61c4f6c65974ef845a23d14f251f76d"
+      },
+      "claude-code": {
+        "SKILL.md": "1f55a990f420a76df69600a62f5d3709c5049d1990bc611423cdc25f2044e366",
+        "assets/golden-dataset-template.json": "03400c3ee1f0301c73f679f69d57b30309a981df1cae6968631c523a517d9120",
+        "assets/golden-dataset-template.jsonl": "170ca4a01453356195223eeff8a1aa06e68fb186dc4659a50661e0006cf40e47",
+        "assets/sample_eval_results.json": "fa85e01d57c594b70d98a03165badd6631baf72a15f28854b790761b7e1e2ff5",
+        "assets/synthetic-data-templates.md": "8f63e6e9c27eb39fa3d366844a8b28af50f711b8a19b465dfd3b643d664a1e43",
+        "references/agent_trajectory_evaluation.md": "8163fd422f62136cc24b92cbc08b80228bba7aa7190135b9c657a15d8371dc89",
+        "references/deepeval_ragas_api.md": "de6093a3fe83adbee2ebc03adc72d4ea92cbbc89738dd9f834782ed599b9497f",
+        "references/eval_methodologies.md": "8845513155b0f86e3dadc3c3de9f1a7617ffba0a1f005d73e59a9bdcbc08cdad",
+        "scripts/eval_gate.py": "031ecf3f5d54611d1fc8d1bd62a5cb4bb61c4f6c65974ef845a23d14f251f76d"
+      }
+    },
+    "agentic-guardrails-security": {
+      "antigravity": {
+        "SKILL.md": "16ca12cabd9a8bba7e59cd8c78ee50d154c7b10a5438afee968091e2caeb6b9b",
+        "references/guardrail_effectiveness_evaluation.md": "9e53e56439a5f9f4034e1d4c92e975eff525a9bf649e90b788b845541a44db09",
+        "references/moderation_frameworks.md": "176534905567894f4f4eea742571dd4a4f946c79a4e519744af1b718a85ed0b6",
+        "references/security_guardrail_patterns.md": "d157944c9aa18b42142398f286c85cb2ff177a0c5fb0cf8a1fc5252cf884e97f",
+        "scripts/guardrail_eval.py": "d211f486c438067658876101057a27f18f3fbc7b9b10315d15a96ffa8eb139e9"
+      },
+      "claude-code": {
+        "SKILL.md": "16ca12cabd9a8bba7e59cd8c78ee50d154c7b10a5438afee968091e2caeb6b9b",
+        "references/guardrail_effectiveness_evaluation.md": "9e53e56439a5f9f4034e1d4c92e975eff525a9bf649e90b788b845541a44db09",
+        "references/moderation_frameworks.md": "176534905567894f4f4eea742571dd4a4f946c79a4e519744af1b718a85ed0b6",
+        "references/security_guardrail_patterns.md": "d157944c9aa18b42142398f286c85cb2ff177a0c5fb0cf8a1fc5252cf884e97f",
+        "scripts/guardrail_eval.py": "d211f486c438067658876101057a27f18f3fbc7b9b10315d15a96ffa8eb139e9"
+      }
+    },
+    "agentic-observability-telemetry": {
+      "antigravity": {
+        "SKILL.md": "0d285c8bbbac504d55c64c40b514aa83b8cbafb0563317ea7629accf21702249",
+        "references/agent_loop_telemetry.md": "5f7ee5fd61440499ed92505eef696718eba8c65cb4f724c683e7b9e008a2568b",
+        "references/telemetry_instrumentation.md": "7bce340fb332522644e067e6b8e0631684c07672dd9c74c9fd56298c28bbd28c"
+      },
+      "claude-code": {
+        "SKILL.md": "0d285c8bbbac504d55c64c40b514aa83b8cbafb0563317ea7629accf21702249",
+        "references/agent_loop_telemetry.md": "5f7ee5fd61440499ed92505eef696718eba8c65cb4f724c683e7b9e008a2568b",
+        "references/telemetry_instrumentation.md": "7bce340fb332522644e067e6b8e0631684c07672dd9c74c9fd56298c28bbd28c"
+      }
+    },
+    "agentic-system-architect": {
+      "antigravity": {
+        ".claude-plugin/plugin.json": "8fac5f06325c02aa853dc4cfbf07e4d0a7003a0c655b92e9c16ab970134d583d",
+        "README.md": "080e81ef2f1a9310162929e40630ff2944ce80eb8ec6a252d507e8831373e482",
+        "SKILL.md": "a83160d6a3c9e337ef1fb601b95a1dd8929f014ee7db5ac3d91f4fcedf09a36d",
+        "assets/agent-spec-template.md": "5064ad34b999a2f065bde5e7d681c2de55e22044500614657b22e2a51b4960f3",
+        "assets/atomic-skill-template.md": "57108d776bcbef945d3084ace82bff46f228725fcd7b9fcd8395d30991801349",
+        "assets/context-pack-template.md": "5ad3439783bc265a2ac5183937b318d47359e4cfd42e67dcd6c135786a70e177",
+        "assets/sample_react_trace.json": "aa3fdc4e4017e5436c41791bf5a3b6e2e361b47989390905991f5153728bd559",
+        "assets/workflow-template.md": "c7b8ea67e2db762dd17698bb2aeeb171be1b4acaa2f1e0973207ab4db87b7b27",
+        "references/four_pillar_ecosystem.md": "b08fd990e321b34f24d04a429856124b8626c5e563d25161d155b8aec227e983",
+        "references/hitl_defensive_architectures.md": "1a865bd301da13e18e6b7f6764113cf9d633f91ec017884407bb92bcb98d6ab6",
+        "references/loop_engineering_patterns.md": "5d83faea010983731a040397349b3c8c3926471cd450ef99a5510be410fae6e4",
+        "references/multi_framework_orchestration.md": "132c106c641e642668c07d67172c45a7ea2b3369a71811dcf4ad1398caa5c584",
+        "references/react_reasoning_patterns.md": "b74b83f26f652c4f1e4a39c23901546c41719f6b47aea3e9f863e9035be2775a",
+        "references/self_reflection_critique_loops.md": "25201c8addde26d85c68c0649f25bac36577ea001a42ae507b49143f6551c79f",
+        "references/skill_discovery_design.md": "defa8b4606ff3e474a2d082e59dffc900c164b03a6cc4635a110b21f17975070",
+        "scripts/ecosystem_scaffolder.py": "8e98923057c17d905b3bcb53246820b0d3aa04b233cded69dab4b6fd0758d92a",
+        "scripts/hitl_gate_validator.py": "4928e3fa14e3d91ee5694e9845bb5f9261cc233c68f6284641c8aecbd5ce6762",
+        "scripts/loop_auditor.py": "c1eb856d74451c31f52ef8d9e795ee666d85145c1c01fd579a656f31bdae2cc1",
+        "scripts/react_trace_analyzer.py": "4332a7d379d94c3cb957484a145e4edef987a474647ed1a5432e8880d951d7fa",
+        "scripts/skill_overlap_check.py": "c090a14396cf5fcd500aac03949f7a99a3dc5c125bf97c1d3b815171604646d0"
+      },
+      "claude-code": {
+        ".claude-plugin/plugin.json": "8fac5f06325c02aa853dc4cfbf07e4d0a7003a0c655b92e9c16ab970134d583d",
+        "README.md": "080e81ef2f1a9310162929e40630ff2944ce80eb8ec6a252d507e8831373e482",
+        "SKILL.md": "a83160d6a3c9e337ef1fb601b95a1dd8929f014ee7db5ac3d91f4fcedf09a36d",
+        "assets/agent-spec-template.md": "5064ad34b999a2f065bde5e7d681c2de55e22044500614657b22e2a51b4960f3",
+        "assets/atomic-skill-template.md": "57108d776bcbef945d3084ace82bff46f228725fcd7b9fcd8395d30991801349",
+        "assets/context-pack-template.md": "5ad3439783bc265a2ac5183937b318d47359e4cfd42e67dcd6c135786a70e177",
+        "assets/sample_react_trace.json": "aa3fdc4e4017e5436c41791bf5a3b6e2e361b47989390905991f5153728bd559",
+        "assets/workflow-template.md": "c7b8ea67e2db762dd17698bb2aeeb171be1b4acaa2f1e0973207ab4db87b7b27",
+        "references/four_pillar_ecosystem.md": "b08fd990e321b34f24d04a429856124b8626c5e563d25161d155b8aec227e983",
+        "references/hitl_defensive_architectures.md": "1a865bd301da13e18e6b7f6764113cf9d633f91ec017884407bb92bcb98d6ab6",
+        "references/loop_engineering_patterns.md": "5d83faea010983731a040397349b3c8c3926471cd450ef99a5510be410fae6e4",
+        "references/multi_framework_orchestration.md": "132c106c641e642668c07d67172c45a7ea2b3369a71811dcf4ad1398caa5c584",
+        "references/react_reasoning_patterns.md": "b74b83f26f652c4f1e4a39c23901546c41719f6b47aea3e9f863e9035be2775a",
+        "references/self_reflection_critique_loops.md": "25201c8addde26d85c68c0649f25bac36577ea001a42ae507b49143f6551c79f",
+        "references/skill_discovery_design.md": "defa8b4606ff3e474a2d082e59dffc900c164b03a6cc4635a110b21f17975070",
+        "scripts/ecosystem_scaffolder.py": "8e98923057c17d905b3bcb53246820b0d3aa04b233cded69dab4b6fd0758d92a",
+        "scripts/hitl_gate_validator.py": "4928e3fa14e3d91ee5694e9845bb5f9261cc233c68f6284641c8aecbd5ce6762",
+        "scripts/loop_auditor.py": "c1eb856d74451c31f52ef8d9e795ee666d85145c1c01fd579a656f31bdae2cc1",
+        "scripts/react_trace_analyzer.py": "4332a7d379d94c3cb957484a145e4edef987a474647ed1a5432e8880d951d7fa",
+        "scripts/skill_overlap_check.py": "c090a14396cf5fcd500aac03949f7a99a3dc5c125bf97c1d3b815171604646d0"
+      }
+    },
+    "ai-security": {
+      "antigravity": {
+        "SKILL.md": "f7deb552a4a3ee8a67f7960ac334f424b996696c85150830b8ba18a4ed06f8a4",
+        "references/atlas-coverage.md": "e0cb1fc3621252705908d6cb701a1739841ff5f175badd76d0a8195d157176f7",
+        "scripts/ai_threat_scanner.py": "543a12e6eaffcd940d8d3a24c2df6d428f753734071c82fa6fe3e7c9d682612f"
+      },
+      "claude-code": {
+        "SKILL.md": "f7deb552a4a3ee8a67f7960ac334f424b996696c85150830b8ba18a4ed06f8a4",
+        "references/atlas-coverage.md": "e0cb1fc3621252705908d6cb701a1739841ff5f175badd76d0a8195d157176f7",
+        "scripts/ai_threat_scanner.py": "543a12e6eaffcd940d8d3a24c2df6d428f753734071c82fa6fe3e7c9d682612f"
+      }
+    },
+    "autoresearch-agent": {
+      "antigravity": {
+        ".claude-plugin/plugin.json": "8006df7dab27d43ccd51c40b6db0ec7613c08d7e2c8bfc9d8419875c75955dc7",
+        "CLAUDE.md": "8e47b425fba58973fa4809fab451e13b0e7502896180cc1d7a9c207ff88c9a8f",
+        "SKILL.md": "7e199816a253e6b55e9fc801346c418f1da1f341bfee8d7484e9071b3ebc9037",
+        "agents/experiment-runner.md": "5bd72d53c44fa39b03c19ee0687cd75d2fee0e2bc7f8447d0e28b89f9c40447f",
+        "evaluators/benchmark_size.py": "85b59365d6e068cb3ad7e0631ec459bfe14d5f08562075c6edc363b6f3cd7e14",
+        "evaluators/benchmark_speed.py": "d22e24667a287b86a9487af60d646c16719c12ef30034b9141ac7068ddfcd8ba",
+        "evaluators/build_speed.py": "432b317ac2ea36546f3ddcd6b2fd67f0676772a1a7d2d9bb3191638f5a544ce0",
+        "evaluators/llm_judge_content.py": "a5c40818736c9f5528d7f8cd61be355350af601241f9372f15a9df0edee3a907",
+        "evaluators/llm_judge_copy.py": "91a51d48c0ba5ad8e89b876598c199cbef2e8c395b52b609a4dd16e69e62d33d",
+        "evaluators/llm_judge_prompt.py": "a5b1f41f5d57027a65122c7a3c24bdefed7d618bb70740f9ce6abbf5a9ff4f5b",
+        "evaluators/memory_usage.py": "cc2bc551ab2ee10924fc2189559ad7bbc2e0ff24f21483a9e8c5718fda9ae196",
+        "evaluators/test_pass_rate.py": "ec92cbd51b50d285f83c89690ce20ca5c53b011aa355c57454f6884104d56212",
+        "references/experiment-domains.md": "af4595f64fae8b11a5900093c9fdff64e68e0e4141551c435ad338bf00023781",
+        "references/program-template.md": "1bbd8faf03fbbcb2aa66be389bdc79bc2ce6bfe91b0bab8a9ec50e8e1ed9ed61",
+        "scripts/calibrate_noise.py": "5ee6f32cc694adc0ef2646bd41711e46862ab3da52fd0dc248ee7fbf8974898a",
+        "scripts/log_results.py": "e2bc83e4ca78022267afa0e5f27033ac30d9c7c134a8efca58633ca4fdec73bc",
+        "scripts/run_experiment.py": "48569ec48a936a17d614e10a8338bbbce8ab835afae43def99467751a57db1d4",
+        "scripts/setup_experiment.py": "bb426a67acf429daa622d242b90423733dadb36638dddfea49938f7476424473",
+        "settings.json": "249b052c47481662cd9757f03cd56f610427bd24ae32607223a1cf6aa58cf19c",
+        "skills/loop/SKILL.md": "aa3e5ff2b400f21731517a40f9e3905305f5334b2b96c2c1a4014281f1081bc2",
+        "skills/resume/SKILL.md": "d310de49b1db5157530ec68e94f6115a5ddc322a3d44b87849ce3f91b8e4967f",
+        "skills/run/SKILL.md": "2bed56ac6bad4a7a8fe31155fc127623723a173cd5dd5d09cc75f0b2ec63fcf4",
+        "skills/setup/SKILL.md": "68914521655e213887bd86f457429dcf9b40d7b225422d70849f2e0605eb6c12",
+        "skills/status/SKILL.md": "409a0c9dc6896c0b40359f664d3634c9256bf0dbab89b7e188805a1f7b7a4d8d"
+      },
+      "claude-code": {
+        ".claude-plugin/plugin.json": "8006df7dab27d43ccd51c40b6db0ec7613c08d7e2c8bfc9d8419875c75955dc7",
+        "CLAUDE.md": "8e47b425fba58973fa4809fab451e13b0e7502896180cc1d7a9c207ff88c9a8f",
+        "SKILL.md": "7e199816a253e6b55e9fc801346c418f1da1f341bfee8d7484e9071b3ebc9037",
+        "agents/experiment-runner.md": "5bd72d53c44fa39b03c19ee0687cd75d2fee0e2bc7f8447d0e28b89f9c40447f",
+        "evaluators/benchmark_size.py": "85b59365d6e068cb3ad7e0631ec459bfe14d5f08562075c6edc363b6f3cd7e14",
+        "evaluators/benchmark_speed.py": "d22e24667a287b86a9487af60d646c16719c12ef30034b9141ac7068ddfcd8ba",
+        "evaluators/build_speed.py": "432b317ac2ea36546f3ddcd6b2fd67f0676772a1a7d2d9bb3191638f5a544ce0",
+        "evaluators/llm_judge_content.py": "a5c40818736c9f5528d7f8cd61be355350af601241f9372f15a9df0edee3a907",
+        "evaluators/llm_judge_copy.py": "91a51d48c0ba5ad8e89b876598c199cbef2e8c395b52b609a4dd16e69e62d33d",
+        "evaluators/llm_judge_prompt.py": "a5b1f41f5d57027a65122c7a3c24bdefed7d618bb70740f9ce6abbf5a9ff4f5b",
+        "evaluators/memory_usage.py": "cc2bc551ab2ee10924fc2189559ad7bbc2e0ff24f21483a9e8c5718fda9ae196",
+        "evaluators/test_pass_rate.py": "ec92cbd51b50d285f83c89690ce20ca5c53b011aa355c57454f6884104d56212",
+        "references/experiment-domains.md": "af4595f64fae8b11a5900093c9fdff64e68e0e4141551c435ad338bf00023781",
+        "references/program-template.md": "1bbd8faf03fbbcb2aa66be389bdc79bc2ce6bfe91b0bab8a9ec50e8e1ed9ed61",
+        "scripts/calibrate_noise.py": "5ee6f32cc694adc0ef2646bd41711e46862ab3da52fd0dc248ee7fbf8974898a",
+        "scripts/log_results.py": "e2bc83e4ca78022267afa0e5f27033ac30d9c7c134a8efca58633ca4fdec73bc",
+        "scripts/run_experiment.py": "48569ec48a936a17d614e10a8338bbbce8ab835afae43def99467751a57db1d4",
+        "scripts/setup_experiment.py": "bb426a67acf429daa622d242b90423733dadb36638dddfea49938f7476424473",
+        "settings.json": "249b052c47481662cd9757f03cd56f610427bd24ae32607223a1cf6aa58cf19c",
+        "skills/loop/SKILL.md": "aa3e5ff2b400f21731517a40f9e3905305f5334b2b96c2c1a4014281f1081bc2",
+        "skills/resume/SKILL.md": "d310de49b1db5157530ec68e94f6115a5ddc322a3d44b87849ce3f91b8e4967f",
+        "skills/run/SKILL.md": "2bed56ac6bad4a7a8fe31155fc127623723a173cd5dd5d09cc75f0b2ec63fcf4",
+        "skills/setup/SKILL.md": "68914521655e213887bd86f457429dcf9b40d7b225422d70849f2e0605eb6c12",
+        "skills/status/SKILL.md": "409a0c9dc6896c0b40359f664d3634c9256bf0dbab89b7e188805a1f7b7a4d8d"
+      }
+    },
+    "blind-spot-audit": {
+      "antigravity": {
+        "README.md": "9b192051aa1299c54aae69383b3cf685711aaa18a83e075a5cc02a95f58f288d",
+        "SKILL.md": "a7825f929262d48b98a709abb4703a0e08ae094d11596afb65356c49bf60ab50",
+        "assets/expected_report_brief.json": "827c6e65ff0c6b33e4c71be61c679c896d7f052a36dd575c611d695898c0e8e2",
+        "assets/expected_report_plan.json": "be2f39ece534790f30b1913c5822da2b0dc73387509760b8b03d09e86de890fc",
+        "assets/profile-template.json": "19af52b890f3706b5d305cc64813ee84cd91a56d29634610f7e37607fb263d77",
+        "assets/profiles/data-privacy.json": "b4490e80a45a9cfd8b4e3b971167b91adb06ec3cbadad57cdd91cbf69daf81ac",
+        "assets/profiles/ecommerce.json": "c2d60062c2990eeaad6be2427b73909197b3e2d1f94864b4a07362db840d961d",
+        "assets/profiles/legal-compliance.json": "a166b5f83c300426ce994945d0ebec850788edd5914e910098066889f259afe6",
+        "assets/profiles/operations-support.json": "0ce5dd88378bc534c9a6a96d63ada7dc96f189fad422a9f8f84041e615782c04",
+        "assets/profiles/procurement-vendor.json": "0818dd340271e018acc4fd9d55d1fda78158dac0c728fe56a4a9f417d1793243",
+        "assets/sample_brief.md": "07d7e8e3f875f1752be491a9bf30d7791fa0faec7bb8e994405df07acb689cfe",
+        "assets/sample_plan.json": "5fb6300f3dc2d621569989d9cbe4b1eb2a11c20d1248c9059817275c3ef1f20b",
+        "assets/sample_stakeholder_register.json": "851b9540fa01d920dbbb7488b3a42e276e79aa7ecd1863e09b4dc4e814fe1a5a",
+        "references/omission_detection_method.md": "2b340d7e0d106ace8ab88f8a281da7cd200efb1c05591a0f4fb905dd27c9aa3a",
+        "references/profile_authoring_guide.md": "23ea4c715abf1a16b256e8437673f1bb6e694f8ed79a3296481270fcfc7bed66",
+        "scripts/coverage_gap_scanner.py": "3c8a48bdf344ea35f49730b4e20a03f9e1741efd3689ede2579ee8e953159f04"
+      },
+      "claude-code": {
+        "README.md": "9b192051aa1299c54aae69383b3cf685711aaa18a83e075a5cc02a95f58f288d",
+        "SKILL.md": "a7825f929262d48b98a709abb4703a0e08ae094d11596afb65356c49bf60ab50",
+        "assets/expected_report_brief.json": "827c6e65ff0c6b33e4c71be61c679c896d7f052a36dd575c611d695898c0e8e2",
+        "assets/expected_report_plan.json": "be2f39ece534790f30b1913c5822da2b0dc73387509760b8b03d09e86de890fc",
+        "assets/profile-template.json": "19af52b890f3706b5d305cc64813ee84cd91a56d29634610f7e37607fb263d77",
+        "assets/profiles/data-privacy.json": "b4490e80a45a9cfd8b4e3b971167b91adb06ec3cbadad57cdd91cbf69daf81ac",
+        "assets/profiles/ecommerce.json": "c2d60062c2990eeaad6be2427b73909197b3e2d1f94864b4a07362db840d961d",
+        "assets/profiles/legal-compliance.json": "a166b5f83c300426ce994945d0ebec850788edd5914e910098066889f259afe6",
+        "assets/profiles/operations-support.json": "0ce5dd88378bc534c9a6a96d63ada7dc96f189fad422a9f8f84041e615782c04",
+        "assets/profiles/procurement-vendor.json": "0818dd340271e018acc4fd9d55d1fda78158dac0c728fe56a4a9f417d1793243",
+        "assets/sample_brief.md": "07d7e8e3f875f1752be491a9bf30d7791fa0faec7bb8e994405df07acb689cfe",
+        "assets/sample_plan.json": "5fb6300f3dc2d621569989d9cbe4b1eb2a11c20d1248c9059817275c3ef1f20b",
+        "assets/sample_stakeholder_register.json": "851b9540fa01d920dbbb7488b3a42e276e79aa7ecd1863e09b4dc4e814fe1a5a",
+        "references/omission_detection_method.md": "2b340d7e0d106ace8ab88f8a281da7cd200efb1c05591a0f4fb905dd27c9aa3a",
+        "references/profile_authoring_guide.md": "23ea4c715abf1a16b256e8437673f1bb6e694f8ed79a3296481270fcfc7bed66",
+        "scripts/coverage_gap_scanner.py": "3c8a48bdf344ea35f49730b4e20a03f9e1741efd3689ede2579ee8e953159f04"
+      }
+    },
+    "browser-automation": {
+      "antigravity": {
+        "SKILL.md": "b1f02ec229ca36d76bf5c2dc52029054630e3a7ef4b5a963fda32d99019f0029",
+        "references/anti_detection_patterns.md": "66badf7b704547e837008605bed659878a85d124a2383ed06e0042146eb41619",
+        "references/data_extraction_recipes.md": "e4698ba94baee83ca7df29dcbddfb1f43f553390568c9566883e28dc3de6b0a1",
+        "references/playwright_browser_api.md": "f526bbf91a0677e974a02d886567db3fea2e1279c808bc8fed9221ab27efcedb",
+        "scripts/anti_detection_checker.py": "fadcdd277ab616a2e4780f74ffc5b93052ea1bf1eee167cc64409cfb07816efb",
+        "scripts/form_automation_builder.py": "c9d0b2598389b28cf07990d44ea49ebb868aa17e07f47145aa33f4021f01a943",
+        "scripts/scraping_toolkit.py": "cff879e8d1002ada345480453f40b6ef6a520e717ec85b57270b0ae0bcabdce9"
+      },
+      "claude-code": {
+        "SKILL.md": "b1f02ec229ca36d76bf5c2dc52029054630e3a7ef4b5a963fda32d99019f0029",
+        "references/anti_detection_patterns.md": "66badf7b704547e837008605bed659878a85d124a2383ed06e0042146eb41619",
+        "references/data_extraction_recipes.md": "e4698ba94baee83ca7df29dcbddfb1f43f553390568c9566883e28dc3de6b0a1",
+        "references/playwright_browser_api.md": "f526bbf91a0677e974a02d886567db3fea2e1279c808bc8fed9221ab27efcedb",
+        "scripts/anti_detection_checker.py": "fadcdd277ab616a2e4780f74ffc5b93052ea1bf1eee167cc64409cfb07816efb",
+        "scripts/form_automation_builder.py": "c9d0b2598389b28cf07990d44ea49ebb868aa17e07f47145aa33f4021f01a943",
+        "scripts/scraping_toolkit.py": "cff879e8d1002ada345480453f40b6ef6a520e717ec85b57270b0ae0bcabdce9"
+      }
+    },
+    "crewai-role-engineering": {
+      "antigravity": {
+        "SKILL.md": "21cd49376a51f5f1e59458b992337c88ab90899c514799d1d74fd3f9d3baaf4f",
+        "references/crewai_flows_and_projects.md": "2a6578a54d031df383f31066f25eecd22fd4d963fcb85c282c99ee10d6792ec7",
+        "references/crewai_tools_tasks_outputs.md": "9f0f479933a5af6198dd0afb3923d2f3d01195b502c10f999f987df048d9bc28",
+        "references/role_engineering_patterns.md": "126688a1c54edfec29e58a9411adea1cc6ac5ee8e23d375a1a371e8f0db708a8",
+        "scripts/crewai_runaway_auditor.py": "eb11e53248834b87064ccaead12eccf62902e7e2c710254f360c5f6c89ba561b"
+      },
+      "claude-code": {
+        "SKILL.md": "21cd49376a51f5f1e59458b992337c88ab90899c514799d1d74fd3f9d3baaf4f",
+        "references/crewai_flows_and_projects.md": "2a6578a54d031df383f31066f25eecd22fd4d963fcb85c282c99ee10d6792ec7",
+        "references/crewai_tools_tasks_outputs.md": "9f0f479933a5af6198dd0afb3923d2f3d01195b502c10f999f987df048d9bc28",
+        "references/role_engineering_patterns.md": "126688a1c54edfec29e58a9411adea1cc6ac5ee8e23d375a1a371e8f0db708a8",
+        "scripts/crewai_runaway_auditor.py": "eb11e53248834b87064ccaead12eccf62902e7e2c710254f360c5f6c89ba561b"
+      }
+    },
+    "critical-path-scheduler": {
+      "antigravity": {
+        "README.md": "93f6ed8c01a6924885c7df755804ef039e300df820a0d89977c51dbfbc7cf273",
+        "SKILL.md": "104edcd1c929d8db7b1abb11ab8437632738e9be2d0ef02f1a75a57cd2e1698e",
+        "assets/calendar.json": "b3557489297f428d1463b659898e44fae2823c27236c9c7f5d61d149d3ed5adf",
+        "assets/expected_schedule.json": "0940e1b7d9f7e4e92b4f654e09ee5a2010fa7f10b3082f88b8c17824a62189d8",
+        "assets/plan.json": "66d87b1f0dc0d9fa3395d37ebd2b976bfef6953a81ab5136dff649c147362caf",
+        "references/dcma_graph_hygiene.md": "658972acc7d7264e5515fdfe69ffada942536da546e14a920f9e82a8b77b9b7b",
+        "references/pdm_dependency_types.md": "e4cc04342a06fb37c2bd5767a820dd77a0726ff7df2ee581b185b20782727119",
+        "scripts/cpm_scheduler.py": "934dfa7f158da529b84e780266da14ad07d62fd4f53e34b39643cbe5e7bc4f81"
+      },
+      "claude-code": {
+        "README.md": "93f6ed8c01a6924885c7df755804ef039e300df820a0d89977c51dbfbc7cf273",
+        "SKILL.md": "104edcd1c929d8db7b1abb11ab8437632738e9be2d0ef02f1a75a57cd2e1698e",
+        "assets/calendar.json": "b3557489297f428d1463b659898e44fae2823c27236c9c7f5d61d149d3ed5adf",
+        "assets/expected_schedule.json": "0940e1b7d9f7e4e92b4f654e09ee5a2010fa7f10b3082f88b8c17824a62189d8",
+        "assets/plan.json": "66d87b1f0dc0d9fa3395d37ebd2b976bfef6953a81ab5136dff649c147362caf",
+        "references/dcma_graph_hygiene.md": "658972acc7d7264e5515fdfe69ffada942536da546e14a920f9e82a8b77b9b7b",
+        "references/pdm_dependency_types.md": "e4cc04342a06fb37c2bd5767a820dd77a0726ff7df2ee581b185b20782727119",
+        "scripts/cpm_scheduler.py": "934dfa7f158da529b84e780266da14ad07d62fd4f53e34b39643cbe5e7bc4f81"
+      }
+    },
+    "focused-fix": {
+      "antigravity": {
+        "SKILL.md": "694aebb9e96f87915b719da6c2555513e8a233b51a1ed6ea6b5a754745d893bd"
+      },
+      "claude-code": {
+        "SKILL.md": "694aebb9e96f87915b719da6c2555513e8a233b51a1ed6ea6b5a754745d893bd"
+      }
+    },
+    "hybrid-rag-memory": {
+      "antigravity": {
+        "SKILL.md": "7b624f3ec189162ed18faa5bc5fef59cc41e1548ed634407ac0f28fa453fb6a8",
+        "references/memory_apis.md": "ffc75b97756f717c98f6ee0d6ab1321f3984508e36982d75323dee82c1587498",
+        "references/memory_eviction_and_consolidation.md": "9dc6097c73005f88242ec0915f5876eb954d545a6872640b1fe49ea1ff8ff1ed",
+        "references/procedural_memory_skill_registries.md": "a877da3e2d6d1fda45b443df8f93c953e5dca2099d6783f2a26a217849190569",
+        "references/rag_memory_patterns.md": "bbc2803b0c46969878d25201af1d3edfbdba1e373663fd9faeb3f19e79407e20",
+        "references/vector_schema_examples.md": "f09388ad7f88c0f7e6a20cace9e87b172b90e605ca8d8bded49c11de81e1f433",
+        "scripts/memory_evictor.py": "9911b89e6113c9fa9eb237307202df03c54920f662d032b350b3061cad7cb60f"
+      },
+      "claude-code": {
+        "SKILL.md": "7b624f3ec189162ed18faa5bc5fef59cc41e1548ed634407ac0f28fa453fb6a8",
+        "references/memory_apis.md": "ffc75b97756f717c98f6ee0d6ab1321f3984508e36982d75323dee82c1587498",
+        "references/memory_eviction_and_consolidation.md": "9dc6097c73005f88242ec0915f5876eb954d545a6872640b1fe49ea1ff8ff1ed",
+        "references/procedural_memory_skill_registries.md": "a877da3e2d6d1fda45b443df8f93c953e5dca2099d6783f2a26a217849190569",
+        "references/rag_memory_patterns.md": "bbc2803b0c46969878d25201af1d3edfbdba1e373663fd9faeb3f19e79407e20",
+        "references/vector_schema_examples.md": "f09388ad7f88c0f7e6a20cace9e87b172b90e605ca8d8bded49c11de81e1f433",
+        "scripts/memory_evictor.py": "9911b89e6113c9fa9eb237307202df03c54920f662d032b350b3061cad7cb60f"
+      }
+    },
+    "langgraph-state-design": {
+      "antigravity": {
+        "SKILL.md": "3adaef5109c70ec02989b292d7fa2f7d60329d1b3e3a31eee460f2d78c62a06c",
+        "references/persistence_hitl_patterns.md": "3858d4b62c84dd1738f49bcd6e2ac7096d45ac04cd5b755e07c363c743c1ed39",
+        "references/state_design_patterns.md": "b34fd89eebc2a35fd5438c03cafa7b4b1569a6d4a5b13e84c631257711edd5ec"
+      },
+      "claude-code": {
+        "SKILL.md": "3adaef5109c70ec02989b292d7fa2f7d60329d1b3e3a31eee460f2d78c62a06c",
+        "references/persistence_hitl_patterns.md": "3858d4b62c84dd1738f49bcd6e2ac7096d45ac04cd5b755e07c363c743c1ed39",
+        "references/state_design_patterns.md": "b34fd89eebc2a35fd5438c03cafa7b4b1569a6d4a5b13e84c631257711edd5ec"
+      }
+    },
+    "llm-cost-optimizer": {
+      "antigravity": {
+        ".claude-plugin/plugin.json": "6a71c444788acf98581d9012c70101a294abcb8aefde577f74ade211ac8bf338",
+        "SKILL.md": "8d0f7c1c19fd1c1cc8898b6279779a39aaf85fd1ab234edf2929a057232f6951",
+        "scripts/cache_savings_calculator.py": "9916a0c96ee3f1679774f14d32c6db0c12365ff508b68837ccf144c69c0fe32b"
+      },
+      "claude-code": {
+        ".claude-plugin/plugin.json": "6a71c444788acf98581d9012c70101a294abcb8aefde577f74ade211ac8bf338",
+        "SKILL.md": "8d0f7c1c19fd1c1cc8898b6279779a39aaf85fd1ab234edf2929a057232f6951",
+        "scripts/cache_savings_calculator.py": "9916a0c96ee3f1679774f14d32c6db0c12365ff508b68837ccf144c69c0fe32b"
+      }
+    },
+    "loop-engineering-mechanisms": {
+      "antigravity": {
+        "SKILL.md": "a64a3bcfe981bd8584ce63a0cf2975262064446e95b23041f65ac4dbfd18878b",
+        "references/loop_mitigation_patterns.md": "fefe0778bee4e1609abfcbe1dae12c1dd1a5e51b1a5afca0b39de3de39cd402c",
+        "references/validation_and_observation.md": "76bf791be9f499614802890a9400d351b33f50bfc89ad7256af0e412a83ce73b",
+        "scripts/loop_guard.py": "f9f96952f67e8759a7d6adcc4b14df622a8d94f247d42b3b677a2086f932b124"
+      },
+      "claude-code": {
+        "SKILL.md": "a64a3bcfe981bd8584ce63a0cf2975262064446e95b23041f65ac4dbfd18878b",
+        "references/loop_mitigation_patterns.md": "fefe0778bee4e1609abfcbe1dae12c1dd1a5e51b1a5afca0b39de3de39cd402c",
+        "references/validation_and_observation.md": "76bf791be9f499614802890a9400d351b33f50bfc89ad7256af0e412a83ce73b",
+        "scripts/loop_guard.py": "f9f96952f67e8759a7d6adcc4b14df622a8d94f247d42b3b677a2086f932b124"
+      }
+    },
+    "mcp-server-builder": {
+      "antigravity": {
+        "README.md": "8c4a66ba66383ed6d389ed4af33add72be5c256f8568fa1b4cbfc128901521ea",
+        "SKILL.md": "96629bba73e1f653bb8181fa4276f83cbab96ed466529b607a98417ee812e32e",
+        "references/mcp-protocol-basics.md": "8f494e92d9f3cfd399a67be1fc2d0d654ec66b6cd535a941d8c082376f7858d8",
+        "references/mcp-transports.md": "509213fe5c6e8b60c47fb153f108b425c93f57def599d0bc8857780f0b1a375d",
+        "references/openapi-extraction-guide.md": "1e7c5615b00411f66df3577dd30dfd30489bc49f793f8827c57398562e21536b",
+        "references/python-server-template.md": "1bcb7352dd9377ba53824a216a0ba9866e88a958bdd2c8d01a07a8cc79f51462",
+        "references/typescript-server-template.md": "ce4fedbd8d053169c8f873acfcfe8aab2bb2e683faadb0439677a627cd948dc6",
+        "references/validation-checklist.md": "0d9d317f41723668f0f327cb6aa0e909a5d40b1fa09eac9706f6f0cfb8d30fff",
+        "scripts/mcp_validator.py": "28087d6bd5da3034f9b16f4d05e952f53bbb6ec14e072c0049322f78eb776183",
+        "scripts/openapi_to_mcp.py": "faa50ee601a000e87a9d76acaa029acd6ebc6f7bad8db3635218e547da683bf8"
+      },
+      "claude-code": {
+        "README.md": "8c4a66ba66383ed6d389ed4af33add72be5c256f8568fa1b4cbfc128901521ea",
+        "SKILL.md": "96629bba73e1f653bb8181fa4276f83cbab96ed466529b607a98417ee812e32e",
+        "references/mcp-protocol-basics.md": "8f494e92d9f3cfd399a67be1fc2d0d654ec66b6cd535a941d8c082376f7858d8",
+        "references/mcp-transports.md": "509213fe5c6e8b60c47fb153f108b425c93f57def599d0bc8857780f0b1a375d",
+        "references/openapi-extraction-guide.md": "1e7c5615b00411f66df3577dd30dfd30489bc49f793f8827c57398562e21536b",
+        "references/python-server-template.md": "1bcb7352dd9377ba53824a216a0ba9866e88a958bdd2c8d01a07a8cc79f51462",
+        "references/typescript-server-template.md": "ce4fedbd8d053169c8f873acfcfe8aab2bb2e683faadb0439677a627cd948dc6",
+        "references/validation-checklist.md": "0d9d317f41723668f0f327cb6aa0e909a5d40b1fa09eac9706f6f0cfb8d30fff",
+        "scripts/mcp_validator.py": "28087d6bd5da3034f9b16f4d05e952f53bbb6ec14e072c0049322f78eb776183",
+        "scripts/openapi_to_mcp.py": "faa50ee601a000e87a9d76acaa029acd6ebc6f7bad8db3635218e547da683bf8"
+      }
+    },
+    "microsoft-agent-framework": {
+      "antigravity": {
+        "SKILL.md": "da93cc55d23799bf54acdc4e12c73aff81f03416825a1e9dc290a28851e125f9",
+        "references/agent_framework_mapping.md": "e833dc5190f11d2b0b4ff475fe2aec6a117c03cc37d86ecee2ef5c77aaaa5111",
+        "references/workflows_orchestration.md": "59e2f64b3139778fa912164ca39d125b3e066014b33dc3e873628b0aa54b2a25",
+        "scripts/legacy_construct_scanner.py": "cafc7dbd061ce529e754aabfe1c3e4f756513c399d25eb83f19c7ac8b0500910"
+      },
+      "claude-code": {
+        "SKILL.md": "da93cc55d23799bf54acdc4e12c73aff81f03416825a1e9dc290a28851e125f9",
+        "references/agent_framework_mapping.md": "e833dc5190f11d2b0b4ff475fe2aec6a117c03cc37d86ecee2ef5c77aaaa5111",
+        "references/workflows_orchestration.md": "59e2f64b3139778fa912164ca39d125b3e066014b33dc3e873628b0aa54b2a25",
+        "scripts/legacy_construct_scanner.py": "cafc7dbd061ce529e754aabfe1c3e4f756513c399d25eb83f19c7ac8b0500910"
+      }
+    },
+    "ms-agent-framework-enterprise": {
+      "antigravity": {
+        "SKILL.md": "c72d1173d24f3099127442783087b03041931845e148ee906c9dcb03dbb3da30",
+        "references/enterprise_integration_patterns.md": "6ca37cbfece277e2cd46f432517ec7e700927248c7dee0f6d00a5a1438d71883",
+        "references/observability_resilience_hosting.md": "64e70de271f0281509cfa576286603b97155e3a1cdf65eaf60511adc3de7d862"
+      },
+      "claude-code": {
+        "SKILL.md": "c72d1173d24f3099127442783087b03041931845e148ee906c9dcb03dbb3da30",
+        "references/enterprise_integration_patterns.md": "6ca37cbfece277e2cd46f432517ec7e700927248c7dee0f6d00a5a1438d71883",
+        "references/observability_resilience_hosting.md": "64e70de271f0281509cfa576286603b97155e3a1cdf65eaf60511adc3de7d862"
+      }
+    },
+    "multi-llm-routing": {
+      "antigravity": {
+        "SKILL.md": "2422f7d3ca784ac3b3057ddfe020f027b7c4bd939ccf79284f9856963a2a8e34",
+        "assets/routing-config-example.json": "9dd3845a018215fe507000b9860b246f47894435f0e92b0d9136713c3b9cfbf9",
+        "references/cascade_routing.md": "ef914cdae337ce5eec3995b10310ec3b89fabf143ded127c0967f996e49971d7",
+        "references/routing_strategies.md": "5c3b84fe65909305044318512a58ed9f923370c81b84d63c602872f212c06f9d",
+        "scripts/routing_config_validator.py": "a620b22815e30f17bef61027479049132812cb6def643f2c8ca16e463c553d56"
+      },
+      "claude-code": {
+        "SKILL.md": "2422f7d3ca784ac3b3057ddfe020f027b7c4bd939ccf79284f9856963a2a8e34",
+        "assets/routing-config-example.json": "9dd3845a018215fe507000b9860b246f47894435f0e92b0d9136713c3b9cfbf9",
+        "references/cascade_routing.md": "ef914cdae337ce5eec3995b10310ec3b89fabf143ded127c0967f996e49971d7",
+        "references/routing_strategies.md": "5c3b84fe65909305044318512a58ed9f923370c81b84d63c602872f212c06f9d",
+        "scripts/routing_config_validator.py": "a620b22815e30f17bef61027479049132812cb6def643f2c8ca16e463c553d56"
+      }
+    },
+    "plan-baseline-tracking": {
+      "antigravity": {
+        "README.md": "30679d85949deb6bc42abb652cff02f0abeff1e2e2ddca8d9456be2dfa15bb67",
+        "SKILL.md": "cb499004773c85fccb2d598779b2b015170184d89c75adbf9c4dea9b6dc1bdd7",
+        "assets/expected_variance_report.txt": "552317dd998158fc658f83733178f1661befe01c8dcbf3bb1a49bf1a70636991",
+        "assets/sample_calendar.json": "840b069c15f108ebe1b76b92c9fde1936d60cfb6463201521145510a2c17dcb3",
+        "assets/sample_plan.json": "e2c09522aa618ecfc917ca3afbe8d9278bf75769120ac50095f9fb76e375c465",
+        "assets/sample_status_healthy.jsonl": "e1960887542d499b3b75c29b692f24c23f9a765a99ae1ad81bcaf7d4bea55d6a",
+        "assets/sample_status_slipped.jsonl": "12b00ca53d712e7c1484f15b849f9204cb75da4d2db582af93a18ea3dcd0e931",
+        "references/schedule_variance_methods.md": "f8e47fb14c830868883c09f294e4d494a0ee38607fbc4154ff54a640d3f62860",
+        "references/status_ledger_contract.md": "e0e8c81df750228330981fb8f86d2fd8cd262127a4d34a433a53b19f2cf349c8",
+        "scripts/baseline_variance.py": "c32b0e09d81bfaf19e2f774bb1d038a4a98cfd29a844efa26191170cdb743353"
+      },
+      "claude-code": {
+        "README.md": "30679d85949deb6bc42abb652cff02f0abeff1e2e2ddca8d9456be2dfa15bb67",
+        "SKILL.md": "cb499004773c85fccb2d598779b2b015170184d89c75adbf9c4dea9b6dc1bdd7",
+        "assets/expected_variance_report.txt": "552317dd998158fc658f83733178f1661befe01c8dcbf3bb1a49bf1a70636991",
+        "assets/sample_calendar.json": "840b069c15f108ebe1b76b92c9fde1936d60cfb6463201521145510a2c17dcb3",
+        "assets/sample_plan.json": "e2c09522aa618ecfc917ca3afbe8d9278bf75769120ac50095f9fb76e375c465",
+        "assets/sample_status_healthy.jsonl": "e1960887542d499b3b75c29b692f24c23f9a765a99ae1ad81bcaf7d4bea55d6a",
+        "assets/sample_status_slipped.jsonl": "12b00ca53d712e7c1484f15b849f9204cb75da4d2db582af93a18ea3dcd0e931",
+        "references/schedule_variance_methods.md": "f8e47fb14c830868883c09f294e4d494a0ee38607fbc4154ff54a640d3f62860",
+        "references/status_ledger_contract.md": "e0e8c81df750228330981fb8f86d2fd8cd262127a4d34a433a53b19f2cf349c8",
+        "scripts/baseline_variance.py": "c32b0e09d81bfaf19e2f774bb1d038a4a98cfd29a844efa26191170cdb743353"
+      }
+    },
+    "plan-critique": {
+      "antigravity": {
+        "README.md": "014f08d65a9af660317a7ad2d45ec5d9aed0953c0e919d1c7b276764baef4d64",
+        "SKILL.md": "0ea48299de2ceffcbe535221625003b7878455ec7ce38deb24f8afaec95a4ff7",
+        "assets/assumption-register-template.json": "fc0b903079ca3b606428d3f0a06bbe7a8224761a956014ae1137319297930fe0",
+        "assets/clean-assumptions.json": "f0c655dbdf3d87f10ca01f1633101e77807a18e424a3f41ee8251edb33631fee",
+        "assets/clean-plan.json": "9f101b339bb0ed7d592856a9837e2f222343a356ff101ccdf829e2c4bc05da27",
+        "assets/expected-findings.md": "dd007a8459cefc0caaafd913552598d0b3da11f3080b891b5e8ec8b18f5006ca",
+        "assets/sample-assumptions.json": "79292fefecc167bdc66d8eef4355b5298fedfdf52e0c44294b948d63df3514b8",
+        "assets/sample-plan.json": "02344b00a9d2c6744a2e6bb7ce437925eb5c444f43a6ef730f3e3a8539a83c6c",
+        "references/assumption_register_method.md": "e51bba33d8798cbc73b6daa8ff36cd93e6d3a5054eac698716899bdcf0edcb8c",
+        "references/forgotten_step_checklist.md": "ec044bcc0b24cc1039a194f0d63ea356cbb35688b53c82709fab8117c8381251",
+        "references/planning_fallacy_and_reference_class.md": "a59664efd69785b2cf7bbe96e3b13f8d0a4692ce05b4a4688aff4cd7101b72e0",
+        "scripts/plan_audit.py": "492e2212c3804d29dc8e7af0cb9583a1f0a28522c3a13fa2fde21df603257de2"
+      },
+      "claude-code": {
+        "README.md": "014f08d65a9af660317a7ad2d45ec5d9aed0953c0e919d1c7b276764baef4d64",
+        "SKILL.md": "0ea48299de2ceffcbe535221625003b7878455ec7ce38deb24f8afaec95a4ff7",
+        "assets/assumption-register-template.json": "fc0b903079ca3b606428d3f0a06bbe7a8224761a956014ae1137319297930fe0",
+        "assets/clean-assumptions.json": "f0c655dbdf3d87f10ca01f1633101e77807a18e424a3f41ee8251edb33631fee",
+        "assets/clean-plan.json": "9f101b339bb0ed7d592856a9837e2f222343a356ff101ccdf829e2c4bc05da27",
+        "assets/expected-findings.md": "dd007a8459cefc0caaafd913552598d0b3da11f3080b891b5e8ec8b18f5006ca",
+        "assets/sample-assumptions.json": "79292fefecc167bdc66d8eef4355b5298fedfdf52e0c44294b948d63df3514b8",
+        "assets/sample-plan.json": "02344b00a9d2c6744a2e6bb7ce437925eb5c444f43a6ef730f3e3a8539a83c6c",
+        "references/assumption_register_method.md": "e51bba33d8798cbc73b6daa8ff36cd93e6d3a5054eac698716899bdcf0edcb8c",
+        "references/forgotten_step_checklist.md": "ec044bcc0b24cc1039a194f0d63ea356cbb35688b53c82709fab8117c8381251",
+        "references/planning_fallacy_and_reference_class.md": "a59664efd69785b2cf7bbe96e3b13f8d0a4692ce05b4a4688aff4cd7101b72e0",
+        "scripts/plan_audit.py": "492e2212c3804d29dc8e7af0cb9583a1f0a28522c3a13fa2fde21df603257de2"
+      }
+    },
+    "plan-premortem": {
+      "antigravity": {
+        "README.md": "d6d4dbfd44dcabef7772d4ef768323a71fcd42dc4de0294f8f41192539a37094",
+        "SKILL.md": "9858de15a9a1f9f7716572fd2c75e3102bf60e0ba730de942999f49776dc390b",
+        "assets/expected-scenario-matrix.json": "1051ca6fc18b822ec6a57267b470f61e53027c6407d7e13bf608c56423eac67e",
+        "assets/expected-validator-findings.json": "684d078fba1ff0d18b86488804d244bbeea807c75be7b4547e58d1cfe582f524",
+        "assets/premortem-register-template.json": "e88245c5456d18efa2bf70643f77970162a93545c466bf46e4fb3370b9a9e8c5",
+        "assets/sample-axes-spec.json": "123cceac41be1bf26dbc9d06c44eb5a5612082f04961de3143590198b39ae804",
+        "assets/sample-plan.json": "cc9f118f39db95c1d83745cbfafc7f34cd3c6484e0e2bb95b43e49c9beee41af",
+        "assets/sample-premortem-register-valid.json": "178a419b1c58367eb7bdbc26d04f58074c41bdd10e891b331ec1682afa2265f1",
+        "assets/sample-premortem-register.json": "16d8631aab070bd144aac9490d59b9cd1ea0ccf939e328c5ee1f229d6c69ab97",
+        "references/premortem_register_spec.md": "854335bf2e498201c837c742ba858dc67ff65cab5cd5955f91eac9a489ffa8d9",
+        "references/prospective_hindsight_method.md": "1926a0bcc89d05b495c2495871a6354c2dbe0c390f7245a3b1d572419505dd9e",
+        "scripts/premortem_register_validator.py": "04b29c1d528bf194725964e7958a59445bdf9c320e9c49ffe2e93c9382e319bb",
+        "scripts/scenario_matrix_expander.py": "81bcbf3f1f0e9fc383be55337ce27d50adeb822f3155c3300f7aa81c85498013"
+      },
+      "claude-code": {
+        "README.md": "d6d4dbfd44dcabef7772d4ef768323a71fcd42dc4de0294f8f41192539a37094",
+        "SKILL.md": "9858de15a9a1f9f7716572fd2c75e3102bf60e0ba730de942999f49776dc390b",
+        "assets/expected-scenario-matrix.json": "1051ca6fc18b822ec6a57267b470f61e53027c6407d7e13bf608c56423eac67e",
+        "assets/expected-validator-findings.json": "684d078fba1ff0d18b86488804d244bbeea807c75be7b4547e58d1cfe582f524",
+        "assets/premortem-register-template.json": "e88245c5456d18efa2bf70643f77970162a93545c466bf46e4fb3370b9a9e8c5",
+        "assets/sample-axes-spec.json": "123cceac41be1bf26dbc9d06c44eb5a5612082f04961de3143590198b39ae804",
+        "assets/sample-plan.json": "cc9f118f39db95c1d83745cbfafc7f34cd3c6484e0e2bb95b43e49c9beee41af",
+        "assets/sample-premortem-register-valid.json": "178a419b1c58367eb7bdbc26d04f58074c41bdd10e891b331ec1682afa2265f1",
+        "assets/sample-premortem-register.json": "16d8631aab070bd144aac9490d59b9cd1ea0ccf939e328c5ee1f229d6c69ab97",
+        "references/premortem_register_spec.md": "854335bf2e498201c837c742ba858dc67ff65cab5cd5955f91eac9a489ffa8d9",
+        "references/prospective_hindsight_method.md": "1926a0bcc89d05b495c2495871a6354c2dbe0c390f7245a3b1d572419505dd9e",
+        "scripts/premortem_register_validator.py": "04b29c1d528bf194725964e7958a59445bdf9c320e9c49ffe2e93c9382e319bb",
+        "scripts/scenario_matrix_expander.py": "81bcbf3f1f0e9fc383be55337ce27d50adeb822f3155c3300f7aa81c85498013"
+      }
+    },
+    "plan-ticket-export": {
+      "antigravity": {
+        "README.md": "e0fb55ea70cf30f094ecd42882a3ed6e9f9c5f2864ae56354678c7d7b0c6e6de",
+        "SKILL.md": "a4e816d8fc7ea5727ed9142ebdb103e76366b0c3b374236b9a7cf30943964862",
+        "assets/expected/jira/import-runbook.md": "0e8f3b1ed7e4559efde54188f8182bd8c6e364df0c93aa1bbcb8a745534672ae",
+        "assets/expected/jira/jira_issues.json": "5e654b86ff1467d5d9bd78e5ad275095551ec76f28e5ccbb6c80b63500499389",
+        "assets/expected/jira/jira_links.json": "0eb48ca134461f86af7a2f234853fb6804b7616d48a2b53071c3ec223698968d",
+        "assets/field_mapping.template.json": "0644b65cc4eef8804e1ac23e878de4e1f97d19b054b0fb54f51459a3a99c8204",
+        "assets/sample_plan.json": "6c5c37c02f996c89304d02a43eaf0215093451a126882d6b8f2dbe68af83df80",
+        "references/byok_and_idempotency.md": "8c34f5de04b1659f77543827f3b1dd74e645399090a88e2ed5c0594b8be5b538",
+        "references/rest_api_payload_contracts.md": "4d2be04d2a588fb0c76191830b6a20d047c94c28995a3f46158cc35dfd709b90",
+        "scripts/ticket_payload_generator.py": "20848121361fa4a1d95076ff575816c82c55695c6703adfd44a2e3ef3ef6e79e"
+      },
+      "claude-code": {
+        "README.md": "e0fb55ea70cf30f094ecd42882a3ed6e9f9c5f2864ae56354678c7d7b0c6e6de",
+        "SKILL.md": "a4e816d8fc7ea5727ed9142ebdb103e76366b0c3b374236b9a7cf30943964862",
+        "assets/expected/jira/import-runbook.md": "0e8f3b1ed7e4559efde54188f8182bd8c6e364df0c93aa1bbcb8a745534672ae",
+        "assets/expected/jira/jira_issues.json": "5e654b86ff1467d5d9bd78e5ad275095551ec76f28e5ccbb6c80b63500499389",
+        "assets/expected/jira/jira_links.json": "0eb48ca134461f86af7a2f234853fb6804b7616d48a2b53071c3ec223698968d",
+        "assets/field_mapping.template.json": "0644b65cc4eef8804e1ac23e878de4e1f97d19b054b0fb54f51459a3a99c8204",
+        "assets/sample_plan.json": "6c5c37c02f996c89304d02a43eaf0215093451a126882d6b8f2dbe68af83df80",
+        "references/byok_and_idempotency.md": "8c34f5de04b1659f77543827f3b1dd74e645399090a88e2ed5c0594b8be5b538",
+        "references/rest_api_payload_contracts.md": "4d2be04d2a588fb0c76191830b6a20d047c94c28995a3f46158cc35dfd709b90",
+        "scripts/ticket_payload_generator.py": "20848121361fa4a1d95076ff575816c82c55695c6703adfd44a2e3ef3ef6e79e"
+      }
+    },
+    "prompt-governance": {
+      "antigravity": {
+        ".claude-plugin/plugin.json": "57be41d2940a13ee541e1bb54875d35990bcb8816ef2b3f22b9d111a0c3c6435",
+        "SKILL.md": "308a67c8dcd54142610c43217ee5439eb4824359c317ee47a973d216be054f2a",
+        "assets/prompt-change-review-template.md": "d7d40f4a884987946b4d597a0f13b3eebd69a4504f7d4f8789e14ccb558044b2",
+        "scripts/eval_runner.py": "fb65d70c3ad980a4fed4a0d68ebc227879148934764eb97e3ae364ee6413a769"
+      },
+      "claude-code": {
+        ".claude-plugin/plugin.json": "57be41d2940a13ee541e1bb54875d35990bcb8816ef2b3f22b9d111a0c3c6435",
+        "SKILL.md": "308a67c8dcd54142610c43217ee5439eb4824359c317ee47a973d216be054f2a",
+        "assets/prompt-change-review-template.md": "d7d40f4a884987946b4d597a0f13b3eebd69a4504f7d4f8789e14ccb558044b2",
+        "scripts/eval_runner.py": "fb65d70c3ad980a4fed4a0d68ebc227879148934764eb97e3ae364ee6413a769"
+      }
+    },
+    "rag-architect": {
+      "antigravity": {
+        "SKILL.md": "c21623e2e24af6491cbc4f95d18ec8ba214dbec967a49b73cf4b8a8db311690a",
+        "references/agentic_rag_patterns.md": "c8d5686a285ef789545cf1f42f2baf08debb792436aebbf8413025db7816ffce",
+        "references/chunking_strategies_comparison.md": "7e74ea5d0a8494bea56f07da616d15e3a5a1517c8f2e2f9d496f5d5ac31ad92c",
+        "references/embedding_model_benchmark.md": "c2194ed8424e86010d9e0ac57284185cc69685716524ad65db93c1dbd732425f",
+        "references/rag_evaluation_framework.md": "0ce3dca2224917c1ff210cc92461b76b1ac8afea6c73e6f70f7559471f6afa59",
+        "scripts/chunking_optimizer.py": "e12cdd16ca52f51e0cfeaa7c2a7eef3e1476ea4d79fae958d1cc45540da5dd45",
+        "scripts/rag_pipeline_designer.py": "e126b11f65f1986901950e02a0f18c35f099e125b1db6d859364e4b1c8d8fa01",
+        "scripts/retrieval_evaluator.py": "48404570e3ae85a860e48093cf67196b930cbb5dfbdedf2aec7e46c6675563ce"
+      },
+      "claude-code": {
+        "SKILL.md": "c21623e2e24af6491cbc4f95d18ec8ba214dbec967a49b73cf4b8a8db311690a",
+        "references/agentic_rag_patterns.md": "c8d5686a285ef789545cf1f42f2baf08debb792436aebbf8413025db7816ffce",
+        "references/chunking_strategies_comparison.md": "7e74ea5d0a8494bea56f07da616d15e3a5a1517c8f2e2f9d496f5d5ac31ad92c",
+        "references/embedding_model_benchmark.md": "c2194ed8424e86010d9e0ac57284185cc69685716524ad65db93c1dbd732425f",
+        "references/rag_evaluation_framework.md": "0ce3dca2224917c1ff210cc92461b76b1ac8afea6c73e6f70f7559471f6afa59",
+        "scripts/chunking_optimizer.py": "e12cdd16ca52f51e0cfeaa7c2a7eef3e1476ea4d79fae958d1cc45540da5dd45",
+        "scripts/rag_pipeline_designer.py": "e126b11f65f1986901950e02a0f18c35f099e125b1db6d859364e4b1c8d8fa01",
+        "scripts/retrieval_evaluator.py": "48404570e3ae85a860e48093cf67196b930cbb5dfbdedf2aec7e46c6675563ce"
+      }
+    },
+    "self-eval": {
+      "antigravity": {
+        "SKILL.md": "52b0d53f1ba1b86c882158b0e460b937b32b479a754f1e5ce42258d2a0ee0376",
+        "scripts/score_history.py": "34b301dce65292511fd5acd3690e03a1ac1fcde837706d5935f62e8b028fb3d8"
+      },
+      "claude-code": {
+        "SKILL.md": "52b0d53f1ba1b86c882158b0e460b937b32b479a754f1e5ce42258d2a0ee0376",
+        "scripts/score_history.py": "34b301dce65292511fd5acd3690e03a1ac1fcde837706d5935f62e8b028fb3d8"
+      }
+    },
+    "self-improving-agent": {
+      "antigravity": {
+        ".claude-plugin/plugin.json": "e488f08508dc90f66877cf8e2bab19e19b49fe8a9bd20debda892c12c45876f0",
+        "CLAUDE.md": "a4f90b244182de911fc5f1efd2a67e89d80642be3118a5a6be53cb5365e9efd1",
+        "LICENSE": "b313690b37d860bbb568c8af6d3181f2d43e526c34d71d005cd7f18c1ebecee6",
+        "README.md": "e5972ac2a4923354a2309c683a0df412ace3755767760d29c86234734296ba6e",
+        "SKILL.md": "9f155ce657c8b6b56afe786166e251cb63e46cd30cfdd1661bde118e8c2d272d",
+        "agents/memory-analyst.md": "334e3f9d87fca0cadd980ee08f3a667ad25b291d382bc7a4e1fed99b8bbda4f0",
+        "agents/skill-extractor.md": "1f3c1e04ab09e3ef6db581d4fccf64947d9e8e86c452d03aeee072ec0a047294",
+        "hooks/error-capture.sh": "6edf3aa0c56df7385a4ecef39129ff308203349cfded8838e1e57e382fcefd0d",
+        "hooks/hooks.json": "f78d2a8a526d29081e5c46005ce5c04f62059b7c36f9eab3d34b94666f75e59f",
+        "reference/memory-architecture.md": "80868e6b85321690d3e947219b851d64556444a51a6dfd44373152728f36e84a",
+        "reference/promotion-rules.md": "36c91e5a5d0726fa09f3fe8f26d281cf8f34ecd7ded651238506e3b38c412df0",
+        "reference/rules-directory-patterns.md": "4fbec8b8f98eb2201bf256a40cc2b75e35245abb12dfd43e1ecf006fca916047",
+        "settings.json": "d6c1555012233672b552155a6163b9a9d21a72081718a15895e2ee4f0562c858",
+        "skills/extract/SKILL.md": "54951e4873bc55fa7b186c3b29cadcafdc8eb2eaa5fc3a78ea16c212b50de1c8",
+        "skills/promote/SKILL.md": "e07030358177b3adcb1f2d3479810b4403a54d1d6f8c67b293a3f0e2e78cf7d0",
+        "skills/remember/SKILL.md": "ae1204be6bc78bbe05de231ab5f58b5946b080156b80c1766218dadfa613930b",
+        "skills/review/SKILL.md": "7ebc3d1647b0094cff0b213b11e9af545a722727320c37d0c7405f06f2ff50a5",
+        "skills/status/SKILL.md": "589330192740cf984a9726fe0529cbc7f477ad31080b49f2eac950be904bc221",
+        "templates/rule-template.md": "98265c483059427b7d424eec0c05727a303c84e029bb83bb53865b0872ff28a2",
+        "templates/skill-template.md": "966efd80f47e201ab694c1889925f023eb940e7eb67fa09eea71a6af92b034b5"
+      },
+      "claude-code": {
+        ".claude-plugin/plugin.json": "e488f08508dc90f66877cf8e2bab19e19b49fe8a9bd20debda892c12c45876f0",
+        "CLAUDE.md": "a4f90b244182de911fc5f1efd2a67e89d80642be3118a5a6be53cb5365e9efd1",
+        "LICENSE": "b313690b37d860bbb568c8af6d3181f2d43e526c34d71d005cd7f18c1ebecee6",
+        "README.md": "e5972ac2a4923354a2309c683a0df412ace3755767760d29c86234734296ba6e",
+        "SKILL.md": "9f155ce657c8b6b56afe786166e251cb63e46cd30cfdd1661bde118e8c2d272d",
+        "agents/memory-analyst.md": "334e3f9d87fca0cadd980ee08f3a667ad25b291d382bc7a4e1fed99b8bbda4f0",
+        "agents/skill-extractor.md": "1f3c1e04ab09e3ef6db581d4fccf64947d9e8e86c452d03aeee072ec0a047294",
+        "hooks/error-capture.sh": "6edf3aa0c56df7385a4ecef39129ff308203349cfded8838e1e57e382fcefd0d",
+        "hooks/hooks.json": "f78d2a8a526d29081e5c46005ce5c04f62059b7c36f9eab3d34b94666f75e59f",
+        "reference/memory-architecture.md": "80868e6b85321690d3e947219b851d64556444a51a6dfd44373152728f36e84a",
+        "reference/promotion-rules.md": "36c91e5a5d0726fa09f3fe8f26d281cf8f34ecd7ded651238506e3b38c412df0",
+        "reference/rules-directory-patterns.md": "4fbec8b8f98eb2201bf256a40cc2b75e35245abb12dfd43e1ecf006fca916047",
+        "settings.json": "d6c1555012233672b552155a6163b9a9d21a72081718a15895e2ee4f0562c858",
+        "skills/extract/SKILL.md": "54951e4873bc55fa7b186c3b29cadcafdc8eb2eaa5fc3a78ea16c212b50de1c8",
+        "skills/promote/SKILL.md": "e07030358177b3adcb1f2d3479810b4403a54d1d6f8c67b293a3f0e2e78cf7d0",
+        "skills/remember/SKILL.md": "ae1204be6bc78bbe05de231ab5f58b5946b080156b80c1766218dadfa613930b",
+        "skills/review/SKILL.md": "7ebc3d1647b0094cff0b213b11e9af545a722727320c37d0c7405f06f2ff50a5",
+        "skills/status/SKILL.md": "589330192740cf984a9726fe0529cbc7f477ad31080b49f2eac950be904bc221",
+        "templates/rule-template.md": "98265c483059427b7d424eec0c05727a303c84e029bb83bb53865b0872ff28a2",
+        "templates/skill-template.md": "966efd80f47e201ab694c1889925f023eb940e7eb67fa09eea71a6af92b034b5"
+      }
+    },
+    "senior-prompt-engineer": {
+      "antigravity": {
+        "SKILL.md": "c0f1df36d801e0613de52b2f8c0eb3390ffdb2174b16cc503ee4d1a85663bbe4",
+        "references/agentic_system_design.md": "9f5096710900b4e9be145a989e49b12f6560a9664292d32a0ad07ed801101d4d",
+        "references/llm_evaluation_frameworks.md": "a063a713595df51a612732d8c513463a99268787f33fd3b3c7ca196300ba9543",
+        "references/prompt_engineering_patterns.md": "9f8e3e18b88c6ee974f29aa0ede17aea81227096de5f5aacef1cc2742aff56b8",
+        "scripts/agent_orchestrator.py": "909ba810529c2be30c70389a712ea911ff901eeff07205e70530921a52b42301",
+        "scripts/prompt_optimizer.py": "b6594c6c144383b23bf056b55263520afb50bbf46032e3d3daa040a74f663392",
+        "scripts/rag_evaluator.py": "387eacb38b4d99a53c3a7bad6d64ee318fd20ec09543bf4099f46a8b25587405"
+      },
+      "claude-code": {
+        "SKILL.md": "c0f1df36d801e0613de52b2f8c0eb3390ffdb2174b16cc503ee4d1a85663bbe4",
+        "references/agentic_system_design.md": "9f5096710900b4e9be145a989e49b12f6560a9664292d32a0ad07ed801101d4d",
+        "references/llm_evaluation_frameworks.md": "a063a713595df51a612732d8c513463a99268787f33fd3b3c7ca196300ba9543",
+        "references/prompt_engineering_patterns.md": "9f8e3e18b88c6ee974f29aa0ede17aea81227096de5f5aacef1cc2742aff56b8",
+        "scripts/agent_orchestrator.py": "909ba810529c2be30c70389a712ea911ff901eeff07205e70530921a52b42301",
+        "scripts/prompt_optimizer.py": "b6594c6c144383b23bf056b55263520afb50bbf46032e3d3daa040a74f663392",
+        "scripts/rag_evaluator.py": "387eacb38b4d99a53c3a7bad6d64ee318fd20ec09543bf4099f46a8b25587405"
+      }
+    },
+    "sequential-elicitation": {
+      "antigravity": {
+        "README.md": "3b403122043b7867bce899beae5de584dfdd076d90e53748ebbe76d83f0db63c",
+        "SKILL.md": "b640edcb136d0b238f32837dd40f2cf3c6cec4aee2bae057bc70fb196a191ff3",
+        "assets/expected_healthy_report.txt": "dbdd251cead0023c6af583ec595c9ce743465a39b08c993b0fb483b06c71559a",
+        "assets/expected_oscillating_report.txt": "da628c00435d66e8ea7022b66afaa24b532da586e4a5090a7dc3a62282e5d098",
+        "assets/expected_saturated_report.txt": "b2a12f8cae22c93583efa8fb4422af6f0091e5e966b77fa3e856f790f013be6d",
+        "assets/sample_agenda.json": "4a3d78642534fdee8c168d7cec07b69aedb3f0a751cf180b93716590acbd3be8",
+        "assets/sample_blind_spot_report.json": "942b30a6f85ff3eaa182fffefdcaec3d7a5c8b8876e2dbe37f89f8abaa4a7571",
+        "assets/sample_ledger_healthy.jsonl": "006496d1bef401b92f9bfec0a18bd3843371a00f44857c0167394750f419c60e",
+        "assets/sample_ledger_oscillating.jsonl": "1826cd635ecfef010be67d5a87bc2cb03c1a63c0654b4d38ec8c3d327c8fe008",
+        "assets/sample_ledger_saturated.jsonl": "2f29e68c9d84998deeb23aafe4d8922225aec61d6d268926cd7bc9cd03ec12e1",
+        "references/ledger_and_exit_conditions.md": "17e23e7701cee85a531fa4e7c8d154fc08ed41b30a9a69ab92647f249934cc9a",
+        "references/sequential_questioning_method.md": "94911b189df1cab2a7b86b2f36bab6055ef12bffefc997edb07ac03b5abb9561",
+        "scripts/elicitation_ledger.py": "70acf9040b2cab7e774150375a68c178a7417607ee21ba63fce2c35425b69642"
+      },
+      "claude-code": {
+        "README.md": "3b403122043b7867bce899beae5de584dfdd076d90e53748ebbe76d83f0db63c",
+        "SKILL.md": "b640edcb136d0b238f32837dd40f2cf3c6cec4aee2bae057bc70fb196a191ff3",
+        "assets/expected_healthy_report.txt": "dbdd251cead0023c6af583ec595c9ce743465a39b08c993b0fb483b06c71559a",
+        "assets/expected_oscillating_report.txt": "da628c00435d66e8ea7022b66afaa24b532da586e4a5090a7dc3a62282e5d098",
+        "assets/expected_saturated_report.txt": "b2a12f8cae22c93583efa8fb4422af6f0091e5e966b77fa3e856f790f013be6d",
+        "assets/sample_agenda.json": "4a3d78642534fdee8c168d7cec07b69aedb3f0a751cf180b93716590acbd3be8",
+        "assets/sample_blind_spot_report.json": "942b30a6f85ff3eaa182fffefdcaec3d7a5c8b8876e2dbe37f89f8abaa4a7571",
+        "assets/sample_ledger_healthy.jsonl": "006496d1bef401b92f9bfec0a18bd3843371a00f44857c0167394750f419c60e",
+        "assets/sample_ledger_oscillating.jsonl": "1826cd635ecfef010be67d5a87bc2cb03c1a63c0654b4d38ec8c3d327c8fe008",
+        "assets/sample_ledger_saturated.jsonl": "2f29e68c9d84998deeb23aafe4d8922225aec61d6d268926cd7bc9cd03ec12e1",
+        "references/ledger_and_exit_conditions.md": "17e23e7701cee85a531fa4e7c8d154fc08ed41b30a9a69ab92647f249934cc9a",
+        "references/sequential_questioning_method.md": "94911b189df1cab2a7b86b2f36bab6055ef12bffefc997edb07ac03b5abb9561",
+        "scripts/elicitation_ledger.py": "70acf9040b2cab7e774150375a68c178a7417607ee21ba63fce2c35425b69642"
+      }
+    },
+    "skill-security-auditor": {
+      "antigravity": {
+        "SKILL.md": "530bdc0e98ac24831fc4453b66c419d9d573591d74711b1c42a69d1985f24f3f",
+        "references/threat-model.md": "1d2e6685c5d610b6994326e90075266020a72adbc02ec7fceccbdc0d79594761",
+        "scripts/manifest_auditor.py": "b0182684264df147c40abc17669d90c7654d438310a090e94f033d6cb70a2182",
+        "scripts/skill_security_auditor.py": "115059167353e8896fc864daf5462d1a98ea78b64bf9445b01020f787fe9decd"
+      },
+      "claude-code": {
+        "SKILL.md": "530bdc0e98ac24831fc4453b66c419d9d573591d74711b1c42a69d1985f24f3f",
+        "references/threat-model.md": "1d2e6685c5d610b6994326e90075266020a72adbc02ec7fceccbdc0d79594761",
+        "scripts/manifest_auditor.py": "b0182684264df147c40abc17669d90c7654d438310a090e94f033d6cb70a2182",
+        "scripts/skill_security_auditor.py": "115059167353e8896fc864daf5462d1a98ea78b64bf9445b01020f787fe9decd"
+      }
+    },
+    "skill-tester": {
+      "antigravity": {
+        "README.md": "8f7d2bf208bdf3166e653bf93e4480a3fd13d6ec4866301508a512d331ceceda",
+        "SKILL.md": "8a055dceb638b35a9afbc78653a46dd150f44c0eeeeffca582c38edd3081bc7e",
+        "assets/sample-skill/README.md": "a1873ac607b9373b236bfdd396e69e9deaf38e2ce4e972e10fc72f260e0f68c6",
+        "assets/sample-skill/SKILL.md": "a86748f96c2d4b535ac37d4ce50f6ae3e304feb26bbbd6ca1ab863986a1f1a98",
+        "assets/sample-skill/assets/sample_text.txt": "cbaae19080a27db803368014b48c5600775632acbd814787fe6f7d55ec3f3493",
+        "assets/sample-skill/assets/test_data.csv": "67e2f90e8a35b96f80991e67fc241b5d437e9a90b6cc9d954b58a89a1c62cba3",
+        "assets/sample-skill/expected_outputs/sample_text_analysis.json": "cc7c1464d439eb90d6d70d7f8ff49d67e3b0f685c60dcfb1fbb5b124c0973185",
+        "assets/sample-skill/references/api-reference.md": "cf24e5f124f51fd017b9cac24d5c40ff3dd0d3e9d1c13b0d79a85efc428ab4bf",
+        "assets/sample-skill/scripts/text_processor.py": "3ba02cfe8484dbd03bc9cab7db75597d95fd1c8b9bce185fb3c6eb9a48564563",
+        "expected_outputs/sample_validation_report.json": "bc095a5daf4ab8389b799fbf75739de689c1c5d2f640800e7cdf427f10a998eb",
+        "references/quality-scoring-rubric.md": "316243cdef07075b0dd77fdf1a6e4768a9a30fe0372b39ab364f883ca4ada14f",
+        "references/skill-structure-specification.md": "92bef9b0092b56d3de070ce468e658d737e6c4da3a0fa8bd9193dbe77fb2eaeb",
+        "references/tier-requirements-matrix.md": "d937ff1448e130bb7cc819e1921ac6eb68c90003b102b777c397382c120568dd",
+        "scripts/quality_scorer.py": "433a8b589a10e1349d37da475b83ca0f6d75bf9760d773def790e320458925ce",
+        "scripts/script_tester.py": "49aec567a93e1bfddbac2bf95964bbdb5f96256444e73dafed765832155d1ded",
+        "scripts/security_scorer.py": "650d03eb43903c6c0a8e0ed2628d7227dc29040ca8ded3c30e65f10e0013aced",
+        "scripts/skill_validator.py": "e95b66668d15b8587154d978a70af213345de5c5f1fe51943a70dbd1ef941cd2",
+        "tests/test_security_scorer.py": "a4b2723acbf4aa6ae0e8c77f62d42a4f00305ee55a20c5876f3bd54630f8a30f"
+      },
+      "claude-code": {
+        "README.md": "8f7d2bf208bdf3166e653bf93e4480a3fd13d6ec4866301508a512d331ceceda",
+        "SKILL.md": "8a055dceb638b35a9afbc78653a46dd150f44c0eeeeffca582c38edd3081bc7e",
+        "assets/sample-skill/README.md": "a1873ac607b9373b236bfdd396e69e9deaf38e2ce4e972e10fc72f260e0f68c6",
+        "assets/sample-skill/SKILL.md": "a86748f96c2d4b535ac37d4ce50f6ae3e304feb26bbbd6ca1ab863986a1f1a98",
+        "assets/sample-skill/assets/sample_text.txt": "cbaae19080a27db803368014b48c5600775632acbd814787fe6f7d55ec3f3493",
+        "assets/sample-skill/assets/test_data.csv": "67e2f90e8a35b96f80991e67fc241b5d437e9a90b6cc9d954b58a89a1c62cba3",
+        "assets/sample-skill/expected_outputs/sample_text_analysis.json": "cc7c1464d439eb90d6d70d7f8ff49d67e3b0f685c60dcfb1fbb5b124c0973185",
+        "assets/sample-skill/references/api-reference.md": "cf24e5f124f51fd017b9cac24d5c40ff3dd0d3e9d1c13b0d79a85efc428ab4bf",
+        "assets/sample-skill/scripts/text_processor.py": "3ba02cfe8484dbd03bc9cab7db75597d95fd1c8b9bce185fb3c6eb9a48564563",
+        "expected_outputs/sample_validation_report.json": "bc095a5daf4ab8389b799fbf75739de689c1c5d2f640800e7cdf427f10a998eb",
+        "references/quality-scoring-rubric.md": "316243cdef07075b0dd77fdf1a6e4768a9a30fe0372b39ab364f883ca4ada14f",
+        "references/skill-structure-specification.md": "92bef9b0092b56d3de070ce468e658d737e6c4da3a0fa8bd9193dbe77fb2eaeb",
+        "references/tier-requirements-matrix.md": "d937ff1448e130bb7cc819e1921ac6eb68c90003b102b777c397382c120568dd",
+        "scripts/quality_scorer.py": "433a8b589a10e1349d37da475b83ca0f6d75bf9760d773def790e320458925ce",
+        "scripts/script_tester.py": "49aec567a93e1bfddbac2bf95964bbdb5f96256444e73dafed765832155d1ded",
+        "scripts/security_scorer.py": "650d03eb43903c6c0a8e0ed2628d7227dc29040ca8ded3c30e65f10e0013aced",
+        "scripts/skill_validator.py": "e95b66668d15b8587154d978a70af213345de5c5f1fe51943a70dbd1ef941cd2",
+        "tests/test_security_scorer.py": "a4b2723acbf4aa6ae0e8c77f62d42a4f00305ee55a20c5876f3bd54630f8a30f"
+      }
+    },
+    "slip-driven-replanning": {
+      "antigravity": {
+        "README.md": "7ef6a03b3a86e5daa90830d1576a8c9284a3f6250b98467a3f257f4ef2e19a70",
+        "SKILL.md": "413aec7c21dd02158dbd122338e0f2f2724684c781708048110454bd6d4f55be",
+        "assets/expected_impact_report.json": "142c8aad47c174d7834e88867233440e1a3c32928ec381f7425548b53f2ef77f",
+        "assets/replan-loop-declaration.md": "ade3af27b7c2ee21b7a216215663318ff5eb1d692d3732d78cc66c2eaa81b545",
+        "assets/sample_baseline_schedule.json": "8ed05055e1cb251b150f2208c071f2e3f457db7e002cc8527deb24b891299de7",
+        "assets/sample_milestones.json": "62cb239d536c95714fe2115630452875bdd15e12c9ea88d69a2589716d8177b1",
+        "assets/sample_milestones_relaxed.json": "a81bb5e99b3371604a05fe80d16d5b3bae57b9bacd71398cccfb6f7e5ab9e11e",
+        "assets/sample_plan.json": "900df4d1f25dabee588ba59cb674aa9989cb51a1481ae113b582e0953a19e891",
+        "assets/sample_recomputed_schedule.json": "d1e48b0b5fd631e77e88e7ab99dbed2b80db3e3e86763e8c4fdf326a1c8da333",
+        "assets/sample_slip_event.json": "326be385c645096119a6101d9b2ae4eb4a6327dbf198593bc01cbfa27f909a8f",
+        "assets/sample_variance_report.json": "675f1fda80e6b835e7c373a5490a903be35a2fc55eec444cbfe022a1ad012307",
+        "references/replan_decision_patterns.md": "acb2d62d9f642774c76d3e943c542dedf31b34490c21ac518750bc9f9aa2c301",
+        "scripts/replan_impact.py": "b12ebd57fe0c910f58884af5d59c599971744e70ec9214f3ce0a0a234b86e2c1",
+        "scripts/slip_injector.py": "8e4fa719f3d3a09c68cea485f73bf35506e463a11ba1cd696c390fe028268f6b"
+      },
+      "claude-code": {
+        "README.md": "7ef6a03b3a86e5daa90830d1576a8c9284a3f6250b98467a3f257f4ef2e19a70",
+        "SKILL.md": "413aec7c21dd02158dbd122338e0f2f2724684c781708048110454bd6d4f55be",
+        "assets/expected_impact_report.json": "142c8aad47c174d7834e88867233440e1a3c32928ec381f7425548b53f2ef77f",
+        "assets/replan-loop-declaration.md": "ade3af27b7c2ee21b7a216215663318ff5eb1d692d3732d78cc66c2eaa81b545",
+        "assets/sample_baseline_schedule.json": "8ed05055e1cb251b150f2208c071f2e3f457db7e002cc8527deb24b891299de7",
+        "assets/sample_milestones.json": "62cb239d536c95714fe2115630452875bdd15e12c9ea88d69a2589716d8177b1",
+        "assets/sample_milestones_relaxed.json": "a81bb5e99b3371604a05fe80d16d5b3bae57b9bacd71398cccfb6f7e5ab9e11e",
+        "assets/sample_plan.json": "900df4d1f25dabee588ba59cb674aa9989cb51a1481ae113b582e0953a19e891",
+        "assets/sample_recomputed_schedule.json": "d1e48b0b5fd631e77e88e7ab99dbed2b80db3e3e86763e8c4fdf326a1c8da333",
+        "assets/sample_slip_event.json": "326be385c645096119a6101d9b2ae4eb4a6327dbf198593bc01cbfa27f909a8f",
+        "assets/sample_variance_report.json": "675f1fda80e6b835e7c373a5490a903be35a2fc55eec444cbfe022a1ad012307",
+        "references/replan_decision_patterns.md": "acb2d62d9f642774c76d3e943c542dedf31b34490c21ac518750bc9f9aa2c301",
+        "scripts/replan_impact.py": "b12ebd57fe0c910f58884af5d59c599971744e70ec9214f3ce0a0a234b86e2c1",
+        "scripts/slip_injector.py": "8e4fa719f3d3a09c68cea485f73bf35506e463a11ba1cd696c390fe028268f6b"
+      }
+    },
+    "spec-driven-workflow": {
+      "antigravity": {
+        "SKILL.md": "9d65750806e03ecb5090f7d3140ad4ccab4c4faa668bcb2b8c5c181c1d905da1",
+        "references/acceptance_criteria_patterns.md": "6c8536660549909be6dbd1ab514f03400a267c17b4d96d5cdf082f04afc1c594",
+        "references/bounded_autonomy_rules.md": "6addc15a3ac955b077d4cd6130260eb980127e26232acc67b31be56daa81a73e",
+        "references/spec_format_guide.md": "0117c413d73d65e4b61b312fd43dccdb921f87fafda4fcaa0b5503a585fa2e2e",
+        "scripts/spec_generator.py": "9079d445c77bd41c9bda18726a539e1cb693b57cd8d26e9b34699fc20e121df5",
+        "scripts/spec_validator.py": "f096976fd6b496be0310543642bab974f6b9b2c39f46505d18035ff5ea2d60e5",
+        "scripts/test_extractor.py": "47d49ec19a67c299771877de4b983c9053732651bdc12774f05dc262d08f8b19"
+      },
+      "claude-code": {
+        "SKILL.md": "9d65750806e03ecb5090f7d3140ad4ccab4c4faa668bcb2b8c5c181c1d905da1",
+        "references/acceptance_criteria_patterns.md": "6c8536660549909be6dbd1ab514f03400a267c17b4d96d5cdf082f04afc1c594",
+        "references/bounded_autonomy_rules.md": "6addc15a3ac955b077d4cd6130260eb980127e26232acc67b31be56daa81a73e",
+        "references/spec_format_guide.md": "0117c413d73d65e4b61b312fd43dccdb921f87fafda4fcaa0b5503a585fa2e2e",
+        "scripts/spec_generator.py": "9079d445c77bd41c9bda18726a539e1cb693b57cd8d26e9b34699fc20e121df5",
+        "scripts/spec_validator.py": "f096976fd6b496be0310543642bab974f6b9b2c39f46505d18035ff5ea2d60e5",
+        "scripts/test_extractor.py": "47d49ec19a67c299771877de4b983c9053732651bdc12774f05dc262d08f8b19"
+      }
+    },
+    "stakeholder-inference": {
+      "antigravity": {
+        "README.md": "475e16e8c4b24207e87061d594ffcf42cc7951fa607b8be6edb90557b708473b",
+        "SKILL.md": "1e6a48f77f560dc88d56cc869ceeae8c926bab20913491bc5932c1022ae63fce",
+        "assets/expected-findings-defective.json": "ff6169e71e1ffccf8ff99c8166292dfa22047df955abfd55262cc59146c5da5d",
+        "assets/expected-findings-valid.json": "8d648a6701d7de3098565da63e63c2b94880ec2353c5c185152084b7a23352cc",
+        "assets/sample-brief.md": "c64d45a2afcc87f70e13ab737883e6c8bd8e7e7f74661705be88a02114b09ff8",
+        "assets/sample-stakeholder-register-defective.json": "fdcfcb92ac41d3112f6a0c50d38060a7db98410d1a301f344dcc837c9b8087fb",
+        "assets/sample-stakeholder-register.json": "59b62c01acaba3b7ab98d5f76d6e4873e60a08f520f16de3c36e049da2dece87",
+        "references/inference_prompt_guide.md": "311c3ce1f75bd16dee34bfe0dc2a8b006960feb7378f2e74540daf1a79261669",
+        "references/stakeholder_identification_methodology.md": "8204b15f60f74d51e77b7f377e7d1a10dc20e7d36e5dd9a6d29673fb388668b4",
+        "scripts/stakeholder_register_validator.py": "fbe895c97aa1eeffcd8ac42d867f714df225bb5ce9c8af33f164a685607832d7"
+      },
+      "claude-code": {
+        "README.md": "475e16e8c4b24207e87061d594ffcf42cc7951fa607b8be6edb90557b708473b",
+        "SKILL.md": "1e6a48f77f560dc88d56cc869ceeae8c926bab20913491bc5932c1022ae63fce",
+        "assets/expected-findings-defective.json": "ff6169e71e1ffccf8ff99c8166292dfa22047df955abfd55262cc59146c5da5d",
+        "assets/expected-findings-valid.json": "8d648a6701d7de3098565da63e63c2b94880ec2353c5c185152084b7a23352cc",
+        "assets/sample-brief.md": "c64d45a2afcc87f70e13ab737883e6c8bd8e7e7f74661705be88a02114b09ff8",
+        "assets/sample-stakeholder-register-defective.json": "fdcfcb92ac41d3112f6a0c50d38060a7db98410d1a301f344dcc837c9b8087fb",
+        "assets/sample-stakeholder-register.json": "59b62c01acaba3b7ab98d5f76d6e4873e60a08f520f16de3c36e049da2dece87",
+        "references/inference_prompt_guide.md": "311c3ce1f75bd16dee34bfe0dc2a8b006960feb7378f2e74540daf1a79261669",
+        "references/stakeholder_identification_methodology.md": "8204b15f60f74d51e77b7f377e7d1a10dc20e7d36e5dd9a6d29673fb388668b4",
+        "scripts/stakeholder_register_validator.py": "fbe895c97aa1eeffcd8ac42d867f714df225bb5ce9c8af33f164a685607832d7"
+      }
+    },
+    "subagent-briefing": {
+      "antigravity": {
+        "SKILL.md": "cc1b0f4a97a3fdab8ffd70374776d6a9895700455dd93b4b8bbd07f6f7cae875",
+        "assets/bad-prompt.example.md": "9b6b4bf017b1adb123a3dd878e7f7ac58d36ddf2c2e28b1129c492b5080f6b99",
+        "assets/briefing-config.hub.json": "4b00b1af2ba50024fa8b070e0d9be467be269fc7502eb5ab3ff870da251bab38",
+        "assets/fixtures/envelope-broken.expected.json": "b34f96bb7d48dd5787e010a3839e1696c87c7d8571a47fcf5824fcf28f1a0cc7",
+        "assets/fixtures/envelope-broken.json": "c5f6fdf66fe2beabafa0ccbfdcaa813bc91adf863ecc1723c6c9a36e3225b004",
+        "assets/fixtures/envelope-root/context/agent-lanes.md": "1838f478e05f608da487c8bee1c6fb036f47dfaf4c7776013ef3c23b69dbc9b6",
+        "assets/fixtures/envelope-root/out/a.txt": "b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060",
+        "assets/fixtures/envelope-root/out/b.txt": "f2c82decdd7181cf98945929a62598db7e6b477e11f6e0eb0ae97020eff151ad",
+        "assets/fixtures/envelope-two-blocks.md": "60d5365c17f073b7ba7c29c07600d4402d481cdd6a4b91f9a3a22196a05bbb90",
+        "assets/fixtures/envelope-unclosed.md": "813da91d071a8ac806ff79643e898d20d26e5ff110de1139877e1299bf946a44",
+        "assets/fixtures/envelope-valid.json": "a1e692e80eccfe84f9b4305242f6064b62726971d60f48f488cd4266e26a44dc",
+        "assets/fixtures/envelope-valid.md": "4015ef621a458137fc7d46975003329f3822c9892eb94bebc04beff3f82f0840",
+        "assets/handoff-envelope.schema.json": "f338d3e5eb08102e1ee5123c5a5bd175b007371fadd8a0f08d1ee8efa5781ebf",
+        "references/spawn_contract_tooling.md": "99b1f9c90d08fa5ff6c6be1beacbd6b6ba487095ca9f0ee7ba7d6ce99d519080",
+        "scripts/briefing_lib.py": "6210d23a2f3b54079afd7e24d084069ed0112d15975968932639f61f52d47f7d",
+        "scripts/handoff_envelope_validator.py": "c6264b4bad284fb25a9d31e4ee692367c522f8ebc7978c24c272a8be8c1ae83f",
+        "scripts/spawn_brief_builder.py": "e1da874ea4830b51b007756f5c94cfdd82ee45325bec4a380db0f9d437aef908",
+        "scripts/spawn_prompt_auditor.py": "252eeb73f9446630c63cbf7885f4639d550021b81766aa45da2536dec06698b6"
+      },
+      "claude-code": {
+        "SKILL.md": "cc1b0f4a97a3fdab8ffd70374776d6a9895700455dd93b4b8bbd07f6f7cae875",
+        "assets/bad-prompt.example.md": "9b6b4bf017b1adb123a3dd878e7f7ac58d36ddf2c2e28b1129c492b5080f6b99",
+        "assets/briefing-config.hub.json": "4b00b1af2ba50024fa8b070e0d9be467be269fc7502eb5ab3ff870da251bab38",
+        "assets/fixtures/envelope-broken.expected.json": "b34f96bb7d48dd5787e010a3839e1696c87c7d8571a47fcf5824fcf28f1a0cc7",
+        "assets/fixtures/envelope-broken.json": "c5f6fdf66fe2beabafa0ccbfdcaa813bc91adf863ecc1723c6c9a36e3225b004",
+        "assets/fixtures/envelope-root/context/agent-lanes.md": "1838f478e05f608da487c8bee1c6fb036f47dfaf4c7776013ef3c23b69dbc9b6",
+        "assets/fixtures/envelope-root/out/a.txt": "b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060",
+        "assets/fixtures/envelope-root/out/b.txt": "f2c82decdd7181cf98945929a62598db7e6b477e11f6e0eb0ae97020eff151ad",
+        "assets/fixtures/envelope-two-blocks.md": "60d5365c17f073b7ba7c29c07600d4402d481cdd6a4b91f9a3a22196a05bbb90",
+        "assets/fixtures/envelope-unclosed.md": "813da91d071a8ac806ff79643e898d20d26e5ff110de1139877e1299bf946a44",
+        "assets/fixtures/envelope-valid.json": "a1e692e80eccfe84f9b4305242f6064b62726971d60f48f488cd4266e26a44dc",
+        "assets/fixtures/envelope-valid.md": "4015ef621a458137fc7d46975003329f3822c9892eb94bebc04beff3f82f0840",
+        "assets/handoff-envelope.schema.json": "f338d3e5eb08102e1ee5123c5a5bd175b007371fadd8a0f08d1ee8efa5781ebf",
+        "references/spawn_contract_tooling.md": "99b1f9c90d08fa5ff6c6be1beacbd6b6ba487095ca9f0ee7ba7d6ce99d519080",
+        "scripts/briefing_lib.py": "6210d23a2f3b54079afd7e24d084069ed0112d15975968932639f61f52d47f7d",
+        "scripts/handoff_envelope_validator.py": "c6264b4bad284fb25a9d31e4ee692367c522f8ebc7978c24c272a8be8c1ae83f",
+        "scripts/spawn_brief_builder.py": "e1da874ea4830b51b007756f5c94cfdd82ee45325bec4a380db0f9d437aef908",
+        "scripts/spawn_prompt_auditor.py": "252eeb73f9446630c63cbf7885f4639d550021b81766aa45da2536dec06698b6"
+      }
+    },
+    "wbs-decomposition": {
+      "antigravity": {
+        "README.md": "2d384c02986c539e88db060aa8f520bf4733a5399edefe62c63b1e4b9dcf107c",
+        "SKILL.md": "9447d289edbedade1ab5a2ae4e21582cef1688a147dc128af71999fc634861e7",
+        "assets/expected_plan.json": "c96a0d9df2cf10b776a1ee019574a4d180807270c3ae837ea53df1ffecdacfc6",
+        "assets/sample_wbs.json": "7b8e2bfed3e653d7ff6e123f5062df9596d1122d63ba38b29c1829a37c361f5a",
+        "assets/sample_wbs_failing.json": "1282e13f14db8868f3862823c175cb93485a7cc932827f0bd42444114b4bc75e",
+        "assets/wbs-authoring-template.md": "fbf8541f84325f734921905e285754e0ebba4f4363e3a4b3ac54c9a7c5fab94e",
+        "references/plan_json_contract.md": "7cc1c348a87441d387989deb5609873a33901213befb67c0f22f6cb1d6c5c4aa",
+        "references/wbs_decomposition_methodology.md": "43754fc337c49485263507627937c3665cdd3d16c861faa87b00318274c3d066",
+        "scripts/wbs_validator.py": "35540624623556d9fa8765f8ca47370013d5155b3018be21d3690f5b97da24b1"
+      },
+      "claude-code": {
+        "README.md": "2d384c02986c539e88db060aa8f520bf4733a5399edefe62c63b1e4b9dcf107c",
+        "SKILL.md": "9447d289edbedade1ab5a2ae4e21582cef1688a147dc128af71999fc634861e7",
+        "assets/expected_plan.json": "c96a0d9df2cf10b776a1ee019574a4d180807270c3ae837ea53df1ffecdacfc6",
+        "assets/sample_wbs.json": "7b8e2bfed3e653d7ff6e123f5062df9596d1122d63ba38b29c1829a37c361f5a",
+        "assets/sample_wbs_failing.json": "1282e13f14db8868f3862823c175cb93485a7cc932827f0bd42444114b4bc75e",
+        "assets/wbs-authoring-template.md": "fbf8541f84325f734921905e285754e0ebba4f4363e3a4b3ac54c9a7c5fab94e",
+        "references/plan_json_contract.md": "7cc1c348a87441d387989deb5609873a33901213befb67c0f22f6cb1d6c5c4aa",
+        "references/wbs_decomposition_methodology.md": "43754fc337c49485263507627937c3665cdd3d16c861faa87b00318274c3d066",
+        "scripts/wbs_validator.py": "35540624623556d9fa8765f8ca47370013d5155b3018be21d3690f5b97da24b1"
+      }
+    }
+  }
+}

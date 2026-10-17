@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "agentic-standard/schemas/tier-map/1",
+  "title": "Mapping table: model tiers",
+  "description": "Schema of scripts/harness/tables/tier-map.json: the native model value of each canonical tier per harness with its evidence.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "tiers",
+    "harnesses"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tier-map/1"
+    },
+    "tiers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "harnesses": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claude-code",
+        "antigravity"
+      ],
+      "properties": {
+        "claude-code": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/tier_entry"
+          }
+        },
+        "antigravity": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/tier_entry"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "tier_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "evidence"
+      ],
+      "properties": {
+        "value": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,317 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "agentic-standard/version-floors/1",
+  "title": "Version Floors",
+  "description": "The minimum engine version of each harness surface and the mechanisms that set it (design-toolchain.md section 6.1). scripts/engine_preflight.py checks scripts/harness/version-floors.json against this file when it loads the table, and a failure there is exit status 2. Edit the table and this file together.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "harnesses"
+  ],
+  "properties": {
+    "schema": {
+      "const": "version-floors/1"
+    },
+    "note": {
+      "$ref": "#/$defs/text"
+    },
+    "transcribed": {
+      "$ref": "#/$defs/transcribed"
+    },
+    "harnesses": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claude-code",
+        "antigravity-app",
+        "agy"
+      ],
+      "properties": {
+        "claude-code": {
+          "$ref": "#/$defs/claudeCode"
+        },
+        "antigravity-app": {
+          "$ref": "#/$defs/antigravityApp"
+        },
+        "agy": {
+          "$ref": "#/$defs/agy"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+[.][0-9]+[.][0-9]+$"
+    },
+    "versionOrNull": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9]+[.][0-9]+[.][0-9]+$"
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "dateOrNull": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "mechanismId": {
+      "type": "string",
+      "pattern": "^M-[A-Z]+-[0-9]{3}$"
+    },
+    "transcribed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "on",
+        "by",
+        "from"
+      ],
+      "properties": {
+        "on": {
+          "$ref": "#/$defs/date"
+        },
+        "by": {
+          "$ref": "#/$defs/text"
+        },
+        "from": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      }
+    },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "date"
+      ],
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/version"
+        },
+        "date": {
+          "$ref": "#/$defs/date"
+        }
+      }
+    },
+    "ceiling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "observed_on"
+      ],
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/versionOrNull"
+        },
+        "observed_on": {
+          "$ref": "#/$defs/dateOrNull"
+        }
+      }
+    },
+    "surface": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "engine_floor",
+        "set_by"
+      ],
+      "properties": {
+        "engine_floor": {
+          "$ref": "#/$defs/version"
+        },
+        "set_by": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/mechanismId"
+          }
+        },
+        "note": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "mechanism": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "mechanism",
+        "claims",
+        "min_version",
+        "controls",
+        "surfaces"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/mechanismId"
+        },
+        "mechanism": {
+          "$ref": "#/$defs/text"
+        },
+        "claims": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "min_version": {
+          "$ref": "#/$defs/versionOrNull"
+        },
+        "controls": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "surfaces": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "note": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "mechanisms": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/mechanism"
+      }
+    },
+    "claudeCode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reference",
+        "surfaces",
+        "mechanisms",
+        "key_honoured_from",
+        "verified_ceiling"
+      ],
+      "properties": {
+        "reference": {
+          "$ref": "#/$defs/reference"
+        },
+        "surfaces": {
+          "type": "object",
+          "required": [
+            "desktop",
+            "cli-native"
+          ],
+          "properties": {
+            "desktop": {
+              "$ref": "#/$defs/surface"
+            },
+            "cli-native": {
+              "$ref": "#/$defs/surface"
+            }
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/surface"
+          }
+        },
+        "mechanisms": {
+          "$ref": "#/$defs/mechanisms"
+        },
+        "key_honoured_from": {
+          "$ref": "#/$defs/versionOrNull"
+        },
+        "verified_ceiling": {
+          "$ref": "#/$defs/ceiling"
+        }
+      }
+    },
+    "antigravityApp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reference",
+        "surfaces",
+        "mechanisms",
+        "verified_ceiling"
+      ],
+      "properties": {
+        "reference": {
+          "$ref": "#/$defs/reference"
+        },
+        "surfaces": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "app"
+          ],
+          "properties": {
+            "app": {
+              "$ref": "#/$defs/surface"
+            }
+          }
+        },
+        "mechanisms": {
+          "$ref": "#/$defs/mechanisms"
+        },
+        "verified_ceiling": {
+          "$ref": "#/$defs/ceiling"
+        }
+      }
+    },
+    "agy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reference",
+        "surfaces",
+        "mechanisms",
+        "verified_ceiling"
+      ],
+      "properties": {
+        "reference": {
+          "$ref": "#/$defs/reference"
+        },
+        "surfaces": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "tui",
+            "headless"
+          ],
+          "properties": {
+            "tui": {
+              "$ref": "#/$defs/surface"
+            },
+            "headless": {
+              "$ref": "#/$defs/surface"
+            }
+          }
+        },
+        "mechanisms": {
+          "$ref": "#/$defs/mechanisms"
+        },
+        "verified_ceiling": {
+          "$ref": "#/$defs/ceiling"
+        }
+      }
+    }
+  }
+}

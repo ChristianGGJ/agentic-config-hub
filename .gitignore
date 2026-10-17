@@ -60,3 +60,6 @@ ecosystems/_local/*
 # ecosystem should write inside its own tree; until it does, it is ignored here
 # so product-plane state never enters the development plane's history.
 /paper_portfolio.json
+
+# Restore points written before an engagement (context/agent-lanes.md section 2). Never committed.
+.rollback/

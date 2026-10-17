@@ -1,6 +1,6 @@
 ---
 name: "agentic-config-hub-boundaries"
-version: "1.2.0"
+version: "1.3.0"
 description: "Allowed and forbidden actions, write scopes, escalation path, and enforcement for agents working on agentic-config-hub"
 type: "context"
 ---
@@ -26,29 +26,41 @@ type: "context"
 | F9 | Reintroducing stale legacy patterns: the old repo name, old owner, or old domain-folder paths (`marketing-skill/`, `product-team/`, `engineering-team/`, `../../engineering`, etc.) | This repo's layout is `skills/<name>`, `agents/`, `workflows/`, `context/`, `ecosystems/` only |
 | F10 | Generating product configurations (a client's or target project's agents, skills, workflows, or context) anywhere outside `ecosystems/<project-name>/` — including into the hub's root pillars | The root pillars are the development plane; products live only in the product plane (`ecosystems/`) |
 | F11 | Committing client-sensitive or private configurations into the versioned tree | Sensitive product work belongs in `ecosystems/_local/` (git-ignored) or a private repository |
+| F12 | Spawning a subagent outside `spawn-contract.md`: by a role section 1 does not permit, at a depth greater than one, or without a generated briefing that passed its audit (a hand-assembled briefing only for a read-only child, section 10) | A child that was not briefed inherits none of the governance; an unaudited spawn is uncontrolled implementation |
 
 ## Allowed Write Scopes for Generation
 
 Agents may create or modify files only under these paths, and only within an
-approved Change Manifest:
+approved Change Manifest. `agent-lanes.md` narrows these scopes per role and is
+authoritative on which role writes which path:
 
 | Path | What may be generated there |
 |---|---|
 | `skills/<skill-name>/` | Skill content: `SKILL.md`, `scripts/`, `references/`, `assets/` |
+| `skills/CLAUDE.md` | The skill-authoring guide |
 | `agents/` (including `agents/personas/`) | `cs-*` role agent definitions that pass the HARDENED gate |
 | `workflows/` | Gated multi-agent orchestrations with an embedded, passing HITL json block |
 | `commands/` | Slash command definitions |
 | `templates/` | Reusable templates |
 | `evals/` | Evaluation fixtures and results |
-| `scripts/` | Repo-level install and docs-generation scripts (stdlib-only) |
-| `docs/`, `documentation/` | MkDocs content and workflow documentation |
+| `scripts/` | Repo-level tooling: install, docs generation and the deterministic control plane (stdlib-only) |
+| `mcp_servers/` | Stdlib JSON-RPC 2.0 servers over stdio |
+| `planning/<engagement>/` | An engagement's manifest, work-item specs, ledger, plan and handoff |
+| `standards/` | Git, quality, security, communication and documentation standards |
+| `README.md`, `CHANGELOG.md` | The repository's root documentation |
+| `.rollback/` | Restore points written before an engagement; git-ignored, never committed |
+| `.claude/agents/`, `.claude/skills/`, `.agents/` | Generated agent and skill registration, written only by `scripts/agent_compiler.py` |
+| `deliverables/` | Generated executive packages, written only by `scripts/deliverable_compiler.py` |
+| `docs/`, `documentation/`, `mkdocs.yml` | MkDocs content and workflow documentation |
 | `ecosystems/<project-name>/` | **Product plane:** complete generated ecosystems (their `context/`, `skills/`, `agents/`, `workflows/`, `exports/`, `MANIFEST.md`, `HANDOFF.md`) plus their row in the `ecosystems/README.md` registry |
 | `prompts/` | The versioned prompt registry: `registry.yaml` plus versioned prompt files, governed by the prompt-governance promotion gates (HUMAN GATE on every promotion) |
 | `tests/` | Test fixtures and validation datasets for skills and agents |
 
-Explicitly outside every agent's write scope: `context/` (see F6), repository
-settings, branch protection, CI configuration, and anything reachable only via
-the network.
+Outside every agent's write scope unless a manifest row names the file and a
+human gate approves it: `context/` (see F6), `AGENTS.md`, `CLAUDE.md`,
+`.claude/settings.json`, CI configuration (`.github/`), `.gitignore` and
+`.gitattributes`. Always outside: branch protection, remote repository
+settings, and anything reachable only via the network.
 
 ## Two Planes: Development vs Product
 
@@ -73,7 +85,7 @@ the network.
 - **Contact:** the repository owner (**ChristianGGJ**) via PR review on
   https://github.com/ChristianGGJ/agentic-config-hub.
 - **When to escalate:** any conflict between this pillar and repository
-  reality, any request that would require a forbidden action (F1-F9), any
+  reality, any request that would require a forbidden action (F1-F12), any
   agent hitting an `escalation_trigger` exit condition, or any ambiguity a
   Change Manifest cannot resolve.
 - **How:** stop work, record the situation in the Handoff Report, and open or
@@ -101,6 +113,7 @@ owner remains the final gate.
 
 | Version | Date | Change | Author |
 |---|---|---|---|
+| 1.3.0 | 2026-10-16 | Added F12 (spawn contract), the scopes `mcp_servers/`, `planning/`, `standards/`, root docs, `mkdocs.yml`, `.rollback/`, `skills/CLAUDE.md` and the generated registration and deliverables, the gated files, and named `agent-lanes.md` as the per-role authority (hub-orchestration W1, amendment E1). | ChristianGGJ |
 | 1.2.0 | 2026-07-11 | Added `prompts/` (versioned prompt registry) and `tests/` (fixtures) to the allowed write scopes, backing the cs-prompt-engineer and cs-agent-security-auditor boundaries. | ChristianGGJ |
 | 1.1.0 | 2026-07-11 | Added product plane (`ecosystems/`): F10-F11, ecosystem write scope, and plane-separation rules B1-B6. | ChristianGGJ |
 | 1.0.0 | 2026-07-10 | Initial boundaries (F1-F9, write scopes, escalation, enforcement). | ChristianGGJ |

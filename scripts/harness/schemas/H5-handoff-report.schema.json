@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "agentic-standard/contracts/H5/1",
+  "title": "H5 Handoff Report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "schema_version",
+    "run_id",
+    "producer",
+    "created_at",
+    "manifest_hash",
+    "status",
+    "payload",
+    "checks"
+  ],
+  "properties": {
+    "contract": {
+      "const": "H5"
+    },
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]{1,128}$"
+    },
+    "producer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agent_id",
+        "harness",
+        "surface",
+        "engine_version"
+      ],
+      "properties": {
+        "agent_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "harness": {
+          "enum": [
+            "claude-code",
+            "antigravity"
+          ]
+        },
+        "surface": {
+          "enum": [
+            "cc-desktop",
+            "cc-cli",
+            "cc-wsl2",
+            "ag-app",
+            "agy-headless",
+            "agy-tui"
+          ]
+        },
+        "engine_version": {
+          "type": "string",
+          "pattern": "^[0-9]+([.][0-9]+){2,3}$"
+        }
+      }
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "manifest_hash": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "failed",
+        "capped",
+        "refused",
+        "escalated"
+      ]
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "exit_condition_status",
+        "validator_results",
+        "deviations",
+        "open_risks",
+        "next_step"
+      ],
+      "properties": {
+        "exit_condition_status": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "max_iterations",
+            "no_progress",
+            "oscillation",
+            "budget",
+            "success_predicate",
+            "escalation_trigger"
+          ],
+          "properties": {
+            "max_iterations": {
+              "$ref": "#/$defs/exit_state"
+            },
+            "no_progress": {
+              "$ref": "#/$defs/exit_state"
+            },
+            "oscillation": {
+              "$ref": "#/$defs/exit_state"
+            },
+            "budget": {
+              "$ref": "#/$defs/exit_state"
+            },
+            "success_predicate": {
+              "$ref": "#/$defs/exit_state"
+            },
+            "escalation_trigger": {
+              "$ref": "#/$defs/exit_state"
+            }
+          }
+        },
+        "validator_results": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/check"
+          }
+        },
+        "deviations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "open_risks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "next_step": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/check"
+      }
+    }
+  },
+  "$defs": {
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "result",
+        "evidence"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "result": {
+          "enum": [
+            "pass",
+            "fail",
+            "skipped"
+          ]
+        },
+        "evidence": {
+          "type": "string"
+        }
+      }
+    },
+    "exit_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "not_reached",
+            "reached"
+          ]
+        },
+        "detail": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

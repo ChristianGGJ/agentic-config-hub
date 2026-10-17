@@ -1,0 +1,41 @@
+{
+  "schema": "launch-profiles/1",
+  "harnesses": {
+    "claude-code": {
+      "supervised": {
+        "text": "desktop app or terminal; a person watches and answers prompts; auto mode stays allowed outside gate steps (D-23)",
+        "evidence": "design-core.md section 2"
+      },
+      "gate": {
+        "text": "Manual mode on the desktop or the default mode in the terminal on that step, so every prompt reaches a person (D-21); --restricted alone does not qualify (CC-56, CC-64)",
+        "evidence": "design-core.md section 2, CC-56, CC-58, CC-64"
+      },
+      "unattended": {
+        "offered": true,
+        "line": "claude -p --agent {name} --permission-mode {permission_mode} --settings {manifest_rules} --permission-prompts none --max-turns {max_turns} --max-budget-usd {usd} --output-format json",
+        "permission_mode_by_role": {
+          "discovery": "dontAsk",
+          "audit": "dontAsk",
+          "implementation": "dontAsk",
+          "orchestrator": "dontAsk"
+        },
+        "evidence": "D-26; CC-45 (--max-turns and --max-budget-usd, print mode only); CC-47 (--permission-prompts none denies a call that would prompt); CC-14 (--agent); the Claude Code profile binds CTL-09 U and CTL-22 U to dontAsk plus Edit allow rules limited to the manifest paths, so every role runs dontAsk and {manifest_rules} stays in the printed line: whoever starts the run replaces it with the settings file that holds those Edit allow rules"
+      }
+    },
+    "antigravity": {
+      "supervised": {
+        "text": "the Antigravity app or the agy TUI; a person watches and answers prompts",
+        "evidence": "design-core.md section 2"
+      },
+      "gate": {
+        "text": "Request review in the app, or request-review and asks-for-review in agy; a person answers",
+        "evidence": "design-core.md section 2, AG-51"
+      },
+      "unattended": {
+        "offered": false,
+        "reason": "D-24",
+        "evidence": "D-24: no unattended agy on native Windows for now"
+      }
+    }
+  }
+}

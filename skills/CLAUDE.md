@@ -84,7 +84,7 @@ mentioned in `SKILL.md` exist, and `--json` output is valid JSON (pipe it throug
 `python -m json.tool`). Record eval iterations in `evals/` (see
 [../evals/README.md](../evals/README.md)).
 
-## Catalog: The 40 Current Skills
+## Catalog: The 41 Current Skills
 
 ### Core agentic design
 
@@ -96,6 +96,7 @@ mentioned in `SKILL.md` exist, and `--json` output is valid JSON (pipe it throug
 | [spec-driven-workflow](spec-driven-workflow/SKILL.md) | Spec-first development flow: spec -> plan -> implement -> verify |
 | [agenthub](agenthub/SKILL.md) | Agent registry and discovery patterns for multi-agent systems |
 | [loop-engineering-mechanisms](loop-engineering-mechanisms/SKILL.md) | Self-correcting retry cycles, validation schemas, max-iteration escape routes |
+| [subagent-briefing](subagent-briefing/SKILL.md) | Generated, audited subagent briefings and return-envelope validation (spawn contract) |
 
 ### Prompts & quality
 

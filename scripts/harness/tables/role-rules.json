@@ -1,0 +1,45 @@
+{
+  "schema": "role-rules/1",
+  "roles": {
+    "discovery": {
+      "command_policy": "off",
+      "command_policy_allowed": ["off"],
+      "read_only": true,
+      "writer": false,
+      "forbidden_session_types": [],
+      "evidence": "design-toolchain.md 2.2 role row (policy off), CTL-08 (read-only); content proposed under OI-31"
+    },
+    "audit": {
+      "command_policy": "off",
+      "command_policy_allowed": ["off"],
+      "read_only": true,
+      "writer": false,
+      "forbidden_session_types": [],
+      "evidence": "design-toolchain.md 2.2 role row (policy off), CTL-08 (read-only); content proposed under OI-31"
+    },
+    "gate_keeper": {
+      "command_policy": "off",
+      "command_policy_allowed": ["off"],
+      "read_only": false,
+      "writer": false,
+      "forbidden_session_types": ["unattended"],
+      "evidence": "design-toolchain.md 2.2 role row (policy off) and E-ROLE-SESSION (a gate keeper never lists unattended); content proposed under OI-31"
+    },
+    "implementation": {
+      "command_policy": "sandbox",
+      "command_policy_allowed": ["sandbox", "off"],
+      "read_only": false,
+      "writer": true,
+      "forbidden_session_types": [],
+      "evidence": "design-toolchain.md 2.2 role row (policy sandbox) and CTL-16 (writers); content proposed under OI-31"
+    },
+    "orchestrator": {
+      "command_policy": "sandbox",
+      "command_policy_allowed": ["sandbox", "off"],
+      "read_only": false,
+      "writer": true,
+      "forbidden_session_types": [],
+      "evidence": "design-toolchain.md 2.2 role row (policy sandbox) and CTL-16 (writers); content proposed under OI-31"
+    }
+  }
+}

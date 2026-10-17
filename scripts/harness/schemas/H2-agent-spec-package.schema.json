@@ -1,0 +1,525 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "agentic-standard/contracts/H2/1",
+  "title": "H2 Agent Spec Package",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "schema_version",
+    "run_id",
+    "producer",
+    "created_at",
+    "manifest_hash",
+    "status",
+    "payload",
+    "checks"
+  ],
+  "properties": {
+    "contract": {
+      "const": "H2"
+    },
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]{1,128}$"
+    },
+    "producer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agent_id",
+        "harness",
+        "surface",
+        "engine_version"
+      ],
+      "properties": {
+        "agent_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "harness": {
+          "enum": [
+            "claude-code",
+            "antigravity"
+          ]
+        },
+        "surface": {
+          "enum": [
+            "cc-desktop",
+            "cc-cli",
+            "cc-wsl2",
+            "ag-app",
+            "agy-headless",
+            "agy-tui"
+          ]
+        },
+        "engine_version": {
+          "type": "string",
+          "pattern": "^[0-9]+([.][0-9]+){2,3}$"
+        }
+      }
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "manifest_hash": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "failed",
+        "capped",
+        "refused",
+        "escalated"
+      ]
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agent",
+        "body",
+        "exit_conditions",
+        "target_r1"
+      ],
+      "properties": {
+        "agent": {
+          "$ref": "#/$defs/agent"
+        },
+        "body": {
+          "$ref": "#/$defs/file_ref"
+        },
+        "exit_conditions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "max_iterations",
+            "no_progress",
+            "oscillation",
+            "budget",
+            "success_predicate",
+            "escalation_trigger"
+          ],
+          "properties": {
+            "max_iterations": {
+              "$ref": "#/$defs/exit_condition"
+            },
+            "no_progress": {
+              "$ref": "#/$defs/exit_condition"
+            },
+            "oscillation": {
+              "$ref": "#/$defs/exit_condition"
+            },
+            "budget": {
+              "$ref": "#/$defs/exit_condition"
+            },
+            "success_predicate": {
+              "$ref": "#/$defs/exit_condition"
+            },
+            "escalation_trigger": {
+              "$ref": "#/$defs/exit_condition"
+            }
+          }
+        },
+        "target_r1": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "CTL-01": {
+              "$ref": "#/$defs/r1_level"
+            },
+            "CTL-02": {
+              "$ref": "#/$defs/r1_level"
+            },
+            "CTL-03": {
+              "$ref": "#/$defs/r1_level"
+            },
+            "CTL-04": {
+              "$ref": "#/$defs/r1_level"
+            },
+            "CTL-05": {
+              "$ref": "#/$defs/r1_level"
+            },
+            "CTL-06": {
+              "$ref": "#/$defs/r1_level"
+            },
+            "CTL-07": {
+              "$ref": "#/$defs/r1_level"
+            },
+            "CTL-08": {
+              "$ref": "#/$defs/r1_level"
+            },
+            "CTL-09": {
+              "$ref": "#/$defs/r1_level"
+            },
+            "CTL-10": {
+              "$ref": "#/$defs/r1_level"
+            },
+            "CTL-11": {
+              "$ref": "#/$defs/r1_level"
+            },
+            "CTL-12": {
+              "$ref": "#/$defs/r1_level"
+            },
+            "CTL-13": {
+              "$ref": "#/$defs/r1_level"
+            },
+            "CTL-14": {
+              "$ref": "#/$defs/r1_level"
+            },
+            "CTL-15": {
+              "$ref": "#/$defs/r1_level"
+            },
+            "CTL-16": {
+              "$ref": "#/$defs/r1_level"
+            },
+            "CTL-17": {
+              "$ref": "#/$defs/r1_level"
+            },
+            "CTL-18": {
+              "$ref": "#/$defs/r1_level"
+            },
+            "CTL-19": {
+              "$ref": "#/$defs/r1_level"
+            },
+            "CTL-20": {
+              "$ref": "#/$defs/r1_level"
+            },
+            "CTL-21": {
+              "$ref": "#/$defs/r1_level"
+            },
+            "CTL-22": {
+              "$ref": "#/$defs/r1_level"
+            },
+            "CTL-23": {
+              "$ref": "#/$defs/r1_level"
+            }
+          },
+          "anyOf": [
+            {
+              "required": [
+                "CTL-01"
+              ]
+            },
+            {
+              "required": [
+                "CTL-02"
+              ]
+            },
+            {
+              "required": [
+                "CTL-03"
+              ]
+            },
+            {
+              "required": [
+                "CTL-04"
+              ]
+            },
+            {
+              "required": [
+                "CTL-05"
+              ]
+            },
+            {
+              "required": [
+                "CTL-06"
+              ]
+            },
+            {
+              "required": [
+                "CTL-07"
+              ]
+            },
+            {
+              "required": [
+                "CTL-08"
+              ]
+            },
+            {
+              "required": [
+                "CTL-09"
+              ]
+            },
+            {
+              "required": [
+                "CTL-10"
+              ]
+            },
+            {
+              "required": [
+                "CTL-11"
+              ]
+            },
+            {
+              "required": [
+                "CTL-12"
+              ]
+            },
+            {
+              "required": [
+                "CTL-13"
+              ]
+            },
+            {
+              "required": [
+                "CTL-14"
+              ]
+            },
+            {
+              "required": [
+                "CTL-15"
+              ]
+            },
+            {
+              "required": [
+                "CTL-16"
+              ]
+            },
+            {
+              "required": [
+                "CTL-17"
+              ]
+            },
+            {
+              "required": [
+                "CTL-18"
+              ]
+            },
+            {
+              "required": [
+                "CTL-19"
+              ]
+            },
+            {
+              "required": [
+                "CTL-20"
+              ]
+            },
+            {
+              "required": [
+                "CTL-21"
+              ]
+            },
+            {
+              "required": [
+                "CTL-22"
+              ]
+            },
+            {
+              "required": [
+                "CTL-23"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/check"
+      }
+    }
+  },
+  "$defs": {
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "result",
+        "evidence"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "result": {
+          "enum": [
+            "pass",
+            "fail",
+            "skipped"
+          ]
+        },
+        "evidence": {
+          "type": "string"
+        }
+      }
+    },
+    "agent": {
+      "title": "Canonical agent source",
+      "description": "The parsed frontmatter of one agent source file (design-core section 7, plus domain).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "description",
+        "role",
+        "session_types",
+        "tools",
+        "model_tier",
+        "domain"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "description": {
+          "type": "string",
+          "pattern": "^\\S[^\\r\\n]*$"
+        },
+        "role": {
+          "enum": [
+            "discovery",
+            "implementation",
+            "audit",
+            "gate_keeper",
+            "orchestrator"
+          ]
+        },
+        "session_types": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "supervised",
+              "unattended",
+              "gate"
+            ]
+          }
+        },
+        "tools": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^(read|search|edit|write|shell|web_read|web_write|agent_spawn|ask_user|internal|mcp:[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+)$"
+          }
+        },
+        "model_tier": {
+          "enum": [
+            "fast",
+            "standard",
+            "deep"
+          ]
+        },
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max_turns": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "budget": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "usd": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "seconds": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        },
+        "skills": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^skills/[a-z0-9][a-z0-9._-]*$"
+          }
+        },
+        "isolation": {
+          "enum": [
+            "worktree",
+            "none"
+          ]
+        },
+        "domain": {
+          "type": "string",
+          "minLength": 1
+        },
+        "extras": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "claude": {
+              "type": "object"
+            },
+            "antigravity": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "file_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "exit_condition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "parameter",
+        "action"
+      ],
+      "properties": {
+        "parameter": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "minLength": 1
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "r1_level": {
+      "enum": [
+        "ENFORCED",
+        "DOCUMENTED",
+        "INSTRUCTED",
+        "UNAVAILABLE"
+      ]
+    }
+  }
+}

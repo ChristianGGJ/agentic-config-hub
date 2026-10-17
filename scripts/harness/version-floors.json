@@ -1,0 +1,542 @@
+{
+  "schema": "version-floors/1",
+  "transcribed": {
+    "on": "2026-10-07",
+    "by": "planner, plan task t-1-2-2",
+    "from": [
+      "design-profile-claude-code.md 6.1",
+      "design-profile-antigravity.md 2.1"
+    ]
+  },
+  "harnesses": {
+    "claude-code": {
+      "reference": {
+        "version": "2.1.292",
+        "date": "2026-10-06"
+      },
+      "surfaces": {
+        "desktop": {
+          "engine_floor": "2.1.292",
+          "set_by": [
+            "M-CC-001",
+            "M-CC-003",
+            "M-CC-004",
+            "M-CC-008",
+            "M-CC-014",
+            "M-CC-018"
+          ]
+        },
+        "cli-native": {
+          "engine_floor": "2.1.292",
+          "set_by": [
+            "M-CC-001",
+            "M-CC-003",
+            "M-CC-004",
+            "M-CC-008",
+            "M-CC-014",
+            "M-CC-018"
+          ]
+        }
+      },
+      "mechanisms": [
+        {
+          "id": "M-CC-001",
+          "mechanism": "Reference and floor",
+          "claims": [
+            "D-18"
+          ],
+          "min_version": "2.1.292",
+          "controls": [
+            "CTL-19"
+          ],
+          "surfaces": [
+            "desktop",
+            "cli-native"
+          ]
+        },
+        {
+          "id": "M-CC-002",
+          "mechanism": "Rule and Read-deny gaps fixed in 2.1.290 (variable-prefix names, hook-rewritten input, pasted images, @-folders, symlinked CLAUDE.md and AGENTS.md, plan mode on terminal resume)",
+          "claims": [
+            "CC-60"
+          ],
+          "min_version": "2.1.290",
+          "controls": [
+            "CTL-01",
+            "CTL-02",
+            "CTL-08"
+          ],
+          "surfaces": [
+            "desktop",
+            "cli-native"
+          ]
+        },
+        {
+          "id": "M-CC-003",
+          "mechanism": "Gaps fixed in 2.1.292 (UNC reads under hook approvals and auto mode, rm -rf through 8.3 names, subagent permissionMode auto, plan mode by the picker and /resume)",
+          "claims": [
+            "CC-60"
+          ],
+          "min_version": "2.1.292",
+          "controls": [
+            "CTL-01",
+            "CTL-02"
+          ],
+          "surfaces": [
+            "desktop",
+            "cli-native"
+          ]
+        },
+        {
+          "id": "M-CC-004",
+          "mechanism": "Print mode and the SDK wait for background commands",
+          "claims": [
+            "CC-65"
+          ],
+          "min_version": "2.1.292",
+          "controls": [
+            "CTL-05"
+          ],
+          "surfaces": [
+            "desktop",
+            "cli-native"
+          ]
+        },
+        {
+          "id": "M-CC-005",
+          "mechanism": "Read deny on @-mentions; Bash deny and ask rules under sandbox auto-allow",
+          "claims": [
+            "CC-35"
+          ],
+          "min_version": "2.1.289",
+          "controls": [
+            "CTL-01",
+            "CTL-07"
+          ],
+          "surfaces": [
+            "desktop",
+            "cli-native"
+          ]
+        },
+        {
+          "id": "M-CC-006",
+          "mechanism": "Managed-only keys (allowManagedHooksOnly)",
+          "claims": [
+            "CC-05"
+          ],
+          "min_version": "2.1.283",
+          "controls": [
+            "CTL-06"
+          ],
+          "surfaces": [
+            "desktop",
+            "cli-native"
+          ],
+          "note": "group lower bound; first versions per key not stated"
+        },
+        {
+          "id": "M-CC-007",
+          "mechanism": "Sandbox admin-required semantics (optional WSL2 sandbox only)",
+          "claims": [
+            "CC-74",
+            "CC-75",
+            "CC-76",
+            "CC-77"
+          ],
+          "min_version": "2.1.285",
+          "controls": [
+            "CTL-07"
+          ],
+          "surfaces": [
+            "cli-native"
+          ]
+        },
+        {
+          "id": "M-CC-008",
+          "mechanism": "--restricted, which refuses bypassPermissions",
+          "claims": [
+            "CC-56",
+            "CC-64"
+          ],
+          "min_version": "2.1.292",
+          "controls": [
+            "CTL-01",
+            "CTL-02",
+            "CTL-10"
+          ],
+          "surfaces": [
+            "desktop",
+            "cli-native"
+          ],
+          "note": "highest lower bound of 2.1.248 and 2.1.292 (read live)"
+        },
+        {
+          "id": "M-CC-009",
+          "mechanism": "--permission-prompts none",
+          "claims": [
+            "CC-47"
+          ],
+          "min_version": "2.1.259",
+          "controls": [
+            "CTL-02",
+            "CTL-10"
+          ],
+          "surfaces": [
+            "cli-native"
+          ]
+        },
+        {
+          "id": "M-CC-010",
+          "mechanism": "Subagent maxTurns",
+          "claims": [
+            "CC-13"
+          ],
+          "min_version": "2.1.246",
+          "controls": [
+            "CTL-04"
+          ],
+          "surfaces": [
+            "desktop",
+            "cli-native"
+          ]
+        },
+        {
+          "id": "M-CC-011",
+          "mechanism": "--max-budget-usd enforcement at the cap",
+          "claims": [
+            "CC-45"
+          ],
+          "min_version": "2.1.217",
+          "controls": [
+            "CTL-05"
+          ],
+          "surfaces": [
+            "cli-native"
+          ]
+        },
+        {
+          "id": "M-CC-012",
+          "mechanism": "--json-schema",
+          "claims": [
+            "CC-46"
+          ],
+          "min_version": "2.1.278",
+          "controls": [
+            "CTL-11",
+            "CTL-14"
+          ],
+          "surfaces": [
+            "cli-native"
+          ]
+        },
+        {
+          "id": "M-CC-013",
+          "mechanism": "Input-redirect Read rules; tee checked against Edit rules",
+          "claims": [
+            "CC-54"
+          ],
+          "min_version": "2.1.269",
+          "controls": [
+            "CTL-01",
+            "CTL-09"
+          ],
+          "surfaces": [
+            "desktop",
+            "cli-native"
+          ],
+          "note": "highest lower bound of 2.1.257 and 2.1.269"
+        },
+        {
+          "id": "M-CC-014",
+          "mechanism": "dontAsk also denies AskUserQuestion; Workflow bounds",
+          "claims": [
+            "CC-64",
+            "CC-62"
+          ],
+          "min_version": "2.1.292",
+          "controls": [
+            "CTL-10",
+            "CTL-05"
+          ],
+          "surfaces": [
+            "desktop",
+            "cli-native"
+          ],
+          "note": "read live"
+        },
+        {
+          "id": "M-CC-015",
+          "mechanism": "A fork runs under its parent permission mode",
+          "claims": [
+            "CC-39"
+          ],
+          "min_version": "2.1.285",
+          "controls": [
+            "CTL-10"
+          ],
+          "surfaces": [
+            "desktop",
+            "cli-native"
+          ]
+        },
+        {
+          "id": "M-CC-016",
+          "mechanism": "Auto as the built-in start for every plan",
+          "claims": [
+            "CC-30"
+          ],
+          "min_version": "2.1.284",
+          "controls": [],
+          "surfaces": [
+            "desktop",
+            "cli-native"
+          ],
+          "note": "conflict E-1: the docs say 2.1.283, the release notes 2.1.284; the higher is used"
+        },
+        {
+          "id": "M-CC-017",
+          "mechanism": "requiredMinimumVersion",
+          "claims": [
+            "CC-82",
+            "CC-05"
+          ],
+          "min_version": null,
+          "controls": [
+            "CTL-19"
+          ],
+          "surfaces": [
+            "desktop",
+            "cli-native"
+          ],
+          "note": "first version not stated; present in the 2.1.289 bundled schema (S-L13); enters the managed file only at plan task t-1-3-6 (D1)"
+        },
+        {
+          "id": "M-CC-018",
+          "mechanism": "Mechanisms whose claims state only the reference (rules, modes, tools, worktrees and the rest)",
+          "claims": [
+            "CC-04",
+            "CC-11",
+            "CC-12",
+            "CC-14",
+            "CC-27",
+            "CC-28",
+            "CC-29",
+            "CC-31",
+            "CC-32",
+            "CC-53",
+            "CC-58"
+          ],
+          "min_version": "2.1.292",
+          "controls": [],
+          "surfaces": [
+            "desktop",
+            "cli-native"
+          ],
+          "note": "every row, by the convention of the Claude Code profile 2.0"
+        },
+        {
+          "id": "M-CC-019",
+          "mechanism": "allowManagedModsOnly (D-31)",
+          "claims": [
+            "CC-81"
+          ],
+          "min_version": "2.1.290",
+          "controls": [
+            "CTL-06",
+            "CTL-10"
+          ],
+          "surfaces": [
+            "desktop",
+            "cli-native"
+          ],
+          "note": "the reference states 2.1.290; absent from the 2.1.289 bundled schema (S-L13)"
+        },
+        {
+          "id": "M-CC-020",
+          "mechanism": "disableSideloadFlags (D-31)",
+          "claims": [
+            "CC-81"
+          ],
+          "min_version": null,
+          "controls": [
+            "CTL-06",
+            "CTL-10"
+          ],
+          "surfaces": [
+            "desktop",
+            "cli-native"
+          ],
+          "note": "first version not stated; present in the 2.1.289 bundled schema (S-L13)"
+        }
+      ],
+      "key_honoured_from": null,
+      "verified_ceiling": {
+        "version": null,
+        "observed_on": null
+      }
+    },
+    "antigravity-app": {
+      "reference": {
+        "version": "2.19.1",
+        "date": "2026-09-30"
+      },
+      "surfaces": {
+        "app": {
+          "engine_floor": "2.19.1",
+          "set_by": [
+            "M-AG-005"
+          ]
+        }
+      },
+      "mechanisms": [
+        {
+          "id": "M-AG-001",
+          "mechanism": "The app remembers an approved permission for the conversation",
+          "claims": [
+            "AG-50"
+          ],
+          "min_version": "2.5.0",
+          "controls": [
+            "CTL-10"
+          ],
+          "surfaces": [
+            "app"
+          ]
+        },
+        {
+          "id": "M-AG-002",
+          "mechanism": "The Windows terminal sandbox (preview, optional)",
+          "claims": [
+            "AG-31"
+          ],
+          "min_version": "2.15.1",
+          "controls": [
+            "CTL-07"
+          ],
+          "surfaces": [
+            "app"
+          ]
+        },
+        {
+          "id": "M-AG-003",
+          "mechanism": "The Plan Review Policy name",
+          "claims": [
+            "AG-35"
+          ],
+          "min_version": "2.17.0",
+          "controls": [
+            "CTL-09"
+          ],
+          "surfaces": [
+            "app"
+          ]
+        },
+        {
+          "id": "M-AG-004",
+          "mechanism": "Edits to .git, .env and .vscode prompt",
+          "claims": [
+            "AG-30"
+          ],
+          "min_version": "2.18.1",
+          "controls": [
+            "CTL-06"
+          ],
+          "surfaces": [
+            "app"
+          ]
+        },
+        {
+          "id": "M-AG-005",
+          "mechanism": "Custom agents see global rules",
+          "claims": [
+            "sources.md 7"
+          ],
+          "min_version": "2.19.1",
+          "controls": [
+            "CTL-17"
+          ],
+          "surfaces": [
+            "app"
+          ]
+        }
+      ],
+      "verified_ceiling": {
+        "version": null,
+        "observed_on": null
+      }
+    },
+    "agy": {
+      "reference": {
+        "version": "1.2.14",
+        "date": "2026-09-30"
+      },
+      "surfaces": {
+        "tui": {
+          "engine_floor": "1.2.11",
+          "set_by": [
+            "M-AGY-002"
+          ]
+        },
+        "headless": {
+          "engine_floor": "1.2.14",
+          "set_by": [
+            "M-AGY-003"
+          ],
+          "note": "not used on native Windows until D-24 lifts"
+        }
+      },
+      "mechanisms": [
+        {
+          "id": "M-AGY-001",
+          "mechanism": "Headless runs leave no daemons; @ messages to subagents",
+          "claims": [
+            "AG-17",
+            "sources.md 7"
+          ],
+          "min_version": "1.2.9",
+          "controls": [
+            "CTL-04"
+          ],
+          "surfaces": [
+            "tui",
+            "headless"
+          ]
+        },
+        {
+          "id": "M-AGY-002",
+          "mechanism": "--effort; agy sees the agents of app workspaces",
+          "claims": [
+            "AG-25",
+            "sources.md 7"
+          ],
+          "min_version": "1.2.11",
+          "controls": [
+            "CTL-20"
+          ],
+          "surfaces": [
+            "tui",
+            "headless"
+          ]
+        },
+        {
+          "id": "M-AGY-003",
+          "mechanism": "Malformed --json-schema inputs fail at startup",
+          "claims": [
+            "AG-41r"
+          ],
+          "min_version": "1.2.14",
+          "controls": [
+            "CTL-14"
+          ],
+          "surfaces": [
+            "headless"
+          ]
+        }
+      ],
+      "verified_ceiling": {
+        "version": null,
+        "observed_on": null
+      }
+    }
+  }
+}

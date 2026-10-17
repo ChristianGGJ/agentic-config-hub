@@ -1,0 +1,12 @@
+{
+  "name": "prompt-governance",
+  "description": "Use when managing prompts in production at scale: versioning prompts, running A/B tests on prompts, building prompt registries, preventing prompt regressions, or creating eval pipelines for production",
+  "version": "0.1.0",
+  "author": {
+    "name": "ChristianGGJ"
+  },
+  "homepage": "https://github.com/ChristianGGJ/agentic-config-hub",
+  "repository": "https://github.com/ChristianGGJ/agentic-config-hub",
+  "license": "MIT",
+  "skills": "./"
+}

@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "agentic-standard/schemas/launch-profiles/1",
+  "title": "Mapping table: launch profiles",
+  "description": "Schema of scripts/harness/tables/launch-profiles.json: the launch text per session type and harness, and the unattended launch line.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "harnesses"
+  ],
+  "properties": {
+    "schema": {
+      "const": "launch-profiles/1"
+    },
+    "harnesses": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claude-code",
+        "antigravity"
+      ],
+      "properties": {
+        "claude-code": {
+          "$ref": "#/$defs/profile"
+        },
+        "antigravity": {
+          "$ref": "#/$defs/profile"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "supervised",
+        "gate",
+        "unattended"
+      ],
+      "properties": {
+        "supervised": {
+          "$ref": "#/$defs/mode"
+        },
+        "gate": {
+          "$ref": "#/$defs/mode"
+        },
+        "unattended": {
+          "$ref": "#/$defs/unattended"
+        }
+      }
+    },
+    "mode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "evidence"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "unattended": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "offered",
+        "evidence"
+      ],
+      "properties": {
+        "offered": {
+          "type": "boolean"
+        },
+        "line": {
+          "type": "string",
+          "minLength": 1
+        },
+        "permission_mode_by_role": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

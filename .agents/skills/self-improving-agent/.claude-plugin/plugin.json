@@ -1,0 +1,12 @@
+{
+  "name": "self-improving-agent",
+  "description": "Curate auto-memory, promote learnings to CLAUDE.md and rules, extract proven patterns into reusable skills.",
+  "version": "0.1.0",
+  "author": {
+    "name": "ChristianGGJ"
+  },
+  "homepage": "https://github.com/ChristianGGJ/agentic-config-hub",
+  "repository": "https://github.com/ChristianGGJ/agentic-config-hub",
+  "license": "MIT",
+  "skills": "./"
+}

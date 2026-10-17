@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "agentic-config-hub/handoff-envelope/1.0",
+  "title": "Return envelope of a delegated child",
+  "description": "Documentation of the envelope that handoff_envelope_validator.py checks (ENV001). The validator embeds the same field list; a unit test fails when the two diverge. Patterns marked config come from the briefing configuration.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["envelope_version", "work_item", "producer", "recipient", "phase_reached", "exit_condition_fired", "files_written", "checks_run", "dod_rows", "deviations", "open_risks", "awaiting_human_order"],
+  "properties": {
+    "envelope_version": {"const": "1.0"},
+    "work_item": {"type": "string", "description": "config work_item_pattern; bound by --expect-work-item"},
+    "producer": {"type": "string", "description": "config agent_name_pattern; bound by --expect-producer"},
+    "recipient": {"type": "string", "description": "one of config recipients"},
+    "phase_reached": {"type": "integer", "minimum": 1, "maximum": 5},
+    "exit_condition_fired": {"enum": ["max_iterations", "no_progress", "oscillation", "budget", "success_predicate", "escalation_trigger"]},
+    "files_written": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["path", "sha256"],
+      "properties": {"path": {"type": "string", "minLength": 1}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}},
+    "checks_run": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["command", "exit_code", "expected_exit_code"],
+      "properties": {"command": {"type": "string", "minLength": 1}, "exit_code": {"type": "integer"}, "expected_exit_code": {"type": "integer"}}}},
+    "dod_rows": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["row", "result"],
+      "properties": {"row": {"type": "string", "description": "config dod_row_pattern, e.g. A1"}, "result": {"enum": ["PASS", "FAIL", "NOT_APPLICABLE"]}, "reason": {"type": "string"}}}},
+    "deviations": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "open_risks": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["risk", "severity", "owner"],
+      "properties": {"risk": {"type": "string", "minLength": 1}, "severity": {"enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW"]}, "owner": {"type": "string", "minLength": 1}}}},
+    "awaiting_human_order": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["action", "rollback"],
+      "properties": {"action": {"type": "string", "minLength": 1}, "rollback": {"type": "string", "minLength": 1}}}},
+    "trajectory_ref": {"type": "string"}
+  }
+}

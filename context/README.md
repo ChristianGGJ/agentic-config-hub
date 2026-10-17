@@ -1,6 +1,6 @@
 ---
 name: "agentic-config-hub-context"
-version: "1.0.0"
+version: "1.1.0"
 description: "Ground-truth context pillar that agents load before doing any work on agentic-config-hub"
 type: "context"
 ---
@@ -9,7 +9,7 @@ type: "context"
 
 > This directory is the single source of truth that any agent must load before
 > working on this repository. It is **read-only ground truth**: agents consume
-> it, they never edit it. This repo dogfoods its own flagship pattern — the
+> it; only the orchestrator edits it, on a gated manifest row (F6). This repo dogfoods its own flagship pattern — the
 > context pack template lives at
 > `skills/agentic-system-architect/assets/context-pack-template.md`, and this
 > pillar is that template applied to the repository itself.
@@ -28,6 +28,8 @@ downstream.
 | `architecture.md` | Numbered, testable rules of the repo | Check every change for compliance before proposing it |
 | `boundaries.md` | Allowed and forbidden actions, escalation path | Decide what it may generate and when to stop |
 | `glossary.md` | Canonical names and terms | Use exactly the canonical form in all output |
+| `spawn-contract.md` | Who may spawn, the briefing, the child rules, the parent's verification | Delegate a work item, or work as a delegated child |
+| `agent-lanes.md` | Each role's remit, write lane and owned skills; the routing table | Decide which role owns a work item and which paths it may write |
 
 ## Project Identity
 
@@ -44,9 +46,10 @@ downstream.
 ## How Agents Consume This Pillar
 
 1. **Load before Phase 1 (DISCOVERY).** Every agent run against this repo loads
-   all four context files before its first read-only exploration step.
-2. **Treat as read-only.** No agent, in any phase of any workflow, writes to
-   `context/`. The pillar is explicitly outside every agent's write scope.
+   every context file in the table above before its first read-only exploration step.
+2. **Treat as read-only.** No agent writes to `context/` except the orchestrator,
+   on a manifest row naming the file approved at a human gate (`boundaries.md`
+   F6). The pillar is outside every lane of `agent-lanes.md`.
 3. **Cite rules by number.** When a Change Manifest touches something governed
    by `architecture.md`, the manifest cites the rule number (e.g. "complies
    with Rule 4").
@@ -74,4 +77,5 @@ downstream.
 
 | Version | Date | Change | Author |
 |---|---|---|---|
+| 1.1.0 | 2026-10-16 | Registered `spawn-contract.md` and `agent-lanes.md` (hub-orchestration W1, amendment E1). | ChristianGGJ |
 | 1.0.0 | 2026-07-10 | Initial context pillar. | ChristianGGJ |

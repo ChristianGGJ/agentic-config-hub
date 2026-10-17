@@ -7,14 +7,18 @@ skipping the git-ignored ecosystems/_local/):
 1. Python script syntax compilation (py_compile).
 2. Agent loop safety audits (loop_auditor.py >= 90).
 3. Workflow HITL gate validation (hitl_gate_validator.py == PASS).
+4. Registration drift (agent_compiler.py --check over every agents/cs-*.md).
+5. Spawn tool (only the orchestrator, exactly one agent, lists agent_spawn).
 
 Exits 0 on success, 1 on failure.
 """
 
 import argparse
 import json
+import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 def run_command(cmd, capture_output=True):
@@ -120,6 +124,173 @@ def check_script_contract(repo_root):
         "by_rule": report.get("by_rule", {}),
         "failing_files": [r["file"] for r in report.get("results", [])
                           if r.get("errors")],
+    }
+
+
+def only_report_missing(stdout):
+    """True when the compiler's JSON shows no error and the only drift is the
+    temporary report not existing yet (a missing report always reads as drift)."""
+    try:
+        data = json.loads(stdout)
+    except (ValueError, TypeError):
+        return False
+    drift = data.get("drift", [])
+    return (not data.get("errors") and bool(drift)
+            and all(d.get("path") == data.get("report") and d.get("state") == "missing"
+                    for d in drift))
+
+
+def check_registration(repo_root):
+    """Run the compiler's drift check over every agents/cs-*.md source.
+
+    The report goes to a temporary file so the check never writes to the tree.
+
+    Deliberate deviation from "exit 0 only": a compiler exit counts as PASS
+    when it exits 0, or when its sole drift is the temporary report being
+    missing (a fresh temporary report always reads as drift). A missing report
+    alongside a drifted agent output, or any compiler error, still fails.
+
+    Also fails on a compiled agent (.claude/agents/*.md, .agents/agents/*.md)
+    whose name has no agents/<name>.md source.
+    """
+    agents_dir = repo_root / "agents"
+    sources = sorted(agents_dir.glob("cs-*.md")) if agents_dir.is_dir() else []
+    compiler = repo_root / "scripts" / "agent_compiler.py"
+    if not compiler.is_file():
+        return False, [{"file": "scripts/agent_compiler.py", "passed": False,
+                        "error": "Compiler script not found"}]
+
+    results = []
+    all_passed = True
+    with tempfile.TemporaryDirectory() as tmp:
+        report = Path(tmp) / "compile-report.json"
+        for source in sources:
+            cmd = [sys.executable, str(compiler), "--agent", str(source),
+                   "--target", "all", "--check", "--json", "--report", str(report)]
+            code, stdout, stderr = run_command(cmd)
+            passed = (code == 0) or only_report_missing(stdout)
+            if not passed:
+                all_passed = False
+            detail = (stderr.strip() or stdout.strip())[-400:]
+            results.append({
+                "file": source.relative_to(repo_root).as_posix(),
+                "passed": passed,
+                "error": "" if passed else (detail or "agent_compiler.py exited with code %d" % code),
+            })
+
+    source_names = set(s.stem for s in sources)
+    for compiled_dir in (".claude/agents", ".agents/agents"):
+        folder = repo_root / compiled_dir
+        if not folder.is_dir():
+            continue
+        for compiled in sorted(folder.glob("*.md")):
+            if compiled.stem in source_names:
+                continue
+            all_passed = False
+            results.append({
+                "file": compiled.relative_to(repo_root).as_posix(),
+                "passed": False,
+                "error": "compiled agent %r has no agents/%s.md source"
+                         % (compiled.stem, compiled.stem),
+            })
+    return all_passed, results
+
+
+def read_frontmatter(path):
+    """Read the leading frontmatter of an agent source as {key: parsed value}.
+
+    One `key: <json>` per line; a value that is not JSON is kept as a string.
+    """
+    data = {}
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if not lines or lines[0].strip() != "---":
+        return data
+    for line in lines[1:]:
+        if line.strip() == "---":
+            break
+        key, sep, value = line.partition(":")
+        if not sep:
+            continue
+        value = value.strip()
+        try:
+            data[key.strip()] = json.loads(value)
+        except ValueError:
+            data[key.strip()] = value
+    return data
+
+
+def read_allowed_spawners(repo_root):
+    """Names in backticks from the spawn table of context/spawn-contract.md section 1.
+
+    A row counts when its second cell starts with Yes (bold markers ignored).
+    Returns None when the contract or its section 1 is missing.
+    """
+    contract = repo_root / "context" / "spawn-contract.md"
+    if not contract.is_file():
+        return None
+    names = []
+    in_section = False
+    found = False
+    for line in contract.read_text(encoding="utf-8").splitlines():
+        if line.startswith("## "):
+            if in_section:
+                break
+            in_section = line.startswith("## 1.")
+            found = found or in_section
+            continue
+        if not in_section or not line.startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 2 or not cells[1].replace("*", "").lower().startswith("yes"):
+            continue
+        names.extend(re.findall(r"`([^`]+)`", cells[0]))
+    return names if found else None
+
+
+def check_spawn_tool(repo_root):
+    """Exactly one agent, the orchestrator, may list agent_spawn in its tools.
+
+    The holder must also be named as an allowed spawner in the spawn table of
+    context/spawn-contract.md section 1, when that contract exists.
+    """
+    allowed = read_allowed_spawners(repo_root)
+    agents_dir = repo_root / "agents"
+    sources = sorted(agents_dir.glob("cs-*.md")) if agents_dir.is_dir() else []
+
+    results = []
+    holders = []
+    all_passed = True
+    for source in sources:
+        meta = read_frontmatter(source)
+        tools = meta.get("tools", [])
+        role = meta.get("role", "")
+        spawns = isinstance(tools, list) and "agent_spawn" in tools
+        error = ""
+        if spawns:
+            holders.append(source.name)
+            if role != "orchestrator":
+                error = "role %r lists agent_spawn; only an orchestrator may" % role
+                all_passed = False
+            elif allowed is not None and source.stem not in allowed:
+                error = ("agent_spawn holder %r is not named in the spawn table of "
+                         "context/spawn-contract.md section 1" % source.stem)
+                all_passed = False
+        results.append({
+            "file": source.relative_to(repo_root).as_posix(),
+            "role": role,
+            "has_agent_spawn": spawns,
+            "passed": not error,
+            "error": error,
+        })
+    count_ok = (len(holders) == 1)
+    if not count_ok:
+        all_passed = False
+    return all_passed, {
+        "holders": holders,
+        "count_ok": count_ok,
+        "error": "" if count_ok else
+                 "%d agents list agent_spawn; exactly one is required" % len(holders),
+        "agents": results,
     }
 
 
@@ -295,8 +466,11 @@ def main(argv=None):
     contract_passed, contract_res = check_script_contract(repo_root)
     agent_passed, agent_res = check_agents(repo_root)
     wf_passed, wf_res = check_workflows(repo_root)
+    reg_passed, reg_res = check_registration(repo_root)
+    spawn_passed, spawn_res = check_spawn_tool(repo_root)
 
-    overall_passed = py_passed and contract_passed and agent_passed and wf_passed
+    overall_passed = (py_passed and contract_passed and agent_passed
+                      and wf_passed and reg_passed and spawn_passed)
 
     if args.json:
         report = {
@@ -316,6 +490,14 @@ def main(argv=None):
             "workflow_validation": {
                 "passed": wf_passed,
                 "results": wf_res
+            },
+            "registration": {
+                "passed": reg_passed,
+                "results": reg_res
+            },
+            "spawn_tool": {
+                "passed": spawn_passed,
+                "results": spawn_res
             }
         }
         print(json.dumps(report, indent=2))
@@ -335,6 +517,27 @@ def main(argv=None):
             for f in contract_res["failing_files"]:
                 print("  [FAIL] %s" % f)
             print("[%s] script contract" % ("PASS" if contract_passed else "FAIL"))
+        print("")
+        print("REGISTRATION (agent_compiler.py --check, no drift)")
+        print("-" * 68)
+        for r in reg_res:
+            print("[%s] %s" % ("PASS" if r["passed"] else "FAIL", r["file"]))
+            if not r["passed"]:
+                print("       Error: %s" % r["error"])
+        print("[%s] registration" % ("PASS" if reg_passed else "FAIL"))
+        print("")
+        print("SPAWN TOOL (only the orchestrator holds agent_spawn)")
+        print("-" * 68)
+        for r in spawn_res["agents"]:
+            if r["has_agent_spawn"] or not r["passed"]:
+                print("[%s] %s holds agent_spawn (role: %s)" % (
+                    "PASS" if r["passed"] else "FAIL", r["file"], r["role"]))
+                if not r["passed"]:
+                    print("       Error: %s" % r["error"])
+        print("Holders: %s" % (", ".join(spawn_res["holders"]) or "none"))
+        if spawn_res["error"]:
+            print("       Error: %s" % spawn_res["error"])
+        print("[%s] spawn tool" % ("PASS" if spawn_passed else "FAIL"))
         print("")
         print("OVERALL (incl. script contract): %s" % (
             "PASS" if overall_passed else "FAIL"))

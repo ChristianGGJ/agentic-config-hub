@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "agentic-standard/schemas/extras-allowed/1",
+  "title": "Mapping table: allowed extras",
+  "description": "Schema of scripts/harness/tables/extras-allowed.json: the harness-only frontmatter fields a source may declare, with type, evidence and the roles and session types that may not set a boolean to true.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "harnesses"
+  ],
+  "properties": {
+    "schema": {
+      "const": "extras-allowed/1"
+    },
+    "harnesses": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claude",
+        "antigravity"
+      ],
+      "properties": {
+        "claude": {
+          "$ref": "#/$defs/extra_map"
+        },
+        "antigravity": {
+          "$ref": "#/$defs/extra_map"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "extra_map": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/extra_entry"
+      }
+    },
+    "extra_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "evidence"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "string",
+            "boolean",
+            "integer"
+          ]
+        },
+        "enum": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1
+        },
+        "forbidden_true_for_roles": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "discovery",
+              "implementation",
+              "audit",
+              "gate_keeper",
+              "orchestrator"
+            ]
+          }
+        },
+        "forbidden_true_for_session_types": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "supervised",
+              "unattended",
+              "gate"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

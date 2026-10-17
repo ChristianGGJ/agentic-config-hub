@@ -1,0 +1,36 @@
+{
+  "schema": "extras-allowed/1",
+  "harnesses": {
+    "claude": {
+      "effort": {
+        "type": "string",
+        "evidence": "CC-11 lists effort among the subagent frontmatter fields; CC-26 states effort can be set per agent"
+      },
+      "background": {
+        "type": "boolean",
+        "forbidden_true_for_roles": ["gate_keeper"],
+        "forbidden_true_for_session_types": ["gate"],
+        "evidence": "CC-11 lists background among the subagent frontmatter fields; CC-39 and the Claude Code profile row G: a gate step is never a background session"
+      },
+      "color": {
+        "type": "string",
+        "evidence": "CC-11 lists color among the subagent frontmatter fields"
+      },
+      "omitClaudeMd": {
+        "type": "boolean",
+        "evidence": "CC-11 lists omitClaudeMd among the subagent frontmatter fields (CTL-17)"
+      }
+    },
+    "antigravity": {
+      "commandExecutionPolicy": {
+        "type": "string",
+        "enum": ["off", "auto", "eager", "sandbox"],
+        "evidence": "AG-10: commandExecutionPolicy takes off, auto, eager or sandbox; the role limits which values may be set"
+      },
+      "inheritCustomizations": {
+        "type": "boolean",
+        "evidence": "AG-10: the changelog adds inheritCustomizations in 2.9.1"
+      }
+    }
+  }
+}

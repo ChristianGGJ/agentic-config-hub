@@ -1,0 +1,34 @@
+{
+  "schema": "tier-map/1",
+  "tiers": ["fast", "standard", "deep"],
+  "harnesses": {
+    "claude-code": {
+      "fast": {
+        "value": "haiku",
+        "evidence": "CC-23 (frontmatter model is an alias) and S-L06 (aliases sonnet, opus, haiku)"
+      },
+      "standard": {
+        "value": "sonnet",
+        "evidence": "CC-23 and S-L06"
+      },
+      "deep": {
+        "value": "opus",
+        "evidence": "CC-23 and S-L06"
+      }
+    },
+    "antigravity": {
+      "fast": {
+        "value": "flash",
+        "evidence": "AG-12: a per-agent model is a tier (inherit, flash, pro); the tier-to-model mapping is not stated"
+      },
+      "standard": {
+        "value": "pro",
+        "evidence": "AG-12; standard and deep share pro on purpose, so no agent runs on a weaker tier than it asked for (declared collapse, W-COLLAPSE)"
+      },
+      "deep": {
+        "value": "pro",
+        "evidence": "AG-12; see the standard entry"
+      }
+    }
+  }
+}

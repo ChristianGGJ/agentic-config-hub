@@ -1,0 +1,12 @@
+{
+  "name": "autoresearch-agent",
+  "description": "Autonomous experiment loop that optimizes any file by a measurable metric. 5 slash commands, 8 evaluators, configurable loop intervals (10min to monthly).",
+  "version": "0.1.0",
+  "author": {
+    "name": "ChristianGGJ"
+  },
+  "homepage": "https://github.com/ChristianGGJ/agentic-config-hub",
+  "repository": "https://github.com/ChristianGGJ/agentic-config-hub",
+  "license": "MIT",
+  "skills": "./"
+}

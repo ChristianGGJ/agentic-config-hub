@@ -1,0 +1,117 @@
+{
+  "schema": "tool-names/1",
+  "classes": [
+    "read",
+    "search",
+    "edit",
+    "write",
+    "shell",
+    "web_read",
+    "web_write",
+    "agent_spawn",
+    "ask_user",
+    "internal"
+  ],
+  "harnesses": {
+    "claude-code": {
+      "read": {
+        "names": ["Read"],
+        "evidence": "CC-72 names the Read tool; R4.c session tool list of the build session, 2026-10-09"
+      },
+      "search": {
+        "names": ["Grep", "Glob"],
+        "evidence": "R4.c session tool list of the build session, 2026-10-09 (no register claim names Grep or Glob); every hub agent file lists both"
+      },
+      "edit": {
+        "names": ["Edit", "NotebookEdit"],
+        "evidence": "CC-32 and CC-72 name Edit; NotebookEdit from the R4.c session tool list of the build session, 2026-10-09"
+      },
+      "write": {
+        "names": ["Write"],
+        "evidence": "CC-72 names the Write tool"
+      },
+      "shell": {
+        "names": ["Bash"],
+        "denied_extra": ["PowerShell"],
+        "evidence": "CC-71 names Bash and PowerShell as the shell tools; only Bash is granted because OI-23 says the Bash rules may not cover PowerShell, and PowerShell is denied to read-only roles"
+      },
+      "web_read": {
+        "names": ["WebFetch", "WebSearch"],
+        "evidence": "CC-72 names WebFetch and WebSearch"
+      },
+      "web_write": {
+        "names": [],
+        "absent": true,
+        "evidence": "no native web-write tool exists on Claude Code; a web write goes through a shell command or an MCP tool, so the class is declared absent"
+      },
+      "agent_spawn": {
+        "names": ["Agent"],
+        "evidence": "CC-15 and CC-16 (the Agent tool spawns subagents); S-L06"
+      },
+      "ask_user": {
+        "names": ["AskUserQuestion"],
+        "evidence": "CC-37 and S-L06"
+      },
+      "internal": {
+        "names": ["Skill"],
+        "evidence": "S-L06 lists the Skill tool among the tools of a desktop session"
+      }
+    },
+    "antigravity": {
+      "read": {
+        "names": ["view_file"],
+        "evidence": "AG-64: the hooks page names view_file as a tool (S-091)"
+      },
+      "search": {
+        "names": [],
+        "absent": true,
+        "evidence": "S-L19 (agy 1.3.3 TUI tool list, read 2026-10-10; the app's list was not read and may differ): agy has no local search tool, grep and find run through run_command; mapping search to run_command would hand shell to read-only roles (CTL-08), so the class is declared absent and read-only roles keep view_file"
+      },
+      "edit": {
+        "names": ["replace_file_content"],
+        "evidence": "S-L19 (agy 1.3.3 TUI tool list, read 2026-10-10; the app's list was not read and may differ)"
+      },
+      "write": {
+        "names": ["write_to_file"],
+        "evidence": "AG-64r: the hooks page lists write_to_file among its supported tools (S-091)"
+      },
+      "shell": {
+        "names": ["run_command"],
+        "evidence": "AG-64: the hooks page names run_command as a tool (S-091)"
+      },
+      "web_read": {
+        "names": ["read_url_content", "search_web"],
+        "evidence": "S-L19 (agy 1.3.3 TUI tool list, read 2026-10-10; the app's list was not read and may differ)"
+      },
+      "web_write": {
+        "names": [],
+        "absent": true,
+        "evidence": "S-L19 (agy 1.3.3 TUI tool list, read 2026-10-10; the app's list was not read and may differ) lists no web-write tool, so the class is declared absent"
+      },
+      "agent_spawn": {
+        "names": ["invoke_subagent"],
+        "evidence": "AG-14 and AG-64r name invoke_subagent (S-701, S-091)"
+      },
+      "ask_user": {
+        "names": ["ask_question"],
+        "evidence": "S-L19 (agy 1.3.3 TUI tool list, read 2026-10-10; the app's list was not read and may differ)"
+      },
+      "internal": {
+        "names": [],
+        "absent": true,
+        "evidence": "skills load without a tool on Antigravity (AG-38) and S-L19 (agy 1.3.3 TUI tool list, read 2026-10-10; the app's list was not read and may differ) lists no skill tool, so the class is declared absent; manage_task, schedule, define_subagent, manage_subagents and send_message exist in S-L19 but no class maps them, so the compiler never grants them (define_subagent could declare a subagent with wider tools; schedule could act later with no person)"
+      }
+    }
+  },
+  "mcp": {
+    "claude-code": {
+      "name_format": "mcp__{server}__{tool}",
+      "evidence": "R4.c: MCP tools of the build session are exposed as mcp__<server>__<tool>"
+    },
+    "antigravity": {
+      "name_format": null,
+      "evidence": "no verified name format: AG-66 gives the rule target mcp(server/tool), not the tools-list name (OI-08)"
+    }
+  },
+  "mcp_read_only": []
+}
