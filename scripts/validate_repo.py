@@ -4,7 +4,7 @@
 Part of the meta-infrastructure for agentic-config-hub.
 Checks (both planes: hub root + every versioned ecosystem under ecosystems/,
 skipping the git-ignored ecosystems/_local/):
-1. Python script syntax compilation (py_compile).
+1. Python script syntax compilation (in-process compile(), no .pyc written).
 2. Agent loop safety audits (loop_auditor.py >= 90).
 3. Workflow HITL gate validation (hitl_gate_validator.py == PASS).
 4. Registration drift (agent_compiler.py --check over every agents/cs-*.md).
@@ -15,6 +15,7 @@ Exits 0 on success, 1 on failure.
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -23,13 +24,17 @@ from pathlib import Path
 
 def run_command(cmd, capture_output=True):
     """Run a system command and return (returncode, stdout, stderr)."""
+    # A child that imports a sibling module would write its .pyc cache into the
+    # tree; the gate must leave the tree as it found it.
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
     try:
         res = subprocess.run(
             cmd,
             stdout=subprocess.PIPE if capture_output else None,
             stderr=subprocess.PIPE if capture_output else None,
             text=True,
-            check=False
+            check=False,
+            env=env
         )
         return res.returncode, res.stdout or "", res.stderr or ""
     except Exception as exc:
@@ -80,16 +85,20 @@ def check_python_syntax(repo_root):
     all_passed = True
     for py_file in sorted(python_files):
         rel_path = py_file.relative_to(repo_root)
-        # Skip self-compilation if called during active writing, but safe to compile anyway
-        cmd = [sys.executable, "-m", "py_compile", str(py_file)]
-        code, stdout, stderr = run_command(cmd)
-        passed = (code == 0)
+        # In-process compile: py_compile would write __pycache__/*.pyc next to
+        # every file, so a validation run would leave the tree changed.
+        error = ""
+        try:
+            compile(py_file.read_bytes(), str(py_file), "exec")
+        except (SyntaxError, ValueError, OSError, RecursionError, MemoryError) as exc:
+            error = "%s: %s" % (type(exc).__name__, exc)
+        passed = not error
         if not passed:
             all_passed = False
         results.append({
             "file": str(rel_path.as_posix()),
             "passed": passed,
-            "error": stderr.strip() if not passed else ""
+            "error": error
         })
     return all_passed, results
 
@@ -108,7 +117,8 @@ def check_script_contract(repo_root):
     """
     linter = repo_root / "scripts" / "script_contract_linter.py"
     if not linter.is_file():
-        return True, {"skipped": "script_contract_linter.py not found"}
+        return False, {"error": "script_contract_linter.py not found: the "
+                                "script contract gate cannot run"}
 
     targets = [str(repo_root / d) for d in ("scripts", "mcp_servers", "tests")
                if (repo_root / d).is_dir()]
@@ -123,9 +133,26 @@ def check_script_contract(repo_root):
         return False, {"error": "linter produced no parseable JSON",
                        "stderr": (stderr or "")[:400]}
 
-    return report.get("errors", 0) == 0, {
-        "files_checked": report.get("files_checked", 0),
-        "errors": report.get("errors", 0),
+    errors = report.get("errors") if isinstance(report, dict) else None
+    if isinstance(errors, bool) or not isinstance(errors, int):
+        return False, {"error": "linter JSON has a missing or non-integer 'errors' key",
+                       "stderr": (stderr or "")[:400]}
+
+    files_checked = report.get("files_checked", 0)
+    if isinstance(files_checked, bool) or not isinstance(files_checked, int) \
+            or files_checked <= 0:
+        return False, {"error": "linter checked 0 files: nothing was judged",
+                       "stderr": (stderr or "")[:400]}
+    # Without --strict the linter exits 0 even with errors in the report; exit 1
+    # is only consistent with errors > 0, and any other code is a linter failure.
+    if code not in (0, 1) or (code == 1 and errors == 0):
+        return False, {"error": "linter exit code %s is inconsistent with its "
+                                "report (%d errors)" % (code, errors),
+                       "stderr": (stderr or "")[:400]}
+
+    return errors == 0, {
+        "files_checked": files_checked,
+        "errors": errors,
         "warnings": report.get("warnings", 0),
         "by_rule": report.get("by_rule", {}),
         "failing_files": [r["file"] for r in report.get("results", [])
