@@ -1524,8 +1524,10 @@ class TestRunLevel(CompilerCase):
         self.assertEqual(self.compile(sources, root)[0], 0)
         other = os.path.join(base, "other")
         write_bytes(os.path.join(other, "a-one.md"), read_bytes(os.path.join(sources, "a-one.md")))
-        code, result, _ = self.compile(other, root)
-        self.assertEqual(code, 0, result)
+        # A run that names a source (--agent) leaves the other agents alone; an --all run
+        # removes the agents whose source it no longer declares (TestRemoval).
+        code, out, _ = run("--agent", os.path.join(other, "a-one.md"), "--root", root, "--json")
+        self.assertEqual(code, 0, out)
         self.assertEqual([item["name"] for item in self.report(root)["agents"]],
                          ["a-one", "a-two"])
 
@@ -1608,7 +1610,7 @@ class TestSkillGuard(CompilerCase):
         code, result, _ = self.fixtures(root)
         self.assertError(result, "E-OUTPUT-FOREIGN", ".agents/skills/fx-skill", "antigravity")
 
-    def test_a_file_that_left_the_source_stays_and_is_reported(self):
+    def test_a_file_that_left_the_source_is_removed_by_the_next_compile(self):
         base = self.scratch()
         skills = os.path.join(base, "skills")
         shutil.copytree(SKILLS, skills)
@@ -1617,19 +1619,261 @@ class TestSkillGuard(CompilerCase):
                     source_text(skills=["skills/fx-skill"]).encode("ascii"))
         self.assertEqual(self.compile(sources, root, "--skills-dir", skills)[0], 0)
         os.remove(os.path.join(skills, "fx-skill", "references", "notes.md"))
-        code, result, _ = self.compile(sources, root, "--skills-dir", skills)
-        self.assertEqual(code, 0, result)
-        self.assertEqual(result["stale"], [".agents/skills/fx-skill/references/notes.md",
-                                           ".claude/skills/fx-skill/references/notes.md"])
-        self.assertTrue(os.path.exists(
-            os.path.join(root, ".claude", "skills", "fx-skill", "references", "notes.md")))
+        orphans = [".agents/skills/fx-skill/references/notes.md",
+                   ".claude/skills/fx-skill/references/notes.md"]
         code, result, _ = self.compile(sources, root, "--skills-dir", skills, "--check")
         self.assertEqual(code, 1)
-        self.assertIn({"path": ".claude/skills/fx-skill/references/notes.md", "state": "extra"},
-                      result["drift"])
+        for rel in orphans:
+            self.assertIn({"path": rel, "state": "extra"}, result["drift"])
+            self.assertTrue(os.path.exists(os.path.join(root, *rel.split("/"))))
         code, result, _ = self.compile(sources, root, "--skills-dir", skills)
+        self.assertEqual(code, 0, result)
+        self.assertEqual(result["removed"], orphans)
+        for rel in orphans:
+            self.assertFalse(os.path.exists(os.path.join(root, *rel.split("/"))))
+        self.assertFalse(os.path.isdir(os.path.join(root, ".claude", "skills", "fx-skill",
+                                                    "references")))
+        self.assertEqual(sorted(self.report(root)["skills"]["fx-skill"]["claude-code"]),
+                         ["SKILL.md"])
+        self.assertEqual(self.compile(sources, root, "--skills-dir", skills, "--check")[0], 0)
+        self.assertEqual(self.compile(sources, root, "--skills-dir", skills)[0], 0)
+
+
+class Killed(BaseException):
+    """Stands for a hard kill: nothing in the compiler catches it, so nothing cleans up."""
+
+
+class TestRemovalAndRecovery(CompilerCase):
+    """HUB-TLG-102: removal of what the compiler owns, rollback of it, interrupted runs."""
+
+    SKILL_ROOTS = (".claude/skills/fx-skill", ".agents/skills/fx-skill")
+
+    def prepared(self):
+        base = self.scratch()
+        src, skills, root = (os.path.join(base, n) for n in ("src", "skills", "out"))
+        shutil.copytree(SOURCES, src)
+        shutil.copytree(SKILLS, skills)
+        self.assertEqual(self.go(src, skills, root)[0], 0)
+        return src, skills, root
+
+    def go(self, src, skills, root, *extra):
+        return self.compile(src, root, "--skills-dir", skills, *extra)[:2]
+
+    def skill_users(self, src):
+        return [n for n in sorted(os.listdir(src))
+                if "skills/fx-skill" in read_bytes(os.path.join(src, n)).decode("ascii")]
+
+    def change_skill(self, skills):
+        os.remove(os.path.join(skills, "fx-skill", "references", "notes.md"))
+        with open(os.path.join(skills, "fx-skill", "SKILL.md"), "ab") as handle:
+            handle.write(b"\nOne more line.\n")
+
+    def interrupted(self, src, skills, root, nth):
+        """Run a compile that dies right after its nth write; True when it did."""
+        real = ac._write_atomic
+        count = [0]
+
+        def patched(path, data):
+            count[0] += 1
+            real(path, data)
+            if count[0] == nth:
+                raise Killed()
+
+        with mock.patch.object(ac, "_write_atomic", patched):
+            try:
+                self.go(src, skills, root)
+            except Killed:
+                return True
+        return False
+
+    def test_removed_sources_take_their_outputs_entries_and_orphan_skill_with_them(self):
+        src, skills, root = self.prepared()
+        gone = self.skill_users(src)
+        self.assertTrue(gone)
+        for name in gone:
+            os.remove(os.path.join(src, name))
+        code, result = self.go(src, skills, root, "--dry-run")
+        self.assertEqual(code, 0, result)
+        self.assertIn({"path": ".claude/agents/%s.md" % gone[0][:-3], "state": "extra"},
+                      result["pending"])
+        self.assertIn(".claude/agents/%s.md" % gone[0][:-3], tree(root))
+        code, result = self.go(src, skills, root)
+        self.assertEqual(code, 0, result)
+        left = tree(root)
+        for name in gone:
+            self.assertNotIn(".claude/agents/%s" % name, left)
+            self.assertNotIn(".agents/agents/%s" % name, left)
+        for folder in self.SKILL_ROOTS:
+            self.assertFalse(os.path.exists(os.path.join(root, *folder.split("/"))))
+        report = self.report(root)
+        self.assertEqual([a["name"] for a in report["agents"] if a["name"] + ".md" in gone], [])
+        self.assertNotIn("fx-skill", report["skills"])
+        self.assertEqual(self.go(src, skills, root, "--check")[0], 0)
+
+    def test_check_lists_removals_as_extra_drift_and_removes_nothing(self):
+        src, skills, root = self.prepared()
+        os.remove(os.path.join(src, self.skill_users(src)[0]))
+        before = digest_tree(root)
+        code, result = self.go(src, skills, root, "--check")
+        self.assertEqual(code, 1)
+        self.assertTrue([i for i in result["drift"] if i["state"] == "extra"])
+        self.assertEqual(digest_tree(root), before)
+
+    def test_an_agent_subset_run_removes_nothing_outside_its_own_skills(self):
+        src, skills, root = self.prepared()
+        before = digest_tree(root)
+        one = os.path.join(src, sorted(os.listdir(src))[0])
+        code, out, _ = run("--agent", one, "--root", root, "--skills-dir", skills, "--json")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(digest_tree(root), before)
+
+    def test_a_folder_the_report_does_not_record_survives_a_run(self):
+        src, skills, root = self.prepared()
+        for name in self.skill_users(src):
+            os.remove(os.path.join(src, name))
+        foreign = os.path.join(root, ".claude", "skills", "not-compiled", "keep.md")
+        write_bytes(foreign, b"hand made\n")
+        code, result = self.go(src, skills, root)
+        self.assertEqual(code, 0, result)
+        self.assertEqual(read_bytes(foreign), b"hand made\n")
+
+    def test_an_unrecorded_file_in_an_orphan_skill_folder_blocks_its_removal(self):
+        src, skills, root = self.prepared()
+        for name in self.skill_users(src):
+            os.remove(os.path.join(src, name))
+        hand = os.path.join(root, ".claude", "skills", "fx-skill", "hand.md")
+        write_bytes(hand, b"by hand\n")
+        before = digest_tree(root)
+        code, result = self.go(src, skills, root)
         self.assertEqual(code, 1)
         self.assertError(result, "E-OUTPUT-FOREIGN", ".claude/skills/fx-skill", "claude-code")
+        self.assertEqual(digest_tree(root), before)
+
+    def test_a_hand_edited_output_of_a_removed_agent_is_kept_and_refused(self):
+        src, skills, root = self.prepared()
+        name = self.skill_users(src)[0]
+        os.remove(os.path.join(src, name))
+        path = os.path.join(root, ".claude", "agents", name)
+        write_bytes(path, read_bytes(path) + b"added by hand\n")
+        before = digest_tree(root)
+        code, result = self.go(src, skills, root)
+        self.assertEqual(code, 1)
+        self.assertError(result, "E-OUTPUT-FOREIGN", ".claude/agents/%s" % name, "claude-code")
+        self.assertEqual(digest_tree(root), before)
+
+    def test_a_report_path_outside_the_agent_folder_is_never_removed(self):
+        src, skills, root = self.prepared()
+        victim = os.path.join(root, "victim.md")
+        write_bytes(victim, b"keep\n")
+        name = self.skill_users(src)[0]
+        os.remove(os.path.join(src, name))
+        report = os.path.join(root, *REPORT_REL)
+        doc = load_json(report)
+        for item in doc["agents"]:
+            if item["name"] + ".md" == name:
+                item["outputs"]["claude-code"]["path"] = "victim.md"
+        write_bytes(report, (json.dumps(doc, indent=2) + "\n").encode("ascii"))
+        code, result = self.go(src, skills, root)
+        self.assertEqual(code, 1)
+        self.assertError(result, "E-OUTPUT-FOREIGN", "victim.md", "claude-code")
+        self.assertEqual(read_bytes(victim), b"keep\n")
+
+    def test_a_write_error_rolls_back_every_write_and_removal(self):
+        for nth in (1, 2, 3):
+            src, skills, root = self.prepared()
+            self.change_skill(skills)
+            os.remove(os.path.join(src, self.skill_users(src)[0]))
+            before = digest_tree(root)
+            real = ac._write_atomic
+            count = [0]
+
+            def patched(path, data):
+                count[0] += 1
+                if count[0] == nth:
+                    raise OSError(13, "injected write failure")
+                real(path, data)
+
+            with mock.patch.object(ac, "_write_atomic", patched):
+                code, result = self.go(src, skills, root)
+            self.assertEqual(code, 1, nth)
+            self.assertError(result, "E-WRITE-FAILED")
+            self.assertEqual(digest_tree(root), before, nth)
+            self.assertEqual(self.go(src, skills, root)[0], 0)
+            self.assertEqual(self.go(src, skills, root, "--check")[0], 0)
+
+    def test_a_removal_error_rolls_back_the_writes_and_the_removals_before_it(self):
+        src, skills, root = self.prepared()
+        self.change_skill(skills)
+        before = digest_tree(root)
+        real = os.remove
+        count = [0]
+
+        def patched(path):
+            count[0] += 1
+            if count[0] == 2:
+                raise OSError(13, "injected removal failure")
+            real(path)
+
+        with mock.patch.object(ac.os, "remove", patched):
+            code, result = self.go(src, skills, root)
+        self.assertEqual(code, 1)
+        self.assertError(result, "E-WRITE-FAILED")
+        self.assertEqual(digest_tree(root), before)
+        self.assertEqual(self.go(src, skills, root)[0], 0)
+
+    def test_a_run_killed_at_any_write_is_recovered_by_the_next_compile(self):
+        killed_at = 0
+        for nth in range(1, 8):
+            src, skills, root = self.prepared()
+            self.change_skill(skills)
+            if not self.interrupted(src, skills, root, nth):
+                break
+            killed_at += 1
+            code, result = self.go(src, skills, root)
+            self.assertEqual(code, 0, (nth, result["errors"]))
+            self.assertEqual(self.go(src, skills, root, "--check")[0], 0, nth)
+            self.assertFalse([p for p in tree(root) if p.endswith(".pending")], nth)
+            self.assertFalse(os.path.exists(os.path.join(
+                root, ".claude", "skills", "fx-skill", "references", "notes.md")))
+        self.assertGreaterEqual(killed_at, 3)
+
+    def test_a_hand_edit_after_an_interrupted_run_is_still_refused(self):
+        for nth in (1, 2):
+            src, skills, root = self.prepared()
+            self.change_skill(skills)
+            self.assertTrue(self.interrupted(src, skills, root, nth))
+            path = os.path.join(root, ".claude", "skills", "fx-skill", "SKILL.md")
+            edited = read_bytes(path) + b"added by hand\n"
+            write_bytes(path, edited)
+            code, result = self.go(src, skills, root)
+            self.assertEqual(code, 1, nth)
+            self.assertError(result, "E-OUTPUT-FOREIGN", ".claude/skills/fx-skill", "claude-code")
+            self.assertEqual(read_bytes(path), edited)
+
+    def test_a_second_kill_does_not_forget_the_first(self):
+        src, skills, root = self.prepared()
+        self.change_skill(skills)
+        self.assertTrue(self.interrupted(src, skills, root, 2))
+        with open(os.path.join(skills, "fx-skill", "SKILL.md"), "ab") as handle:
+            handle.write(b"Second change.\n")
+        self.assertTrue(self.interrupted(src, skills, root, 3))
+        self.assertEqual(self.go(src, skills, root)[0], 0)
+        self.assertEqual(self.go(src, skills, root, "--check")[0], 0)
+
+    def test_a_run_killed_while_removing_is_recovered(self):
+        src, skills, root = self.prepared()
+        self.change_skill(skills)
+        real = os.remove
+
+        def patched(path):
+            real(path)
+            raise Killed()
+
+        with mock.patch.object(ac.os, "remove", patched):
+            with self.assertRaises(Killed):
+                self.go(src, skills, root)
+        self.assertEqual(self.go(src, skills, root)[0], 0)
+        self.assertEqual(self.go(src, skills, root, "--check")[0], 0)
 
 
 class TestCorrectionRules(CompilerCase):
