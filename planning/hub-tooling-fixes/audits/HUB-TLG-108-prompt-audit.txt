@@ -1,0 +1,6 @@
+VERDICT: PASS (0 finding(s), 0 at or above LOW)
+audit exit 0
+brief sha256 d632740d8c2d5f7af6e3d15543ade3d4fa9e2456d17f401bbc5bf25d78c39418
+--- baseline auditor (HEAD 655d2dc copy) ---
+VERDICT: PASS (0 finding(s), 0 at or above LOW)
+baseline audit exit 0

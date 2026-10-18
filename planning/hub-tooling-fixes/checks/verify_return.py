@@ -35,6 +35,8 @@ def main():
     ap.add_argument("--dod", default="")
     ap.add_argument("--parent-wrote", action="append", default=[],
                     help="a hub-relative path the parent wrote during the run (attributed, not flagged)")
+    ap.add_argument("--concurrent", action="append", default=[],
+                    help="a work item that ran in parallel; touched paths in its spec scope are attributed to it")
     ap.add_argument("--json", action="store_true", help="print the summary as JSON")
     a = ap.parse_args()
     init, result = {}, {}
@@ -59,9 +61,19 @@ def main():
               for suffix in ("-run.jsonl", "-run.stderr", "-report.md", "-evidence.md"))
     own.add(os.path.relpath(a.snapshot).replace(os.sep, "/"))
     own.update(p.replace(os.sep, "/") for p in a.parent_wrote)
+    sibling = set()
+    for other in a.concurrent:
+        with open(os.path.join(BASE, "specs", other + ".md"), encoding="utf-8") as handle:
+            for spec_line in handle:
+                if spec_line.startswith("**Files written by the owner:**"):
+                    sibling.update(re.findall(r"`([^`]+)`", spec_line))
+    for other in a.concurrent:  # a sibling's own run files are its parent's records, not this child's
+        own.update(BASE.replace(os.sep, "/") + "/audits/" + other + suffix
+                   for suffix in ("-run.jsonl", "-run.stderr", "-report.md", "-evidence.md"))
     touched_eco = sorted(p for p in snapd["touched"] if p in scope)
     attributed = sorted(p for p in snapd["touched"] if p not in scope and p in own)
-    outside = sorted(p for p in snapd["touched"] if p not in scope and p not in own)
+    concurrent = sorted(p for p in snapd["touched"] if p not in scope and p not in own and p in sibling)
+    outside = sorted(p for p in snapd["touched"] if p not in scope and p not in own and p not in sibling)
     cmd =[sys.executable, os.path.join("skills", "subagent-briefing", "scripts", "handoff_envelope_validator.py"),
            "--config", CFG, "--root", ".", "--expect-phase", a.phase, "--expect-producer", a.role,
            "--expect-work-item", a.item]
@@ -78,6 +90,7 @@ def main():
                "cost_usd": result.get("total_cost_usd"), "git_unchanged": snapd["git_unchanged"],
                "touched_in_scope": touched_eco,
                "touched_attributed_to_parent": attributed,
+               "touched_in_concurrent_items_scope": concurrent,
                "touched_outside_scope": outside,
                "envelope_exit": code_e, "acceptance_exit": code_a}
     with open(os.path.join(AUD, a.item + "-evidence.md"), "w", encoding="utf-8", newline="\n") as handle:

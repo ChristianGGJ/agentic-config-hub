@@ -1,0 +1,10 @@
+HUB-TLG-101 exit 0
+HUB-TLG-102 exit 0
+HUB-TLG-104 exit 0
+HUB-TLG-105 exit 0
+HUB-TLG-106 exit 0
+HUB-TLG-107 exit 0
+HUB-TLG-108 exit 0
+HUB-TLG-109 exit 0
+HUB-TLG-110 exit 0
+HUB-TLG-111 exit 0

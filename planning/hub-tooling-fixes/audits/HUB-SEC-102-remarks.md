@@ -1,0 +1,5 @@
+Parent remarks (not ground truth; the spec governs):
+1. Working directory: the hub root. You change nothing. Compare each changed file with its baseline copy under the engagement's baseline folder (HEAD b7f51ff), and read each item's spec, acceptance script and child report. The manifest is the engagement's manifest.md (sections 14-16 hold the W2 facts).
+2. The attachment holds the parent's outputs. Two of them carry a failing result, by design: the first HUB-TLG-108 acceptance (exit 1, part D, before the recompile) inside its evidence, and the baseline runs that each check expects to fail. Report them in prose; under checks_run list only outputs whose result was the expected one, or none, so that the envelope stays consistent with success_predicate.
+3. Envelope: work_item HUB-SEC-102, phase_reached 1, dod_rows A1 to A3, files_written empty. Give each finding an id SEC102-NN, a severity, the item it belongs to and a file:line citation or a quote. End with a per-item verdict and the overall verdict under the spec's verdict rule. Write the report in English.
+4. Budget: 60 turns. If you reach it, stop and report what you covered and what you did not.

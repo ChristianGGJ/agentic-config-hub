@@ -1,0 +1,72 @@
+# HUB-SEC-102: verdict on the gate-2 work (HUB-TLG-105..110, HUB-ARC-101, HUB-ARC-102)
+
+**Overall verdict: FAIL.** HUB-TLG-110 has one HIGH finding: the compiler can still write and delete files through a junction *inside* a recorded skill folder. HUB-TLG-108, HUB-TLG-109 and HUB-ARC-101 each carry a MEDIUM. The other items pass.
+
+I worked read-only (Read, Grep and Glob only), wrote nothing and ran nothing. The findings come from reading the code, so the parent should confirm the HIGH with a fixture before acting on it. I used about 37 turns and about 55 tool calls of the 60-turn budget.
+
+## 1. Disposition of the earlier findings W2 was meant to fix
+
+| Earlier finding | Disposition | Evidence |
+|---|---|---|
+| SEC101-01 | PARTIAL | The original wording ("will create: ... and write ...") now fires SB12. Other wordings still pass: see SEC102-03 |
+| SEC101-02 | CONFIRMED-FIXED | `spawn_prompt_auditor.py:130-138` only reads the status row above the first `## 1.` heading. A small forgery risk remains (SEC102-04) |
+| SEC101-04 | CONFIRMED-FIXED | `tests/test_subagent_briefing.py:328-334` |
+| SEC101-05 | CONFIRMED-FIXED | `*` and `1.` list items now count as grants (`spawn_prompt_auditor.py:65`). `+` and `1)` still do not (SEC102-05) |
+| SEC101-07 | CONFIRMED-FIXED | `agent_compiler.py:1328-1346` names every file whose restore failed, including the journal |
+| SEC101-08 | PARTIAL | A link at the skill folder or any folder above it is refused. A link *below* the skill folder is not, and on Python older than 3.12 a junction pointing inside the repository passes (SEC102-01, SEC102-02) |
+| SEC101-11 (the `validate_repo.py` part) | CONFIRMED-FIXED | `validate_repo.py:135-138`. Other fail-open paths remain (SEC102-06) |
+
+## 2. Findings
+
+| id | Sev | Item | Citation | Finding | Proposed fix | To |
+|---|---|---|---|---|---|---|
+| SEC102-01 | HIGH | HUB-TLG-110 | `scripts/agent_compiler.py:1149`, `:1417`, `:1431`, `:1058`, `:1061`, `:1102-1104`; `tests/test_agent_compiler.py:1917-1925` | The link check runs only on the skill folder and the folders above it. Nothing checks the folders inside it. `skill_files` skips a subfolder only when `os.path.islink` is true, which is False for a junction, and the manifest (section 15) confirms `os.walk` enters junctions. If `.claude/skills/<name>/references` is a junction to an outside folder, `plan_orphans` deletes `<folder>/references/notes.md` through it when the hashes match the record. `guard_skills` also writes files into that outside folder (an empty target passes the overwrite check). This is the same harm SEC101-08 was raised to HIGH for, one level down. The reads of `skills/<name>/` (`:1090`) also follow junctions inside the source. The tests and check part B only put the link at the folder level | Call `link_reason(root, target)` on every write and removal target, not only the folder. In `skill_files`, skip any subfolder that is a link, a junction or resolves outside its folder, and use `isjunction` when present. Add a test with the junction one level below the skill folder | cs-tooling-engineer, W2 cycle 2 |
+| SEC102-02 | MEDIUM | HUB-TLG-110 | `scripts/agent_compiler.py:1283-1295`; tests `:2001`, `:2016` | Python 3.8-3.11 have no `os.path.isjunction`. There the only defence is the check that the real path stays inside the repository, so a junction that points inside the repo is accepted. Example: `.claude/skills/x` pointing at `skills/x`. The recorded hashes match the canonical source exactly, so removing an orphan deletes the source skill. Every test points its link outside the repo, so this path is never tested. The link tests also skip when no link can be made (`:1905-1906`), and the parent's evidence was produced on 3.12 only | When `isjunction` is missing, compare each part's real path with the plain path and refuse any difference. Add a test with a junction that points inside the repo | cs-tooling-engineer |
+| SEC102-03 | MEDIUM | HUB-TLG-109 | `skills/subagent-briefing/scripts/spawn_prompt_auditor.py:63`, `:67`, `:124`, `:150` | A write instruction typed by the parent outside phase 4 still passes in four ways: (1) Inflected verbs: `\bcreate\b` does not match "creates", "writes", "edited" or "updating". (2) Verbs not on the list: add, delete, remove, rename, replace, patch, fix, save. (3) Any negation word anywhere in the sentence hides it: "Write `scripts/x.py` with no other change." (4) A level-2 heading typed inside the remarks ends the scanned region. The briefing still says "Writes permitted NO", so the child gets conflicting instructions rather than a grant | Match verb stems and a wider verb list. Only treat a negation as negating when it comes right before the verb (as `NEGATED_BEFORE` does for git). Scan the remarks up to the builder's next section, not up to any level-2 heading | cs-tooling-engineer |
+| SEC102-04 | LOW | HUB-TLG-109 | `spawn_prompt_auditor.py:130-138` | "Generated" is still decided by text anyone can type. A hand-written prompt that puts the status row in its top table, above a `## 1.` heading, is read as generated. Its prose grants are then scanned only in the remarks and the task line | Record proof the auditor can check, e.g. a digest written by the builder and recomputed by the auditor | backlog |
+| SEC102-05 | LOW | HUB-TLG-109 | `spawn_prompt_auditor.py:65`, `:177-179` | Under the grant section, `+` bullets, `1)` numbering and paths without backticks are not counted as grants, so SB12 does not fire for them | Accept every Markdown list marker, and refuse a list item that is not a backticked path | backlog |
+| SEC102-06 | MEDIUM | HUB-TLG-108 | `scripts/validate_repo.py:118-120`, `:128`, `:140` | The gate can still pass without checking anything. If the linter file is missing, the result is PASS ("skipped"). The linter's exit code is read but never used. A report with `errors: 0, files_checked: 0` passes | Fail when the linter is missing, when its exit code is not 0, and when `files_checked` is 0 | cs-tooling-engineer |
+| SEC102-07 | LOW | HUB-TLG-108 | `validate_repo.py:92-94`, `:7` | The in-process `compile()` does not catch `RecursionError` or `MemoryError`. A file that triggers one crashes the gate, which still fails, but with no report naming the file. The module docstring still says "(py_compile)". Otherwise the two are equivalent: `validate_repo.py` has no `__future__` import, so `compile` behaves like `py_compile`'s `dont_inherit=True`, and the set of files checked is unchanged (current `:52-83` matches baseline `:47-78`) | Catch those two errors per file; fix the docstring | cs-tooling-engineer |
+| SEC102-08 | LOW | the HUB-TLG-108 check | `planning/hub-tooling-fixes/checks/HUB-TLG-108.py:68` | Part A only requires the file count to be non-zero, not equal to the baseline count. Its PASS is correct only because the file-collection code did not change (SEC102-07); it would also pass on a run covering one file | Compare the count with a baseline run of the same tree | orchestrator |
+| SEC102-09 | MEDIUM | HUB-ARC-101 | `CLAUDE.md:98`; `scripts/script_contract_linter.py:659-670` | Under cmd and PowerShell (the owner's shells), `skills/*/scripts/` is passed to the linter unexpanded. `collect_files` silently drops any target that is neither a folder nor a `.py` file, so the documented gate command exits 0 without linting a single skill script. `validate_repo.py:126` expands the glob itself, so the unified gate is not affected | The linter should exit 2 on a target that does not exist, or expand globs itself | cs-tooling-engineer (linter); cs-agentic-system-architect (note in the docs) |
+| SEC102-10 | LOW | HUB-TLG-106 | `skills/rag-architect/scripts/retrieval_evaluator.py:382`, `:389` | The neutral "○ Good precision/recall" became "[WARN] Good ...". The spec requires the same meaning, and a reader or a CI grep now sees a warning where there was none | Use a neutral marker such as `[GOOD]` | cs-tooling-engineer |
+| SEC102-11 | LOW | HUB-TLG-107 | `skills/skill-tester/scripts/skill_validator.py:42-48`, `:55` | The C1 exemption's reason is literally true, but it understates the gap. Without PyYAML the fallback parser keeps quote characters and reads no lists, so results depend on whether PyYAML is installed. The repo's own quoted `name: "..."` is read with its quotes. I did not read `quality_scorer.py`'s fallback; the `openapi_to_mcp.py` reason (`:24`, `:93-107`) is accurate | Strip quotes in the fallback, or have the reason state that results differ without PyYAML | backlog |
+| SEC102-12 | LOW | the HUB-TLG-105..107 checks and the HUB-TLG-109 test | `checks/skill_scripts_check.py:117-125`; `tests/test_subagent_briefing.py:305` | Part C snapshots only the hub tree and git, so a write outside the repo (the home folder, for instance) would go unseen. The tests I read stay inside the temp folder: the 106 test redirects HOME and USERPROFILE (`test_skill_cli_research_rag.py:54-55`), and none of the agenthub tools the test runs touch git or the home folder in the modes it uses. In the 109 test, line 305 is a no-op `replace`, and the task line is injected by hand rather than built (check part A covers the builder path) | Snapshot the parent of the temp folder and the home folder too; remove the no-op line | orchestrator |
+
+## 3. Answers to the spec's six questions
+
+- **HUB-TLG-105..107:** The ASCII replacements keep the meaning, except SEC102-10. The detection pattern for zero-width characters is unchanged and was already written with ASCII escapes (`skill_security_auditor.py:464`). The new `--json` modes return the same exit codes as text mode in what I read: the wrapper turns `SystemExit` into the same code (`run_experiment.py:361-374`, `setup_experiment.py:298-310`). One gap: an uncaught exception other than `SystemExit` leaves stdout empty, not one JSON value. No test runs git or creates branches or files outside its temp folder in the paths I read.
+- **HUB-TLG-108:** Syntax checking is equivalent to before over the same file set (SEC102-07). The gate still fails open in the ways listed in SEC102-06.
+- **HUB-TLG-109:** Parent-typed write instructions still pass (SEC102-03). I found no false positive in the calm remarks the test uses (`:313-316`), and check part B re-audited 10 briefings as PASS. Forging "generated" is now harder, but still possible (SEC102-04).
+- **HUB-TLG-110:** Not every read, write and removal through a link is refused (SEC102-01, SEC102-02). Every failed restore is named.
+- **The checks:** The weak points are SEC102-08 and SEC102-12. I found no part that passes on the baseline.
+- **Tests not weakened:** In `test_subagent_briefing.py`, lines 1-296 are identical to the baseline, four tests were inserted at 297-343, and the rest moved down 47 lines with the same names; I compared 344-404 against the baseline 297-355 line by line. In `test_agent_compiler.py`, all 152 baseline test names are still there and 6 were added (1927-2012); I did not compare every body line. The 105, 106, 107 and 108 test files are new. I found no removed or loosened assertion.
+- **HUB-ARC-102:** The registered copies under `.claude/skills/` and `.agents/skills/` contain the W2 changes I sampled (`spawn_prompt_auditor`, `skill_validator`, `quality_scorer`, `retrieval_evaluator`).
+
+On the parent's attachment: the failing results in it are the ones expected by design. HUB-TLG-108 part D failed before the recompile (DV-8) and passed after it, and the baseline runs failed as each check intended. I ran no command myself, so `checks_run` is empty.
+
+## 4. Verdict per item
+
+| Item | Verdict | Driver |
+|---|---|---|
+| HUB-TLG-105 | PASS | LOW only (SEC102-12) |
+| HUB-TLG-106 | PASS | LOW only (SEC102-10) |
+| HUB-TLG-107 | PASS | LOW only (SEC102-11) |
+| HUB-TLG-108 | PASS_WITH_RISKS | SEC102-06 |
+| HUB-TLG-109 | PASS_WITH_RISKS | SEC102-03 |
+| HUB-TLG-110 | **FAIL** | SEC102-01 |
+| HUB-ARC-101 | PASS_WITH_RISKS | SEC102-09 |
+| HUB-ARC-102 | PASS | none |
+
+VERDICT: FAIL
+
+## 5. Open questions
+
+1. SEC102-01 is based on reading the code. Confirming it needs a fixture with a junction one level below `.claude/skills/fx-skill`, built like the one in `test_agent_compiler.py:1917-1925`.
+2. Does `spawn_brief_builder.py` collapse a multi-line `--task` into one line? The task-line pattern (`spawn_prompt_auditor.py:146`) scans only one line.
+3. Does `skill_validator.py`'s name check fail on quoted names when PyYAML is absent (SEC102-11)?
+4. The parent changed its own verification script `checks/verify_return.py` while the verification loop was running. Spec risk R1 (the orchestrator wrote the acceptance scripts) applies, and the human may want to review that change.
+
+```json
+{"envelope_version": "1.0", "work_item": "HUB-SEC-102", "producer": "cs-agent-security-auditor", "recipient": "cs-agentic-system-architect", "phase_reached": 1, "exit_condition_fired": "success_predicate", "files_written": [], "checks_run": [], "dod_rows": [{"row": "A1", "result": "PASS", "reason": "only Read, Grep and Glob were used; nothing was written; the parent's before and after snapshots decide"}, {"row": "A2", "result": "PASS", "reason": "one envelope shaped to the schema; the parent runs handoff_envelope_validator.py"}, {"row": "A3", "result": "PASS", "reason": "each of SEC102-01..12 cites a file and line and names its item"}], "deviations": [], "open_risks": [{"risk": "SEC102-01: agent_compiler.py writes and removes through a junction below a recorded skill folder (link_reason runs only on the folder; skill_files filters only islink)", "severity": "HIGH", "owner": "cs-tooling-engineer"}, {"risk": "SEC102-02: on Python 3.8-3.11 a junction that resolves inside the root passes link_reason; untested", "severity": "MEDIUM", "owner": "cs-tooling-engineer"}, {"risk": "SEC102-03: the free-text SB12 scan misses inflected or unlisted verbs and any sentence holding a negation word", "severity": "MEDIUM", "owner": "cs-tooling-engineer"}, {"risk": "SEC102-06: validate_repo.py still passes when the linter is missing, ignores its exit code, and accepts files_checked 0", "severity": "MEDIUM", "owner": "cs-tooling-engineer"}, {"risk": "SEC102-09: the CLAUDE.md gate command glob is unexpanded on Windows shells and the linter silently skips it", "severity": "MEDIUM", "owner": "cs-agentic-system-architect"}, {"risk": "SEC102-04, -05, -07, -08, -10, -11, -12: LOW residuals listed in the report", "severity": "LOW", "owner": "human-reviewer"}], "awaiting_human_order": []}
+```

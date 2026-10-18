@@ -1,0 +1,21 @@
+part A: PASS
+  verdicts {'linter missing': False, 'linter exit 1, errors 0': False, '0 files checked': False, 'clean run (control)': True}
+  expected {'linter missing': False, 'linter exit 1, errors 0': False, '0 files checked': False, 'clean run (control)': True}
+part B: PASS
+  RecursionError file: passed=False, named=['skills/demo/scripts/deep_tool.py'] (expected False, the one file)
+  docstring still says '(py_compile)': False (expected False)
+part C: PASS
+  missing target: exit 2 (expected 2)
+  literal 'skills/*/scripts/': exit 0, files_checked 64 (expected exit 2, or the skill scripts linted)
+part D: PASS
+  '[WARN] ... Good' strings left: [] (expected none)
+  tests/test_skill_cli_research_rag.py exit 0: OK
+  script contract errors on retrieval_evaluator.py: 0
+part E: PASS
+  test_validate_repo_gates: exit 0, against the cycle-1 validate_repo exit 1 (expected non-zero), tests 11 now / 6
+  test_script_contract_linter: control exit 0, against the cycle-1 linter exit 1 (expected non-zero), tests 20 now / 17
+  tests.test_validate_repo_registration exit 0
+part F: PASS
+  script contract errors on the three scripts: 0
+  cycle-1 copies: part A fails True, part B crashes True, missing target not refused True (all expected True)
+HUB-TLG-111: PASS

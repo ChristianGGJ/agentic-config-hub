@@ -1,0 +1,18 @@
+part A: PASS
+  repro 'The producer will create: `scripts/new_t' -> findings [] (expected none)
+  repro 'Rows:\n\n- create: `scripts/new_tool.py`\n-' -> findings [] (expected none)
+part B: PASS
+  clean briefing -> [] (expected none)
+  grant injected under the section -> ['SB11', 'SB12'] (expected SB12)
+  section deleted -> ['SB4'] (expected SB4)
+part C: PASS
+  quoted '### Granted paths' heading -> [] (expected neither SB11 nor SB12)
+part D: PASS
+  current suite exit 0: OK
+  tests: 39 now, 32 at baseline
+  assertions: 99 now, 78 at baseline
+  new tests against the control scripts exit 0: OK
+  new tests against the baseline scripts exit 1: FAILED (failures=7, errors=1)
+part E: PASS
+  script contract exit 0: RESULT: PASS
+HUB-TLG-101: PASS

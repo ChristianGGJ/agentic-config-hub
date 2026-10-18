@@ -1,0 +1,18 @@
+part A: PASS
+  9 scripts, 0 errors, 4 warnings
+part B: PASS
+  9 CLI tools answered --help (cp1252) cleanly
+part C: PASS
+  tests/test_skill_cli_ascii.py exit 0: OK
+  repository unchanged by the tests: git True, paths touched []
+  new entries in the home folder: [] (expected none); left in the temp folder (reported only): []
+  tools missing from the test file: [] (expected none)
+  reads HUB_SKILLS_DIR: True
+part D: PASS
+  against a copy of the current scripts (control) exit 0: OK
+  against the baseline scripts exit 1 (expected non-zero): FAILED (failures=5)
+part E: PASS
+  mcp-server-builder/scripts/openapi_to_mcp.py: C1 exemption with a reason: yaml is imported only for YAML input; JSON input uses the stdlib, and YAML without PyYAML 
+  skill-tester/scripts/quality_scorer.py: C1 exemption with a reason: yaml is an optional import; without PyYAML the stdlib _YamlStub parses simple key: value f
+  skill-tester/scripts/skill_validator.py: C1 exemption with a reason: yaml is an optional import; without PyYAML the stdlib _YamlStub parses simple key: value f
+HUB-TLG-107: PASS

@@ -1,0 +1,33 @@
+part A: PASS
+  compile after removing fx-skill/references/notes.md exit 0 errors []
+  orphan copies left: [] (expected none)
+  --check exit 0 drift [] (expected 0, [])
+part B: PASS
+  removed sources ['fx-discovery.md', 'fx-implementation.md']; compile exit 0 errors []
+  outputs left: [] (expected none)
+  report entries left: [], skill still recorded: False (expected none, False)
+  --check exit 0 drift []
+part C: PASS
+  foreign folder file survives a compile: True (exit 0)
+  unrecorded file in a recorded folder: exit 1 codes ['E-OUTPUT-FOREIGN'] kept True (expected 1, E-OUTPUT-FOREIGN, True)
+  hand edit of a recorded file: exit 1 codes ['E-OUTPUT-FOREIGN'] kept True (expected 1, E-OUTPUT-FOREIGN, True)
+  --agent fx-audit.md run exit 0 removed [] (expected 0, none)
+part D: PASS
+  killed run exit 9 (expected 9)
+  next compile exit 0 errors [] (expected 0, none)
+  --check exit 0 drift []
+part E: PASS
+  fail: failing run exit 1 codes ['E-WRITE-FAILED'], primitive calls {'writes': 3, 'removes': 0} (the injection point must be reached)
+  fail: paths changed by the failed run: [] (expected none)
+  fail: next compile exit 0, --check exit 0 drift []
+  failremove: failing run exit 1 codes ['E-WRITE-FAILED'], primitive calls {'writes': 5, 'removes': 2} (the injection point must be reached)
+  failremove: paths changed by the failed run: [] (expected none)
+  failremove: next compile exit 0, --check exit 0 drift []
+part F: PASS
+  current suite exit 0: OK
+  tests 163 now / 139 baseline; assertions 495 now / 397 baseline
+  suite against the control compiler exit 0: OK
+  suite against the baseline compiler exit 1: FAILED (failures=17, errors=4)
+part G: PASS
+  script contract exit 0
+HUB-TLG-102: PASS

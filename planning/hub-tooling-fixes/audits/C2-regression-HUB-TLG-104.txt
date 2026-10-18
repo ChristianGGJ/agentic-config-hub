@@ -1,0 +1,23 @@
+part A: PASS
+  neg_never_instantiated.py -> ['C2'] (C2 expected: True) ok
+  neg_plain_class.py -> ['C2'] (C2 expected: True) ok
+  sub_dotted.py -> [] (C2 expected: False) ok
+  sub_from_import.py -> [] (C2 expected: False) ok
+  sub_nested.py -> [] (C2 expected: False) ok
+  sub_two_levels.py -> [] (C2 expected: False) ok
+part B: PASS
+  C2 findings over 34 skill script folders: 0 (expected 0; 14 at baseline, all subclasses)
+  the three gate tools of agentic-system-architect lint exit 0 errors 0 (expected 0 errors)
+part C: PASS
+  validate_repo script contract: 112 files, 0 errors, 57 warnings, passed=True
+  errors fail the gate: True; the passed flag follows errors only: True
+  direct linter over scripts, mcp_servers, tests and 34 skill script folders: 112 files, 0 errors
+  validate_repo exit 0 (a FAIL is expected while the Q-1 findings stand)
+part D: PASS
+  linter suite exit 0: OK
+  tests 20 now / 11 baseline; assertions 23 now / 11 baseline
+  suite against the control linter exit 0: OK
+  suite against the baseline linter exit 1: FAILED (failures=7)
+part E: PASS
+  script contract of the linter and validate_repo exit 0 errors 0 (expected 0 errors)
+HUB-TLG-104: PASS

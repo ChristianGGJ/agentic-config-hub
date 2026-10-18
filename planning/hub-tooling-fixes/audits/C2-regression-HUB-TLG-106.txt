@@ -1,0 +1,16 @@
+part A: PASS
+  7 scripts, 0 errors, 4 warnings
+part B: PASS
+  7 CLI tools answered --help (cp1252) cleanly
+part C: PASS
+  tests/test_skill_cli_research_rag.py exit 0: OK
+  repository unchanged by the tests: git True, paths touched []
+  new entries in the home folder: [] (expected none); left in the temp folder (reported only): []
+  tools missing from the test file: [] (expected none)
+  reads HUB_SKILLS_DIR: True
+part D: PASS
+  against a copy of the current scripts (control) exit 0: OK
+  against the baseline scripts exit 1 (expected non-zero): FAILED (failures=22, errors=1)
+part E: PASS
+  no C1 findings in this item
+HUB-TLG-106: PASS

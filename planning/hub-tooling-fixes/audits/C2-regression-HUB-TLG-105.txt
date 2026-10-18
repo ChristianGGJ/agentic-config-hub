@@ -1,0 +1,16 @@
+part A: PASS
+  6 scripts, 0 errors, 0 warnings
+part B: PASS
+  6 CLI tools answered --help (cp1252) cleanly
+part C: PASS
+  tests/test_skill_cli_agenthub.py exit 0: OK
+  repository unchanged by the tests: git True, paths touched []
+  new entries in the home folder: [] (expected none); left in the temp folder (reported only): []
+  tools missing from the test file: [] (expected none)
+  reads HUB_SKILLS_DIR: True
+part D: PASS
+  against a copy of the current scripts (control) exit 0: OK
+  against the baseline scripts exit 1 (expected non-zero): FAILED (failures=6)
+part E: PASS
+  no C1 findings in this item
+HUB-TLG-105: PASS

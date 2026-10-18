@@ -1,0 +1,28 @@
+[COMPILER] mode=check root=C:\Users\Chris\Documents\!_IA_Proyects\Git\agentic-config-hub targets=claude-code,antigravity
+  [OK] cs-agent-designer -> .claude/agents/cs-agent-designer.md, .agents/agents/cs-agent-designer.md (ok)
+  [OK] cs-agent-security-auditor -> .claude/agents/cs-agent-security-auditor.md, .agents/agents/cs-agent-security-auditor.md (ok)
+  [OK] cs-agentic-system-architect -> .claude/agents/cs-agentic-system-architect.md, .agents/agents/cs-agentic-system-architect.md (ok)
+  [OK] cs-project-planner -> .claude/agents/cs-project-planner.md, .agents/agents/cs-project-planner.md (ok)
+  [OK] cs-prompt-engineer -> .claude/agents/cs-prompt-engineer.md, .agents/agents/cs-prompt-engineer.md (ok)
+  [OK] cs-tooling-engineer -> .claude/agents/cs-tooling-engineer.md, .agents/agents/cs-tooling-engineer.md (ok)
+  [WARN] W-TOOL-ABSENT cs-agent-designer tools.search (antigravity): tool class search is declared absent on antigravity (tool-names.json): the output carries no tool for it
+  [WARN] W-COLLAPSE cs-agent-designer model_tier (antigravity): tiers standard and deep map to the one native value pro
+  [WARN] W-RESIDUAL cs-agent-designer limits.max_turns (antigravity): Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)
+  [WARN] W-TOOL-ABSENT cs-agent-security-auditor tools.search (antigravity): tool class search is declared absent on antigravity (tool-names.json): the output carries no tool for it
+  [WARN] W-COLLAPSE cs-agent-security-auditor model_tier (antigravity): tiers deep and standard map to the one native value pro
+  [WARN] W-RESIDUAL cs-agent-security-auditor limits.max_turns (antigravity): Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)
+  [WARN] W-TOOL-ABSENT cs-agentic-system-architect tools.search (antigravity): tool class search is declared absent on antigravity (tool-names.json): the output carries no tool for it
+  [WARN] W-COLLAPSE cs-agentic-system-architect model_tier (antigravity): tiers deep and standard map to the one native value pro
+  [WARN] W-RESIDUAL cs-agentic-system-architect limits.max_turns (antigravity): Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)
+  [WARN] W-TOOL-ABSENT cs-project-planner tools.search (antigravity): tool class search is declared absent on antigravity (tool-names.json): the output carries no tool for it
+  [WARN] W-COLLAPSE cs-project-planner model_tier (antigravity): tiers deep and standard map to the one native value pro
+  [WARN] W-RESIDUAL cs-project-planner limits.max_turns (antigravity): Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)
+  [WARN] W-TOOL-ABSENT cs-prompt-engineer tools.search (antigravity): tool class search is declared absent on antigravity (tool-names.json): the output carries no tool for it
+  [WARN] W-COLLAPSE cs-prompt-engineer model_tier (antigravity): tiers standard and deep map to the one native value pro
+  [WARN] W-RESIDUAL cs-prompt-engineer limits.max_turns (antigravity): Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)
+  [WARN] W-TOOL-ABSENT cs-tooling-engineer tools.search (antigravity): tool class search is declared absent on antigravity (tool-names.json): the output carries no tool for it
+  [WARN] W-COLLAPSE cs-tooling-engineer model_tier (antigravity): tiers standard and deep map to the one native value pro
+  [WARN] W-RESIDUAL cs-tooling-engineer limits.max_turns (antigravity): Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)
+[COMPILER] 6 agent(s), 0 error(s), 18 warning(s), 0 drift, 0 pending write(s)
+[COMPILER] report: planning/hub-orchestration/compile-report.json
+check exit 0

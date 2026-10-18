@@ -1,0 +1,16 @@
+part A: PASS
+  plain validate_repo.py run exit 0, python_compilation covered 140 files; the baseline collection selects 140; missing [], extra []
+  paths created or changed in the tree: 0 [] (expected 0)
+part B: PASS
+  clean tree passes: True; a syntax error fails: True, named ['skills/demo/scripts/bad_tool.py']
+  .pyc files left in the scratch tree: [] (expected none)
+part C: PASS
+  check_script_contract verdicts: {'no errors key': False, 'errors 0': True, 'errors 2': False} (expected no-errors-key False, 0 True, 2 False)
+part D: PASS
+  tests/test_validate_repo_gates.py exit 0: OK
+  reads HUB_VALIDATE_REPO: True
+  against the baseline validate_repo.py exit 1 (expected non-zero): FAILED (failures=5, errors=1)
+  tests.test_validate_repo_registration exit 0
+part E: PASS
+  script contract errors on validate_repo.py and its test: 0
+HUB-TLG-108: PASS
