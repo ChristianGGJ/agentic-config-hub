@@ -95,7 +95,7 @@ Every configuration in this repo must pass deterministic gates before merge:
 3. **Python scripts**: the script contract (C1-C7, see Development Environment below) is **machine-checked**, not a convention:
 
    ```bash
-   python scripts/script_contract_linter.py scripts/ mcp_servers/ tests/ --strict
+   python scripts/script_contract_linter.py scripts/ mcp_servers/ tests/ skills/*/scripts/ --strict
    ```
 
 4. **Human approval gates**: `workflow_runner.py` halts on any step declaring
