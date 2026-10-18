@@ -64,7 +64,7 @@ python skills/agentic-system-architect/scripts/hitl_gate_validator.py ecosystems
 
 | Ecosystem | Target project | Status | Created | Delivered | Notes |
 |-----------|----------------|--------|---------|-----------|-------|
-| [godot-game-team](godot-game-team/) | Godot 4.5 (2D) game development team, C# + GDScript | **delivered** | 2026-07-25 | 2026-07-26 | 15 context packs, 18 skills (22 deterministic tools), 10 agents (all 100/100 HARDENED), 12 workflows (all PASS, 0 violations). See [HANDOFF.md](godot-game-team/HANDOFF.md): 9 VERIFY engine facts and 7 REVIEW packs documented open by decision |
+| [godot-game-team](godot-game-team/) | Godot 4.5 (2D) game development team, C# + GDScript | **delivered** | 2026-07-25 | 2026-07-26 | 15 context packs, 18 skills (22 deterministic tools), 10 agents (all 100/100 HARDENED), 12 workflows (all PASS, 0 violations). See [HANDOFF.md](godot-game-team/HANDOFF.md): 9 VERIFY engine facts and 7 REVIEW packs documented open by decision. This folder stays the v1.0.0 archive; the live deployment (ESTRATO) moved to the harness-native standard on 2026-10-17: the ecosystem under `agentic/`, canonical agent sources compiled for Claude Code and Antigravity, delegation governed by a spawn contract |
 | [autonomous-trading-system](autonomous-trading-system/) | Multi-asset quantitative trading & portfolio rebalancing (Equities + Crypto), Black-Litterman & LangGraph | **delivered** | 2026-09-11 | 2026-09-11 | 6 context packs, 6 skills (6 deterministic Python tools), 5 agents (all 100/100 HARDENED), 1 workflow (PASS, 0 violations). Dialectical debate pod, Black-Litterman optimizer, paper broker simulator, live feeds, backtest engine. |
 
 ## `_local/` — Private Zone
