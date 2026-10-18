@@ -19,6 +19,9 @@ Usage:
 """
 
 import argparse
+import contextlib
+import io
+import json
 import shutil
 import subprocess
 import sys
@@ -284,8 +287,31 @@ def main():
     parser.add_argument("--skip-branch", action="store_true", help="Don't create git branch")
     parser.add_argument("--list", action="store_true", help="List all experiments")
     parser.add_argument("--list-evaluators", action="store_true", help="List available evaluators")
+    parser.add_argument("--json", action="store_true",
+                        help="Print the result as one JSON object on stdout")
     args = parser.parse_args()
 
+    if not args.json:
+        run_cli(args, parser)
+        return
+
+    buf = io.StringIO()
+    code = 0
+    with contextlib.redirect_stdout(buf):
+        try:
+            run_cli(args, parser)
+        except SystemExit as exc:
+            code = exc.code if isinstance(exc.code, int) else 1
+    lines = [ln.strip() for ln in buf.getvalue().splitlines() if ln.strip()]
+    if code:
+        print(json.dumps({"error": "; ".join(lines) or "failed"}))
+    else:
+        print(json.dumps({"ok": True, "output": lines}))
+    sys.exit(code)
+
+
+def run_cli(args, parser):
+    """Run setup, list or list-evaluators as the parsed arguments direct."""
     project_root = Path(args.path).resolve()
 
     # List mode
@@ -304,6 +330,9 @@ def main():
 
     # Validate required args for setup
     if not all([args.domain, args.name, args.target, args.eval_cmd, args.metric]):
+        if args.json:
+            print("Required: --domain, --name, --target, --eval, --metric")
+            sys.exit(2)
         parser.error("Required: --domain, --name, --target, --eval, --metric")
 
     root = get_autoresearch_root(args.scope, project_root)

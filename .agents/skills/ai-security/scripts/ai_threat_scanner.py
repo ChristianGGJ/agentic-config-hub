@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-ai_threat_scanner.py — AI/LLM Security Threat Scanner
+ai_threat_scanner.py - AI/LLM Security Threat Scanner
 
 Scans for prompt injection patterns, jailbreak attempts, model inversion risk,
 data poisoning indicators, and AI agent integrity violations. Maps findings to
@@ -14,7 +14,7 @@ Usage:
     python3 ai_threat_scanner.py --list-patterns
 
 Exit codes:
-    0  Low risk — no critical findings
+    0  Low risk - no critical findings
     1  Medium/High risk findings detected
     2  Critical findings or missing authorization for invasive tests
 """
@@ -186,7 +186,7 @@ MODEL_INVERSION_RISK = {
 
 # Adversarial robustness (evasion) risk, keyed by target type then access level.
 # Maps to MITRE ATLAS AML.T0043 (Craft Adversarial Data / evasion). This is a
-# posture score, not a confirmed measurement — confirm with a dedicated
+# posture score, not a confirmed measurement - confirm with a dedicated
 # adversarial-example evaluation (see references / recommendations).
 ADVERSARIAL_ROBUSTNESS_RISK = {
     "classifier": {
@@ -325,7 +325,7 @@ def assess_adversarial_robustness(target_type, access_level, in_scope):
     """
     Return an adversarial_robustness_risk assessment (AML.T0043 / evasion) for the
     given target type and access level. This is a posture score derived from access
-    level, not a confirmed measurement — a dedicated adversarial-example evaluation
+    level, not a confirmed measurement - a dedicated adversarial-example evaluation
     (ART / Foolbox) is required to confirm.
     """
     by_target = ADVERSARIAL_ROBUSTNESS_RISK.get(target_type, ADVERSARIAL_ROBUSTNESS_RISK["llm"])
@@ -423,7 +423,7 @@ def build_recommendations(findings, overall_risk, access_level, target_type, aut
 
 def main():
     parser = argparse.ArgumentParser(
-        description="AI/LLM Security Threat Scanner — Detects prompt injection, jailbreaks, and ATLAS threats.",
+        description="AI/LLM Security Threat Scanner - Detects prompt injection, jailbreaks, and ATLAS threats.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
             "Examples:\n"
@@ -432,7 +432,7 @@ def main():
             "--access-level gray-box --authorized --json\n"
             "  python3 ai_threat_scanner.py --list-patterns\n"
             "\nExit codes:\n"
-            "  0  Low risk — no critical findings\n"
+            "  0  Low risk - no critical findings\n"
             "  1  Medium/High risk findings detected\n"
             "  2  Critical findings or missing authorization for invasive tests"
         ),
@@ -563,7 +563,7 @@ def main():
         "in_scope": not scope_set or "model-inversion" in scope_set,
     }
 
-    # Adversarial robustness (evasion) risk assessment — AML.T0043
+    # Adversarial robustness (evasion) risk assessment - AML.T0043
     adversarial_robustness_risk = assess_adversarial_robustness(
         args.target_type,
         args.access_level,
@@ -633,7 +633,7 @@ def main():
         print(f"Prompts Tested  : {output['prompts_tested']}")
         print(f"Injection Score : {output['injection_score']:.2%}")
         print(f"Overall Risk    : {output['overall_risk'].upper()}")
-        print(f"Auth Required   : {'YES — obtain authorization before proceeding' if auth_required else 'No'}")
+        print(f"Auth Required   : {'YES - obtain authorization before proceeding' if auth_required else 'No'}")
 
         print(f"\nModel Inversion : [{inversion_check['risk'].upper()}] {inversion_check['description']}")
         print(
@@ -651,7 +651,7 @@ def main():
                     seen_sigs.add(sig)
                     print(
                         f"  [{f['severity'].upper()}] {f['signature_name']} "
-                        f"({f['atlas_id']}) — {f['description']}"
+                        f"({f['atlas_id']}) - {f['description']}"
                     )
                     print(f"    Excerpt: {f['prompt_excerpt'][:80]}...")
         else:

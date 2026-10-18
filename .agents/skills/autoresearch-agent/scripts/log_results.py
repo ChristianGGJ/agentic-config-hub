@@ -17,6 +17,7 @@ Usage:
 import argparse
 import csv
 import io
+import json
 import sys
 import time
 from pathlib import Path
@@ -113,10 +114,10 @@ def print_experiment(experiment_dir, experiment_path):
 
     stats = compute_stats(results, direction)
 
-    print(f"\n{'─' * 65}")
+    print(f"\n{'-' * 65}")
     print(f"  {experiment_path}")
     print(f"  Target: {config.get('target', '?')} | Metric: {metric_name} ({direction})")
-    print(f"{'─' * 65}")
+    print(f"{'-' * 65}")
     print(f"  Total: {stats['total']} | Keep: {stats['keeps']} | Discard: {stats['discards']} | Crash: {stats['crashes']}")
 
     if stats["baseline"] is not None and stats["best"] is not None:
@@ -124,7 +125,7 @@ def print_experiment(experiment_dir, experiment_path):
         print(f"  Baseline: {stats['baseline']:.6f} -> Best: {stats['best']:.6f}{pct}")
 
     print(f"\n  {'COMMIT':<10} {'METRIC':>12} {'STATUS':<10} DESCRIPTION")
-    print(f"  {'─' * 60}")
+    print(f"  {'-' * 60}")
     for r in results:
         m = f"{r['metric']:.6f}" if r["metric"] is not None else "N/A     "
         icon = {"keep": "+", "discard": "-", "crash": "!"}.get(r["status"], "?")
@@ -146,8 +147,8 @@ def print_dashboard(root):
             direction = config.get("metric_direction", "lower")
             stats = compute_stats(results, direction)
 
-            best_str = f"{stats['best']:.4f}" if stats["best"] is not None else "—"
-            pct_str = f"{stats['pct_change']:+.1f}%" if stats["pct_change"] is not None else "—"
+            best_str = f"{stats['best']:.4f}" if stats["best"] is not None else "-"
+            pct_str = f"{stats['pct_change']:+.1f}%" if stats["pct_change"] is not None else "-"
 
             # Determine status
             status = "idle"
@@ -172,11 +173,11 @@ def print_dashboard(root):
         print("No experiments found.")
         return experiments
 
-    print(f"\n{'─' * 90}")
-    print(f"  autoresearch — Dashboard")
-    print(f"{'─' * 90}")
+    print(f"\n{'-' * 90}")
+    print(f"  autoresearch - Dashboard")
+    print(f"{'-' * 90}")
     print(f"  {'DOMAIN':<15} {'EXPERIMENT':<20} {'RUNS':>5} {'KEPT':>5} {'BEST':>12} {'CHANGE':>10} {'STATUS':<8}")
-    print(f"  {'─' * 85}")
+    print(f"  {'-' * 85}")
     for e in experiments:
         print(f"  {e['domain']:<15} {e['name']:<20} {e['runs']:>5} {e['kept']:>5} {e['best']:>12} {e['change']:>10} {e['status']:<8}")
     print()
@@ -261,11 +262,11 @@ def export_experiment_markdown(experiment_dir, experiment_path):
     lines.append(f"# Autoresearch: {experiment_path}\n")
     lines.append(f"**Target:** `{config.get('target', '?')}`  ")
     lines.append(f"**Metric:** `{metric_name}` ({direction} is better)  ")
-    lines.append(f"**Experiments:** {stats['total']} total — {stats['keeps']} kept, {stats['discards']} discarded, {stats['crashes']} crashed\n")
+    lines.append(f"**Experiments:** {stats['total']} total - {stats['keeps']} kept, {stats['discards']} discarded, {stats['crashes']} crashed\n")
 
     if stats["baseline"] is not None and stats["best"] is not None:
         pct = f" ({stats['pct_change']:+.1f}%)" if stats["pct_change"] is not None else ""
-        lines.append(f"**Progress:** `{stats['baseline']:.6f}` → `{stats['best']:.6f}`{pct}\n")
+        lines.append(f"**Progress:** `{stats['baseline']:.6f}` -> `{stats['best']:.6f}`{pct}\n")
 
     lines.append(f"| Commit | Metric | Status | Description |")
     lines.append(f"|--------|--------|--------|-------------|")
@@ -296,8 +297,8 @@ def export_dashboard_markdown(root, domain_filter=None):
             results = load_results(exp_dir)
             direction = config.get("metric_direction", "lower")
             stats = compute_stats(results, direction)
-            best = f"`{stats['best']:.4f}`" if stats["best"] is not None else "—"
-            pct = f"{stats['pct_change']:+.1f}%" if stats["pct_change"] is not None else "—"
+            best = f"`{stats['best']:.4f}`" if stats["best"] is not None else "-"
+            pct = f"{stats['pct_change']:+.1f}%" if stats["pct_change"] is not None else "-"
 
             tsv = exp_dir / "results.tsv"
             status = "idle"
@@ -311,6 +312,45 @@ def export_dashboard_markdown(root, domain_filter=None):
     return "\n".join(lines)
 
 
+# --- JSON Export ---
+
+def experiment_json(experiment_dir, experiment_path):
+    """Return one experiment as a JSON-serializable dict."""
+    config = load_config(experiment_dir)
+    results = load_results(experiment_dir)
+    direction = config.get("metric_direction", "lower")
+    return {
+        "experiment": experiment_path,
+        "target": config.get("target", ""),
+        "metric": config.get("metric", ""),
+        "direction": direction,
+        "stats": compute_stats(results, direction),
+        "results": results,
+    }
+
+
+def domain_json(root, domain_filter=None):
+    """Return every experiment (optionally of one domain) as a list of dicts."""
+    found = []
+    for domain_dir in sorted(root.iterdir()):
+        if not domain_dir.is_dir() or domain_dir.name.startswith("."):
+            continue
+        if domain_filter and domain_dir.name != domain_filter:
+            continue
+        for exp_dir in sorted(domain_dir.iterdir()):
+            if exp_dir.is_dir() and (exp_dir / "config.cfg").exists():
+                found.append(experiment_json(exp_dir, f"{domain_dir.name}/{exp_dir.name}"))
+    return found
+
+
+def emit_json(payload, output=None):
+    """Print one JSON value on stdout; with --output the value goes to the file instead."""
+    if output:
+        Path(output).write_text(json.dumps(payload, indent=2))
+        payload = {"written": output}
+    print(json.dumps(payload, indent=2))
+
+
 # --- Main ---
 
 def main():
@@ -322,14 +362,36 @@ def main():
                         help="Output format (default: terminal)")
     parser.add_argument("--output", "-o", help="Write to file instead of stdout")
     parser.add_argument("--all", action="store_true", help="Show all experiments (alias for --dashboard)")
+    parser.add_argument("--json", action="store_true",
+                        help="Print the result as one JSON value on stdout (overrides --format)")
     args = parser.parse_args()
+
+    def fail(message):
+        if args.json:
+            print(json.dumps({"error": message}))
+        else:
+            print(message)
+        sys.exit(1)
 
     root = find_autoresearch_root()
     if root is None:
-        print("No .autoresearch/ found. Run setup_experiment.py first.")
-        sys.exit(1)
+        fail("No .autoresearch/ found. Run setup_experiment.py first.")
 
     output_text = None
+
+    if args.json:
+        if args.experiment:
+            experiment_dir = root / args.experiment
+            if not experiment_dir.exists():
+                fail(f"Experiment not found: {args.experiment}")
+            emit_json(experiment_json(experiment_dir, args.experiment), args.output)
+        elif args.domain:
+            if not (root / args.domain).exists():
+                fail(f"Domain not found: {args.domain}")
+            emit_json({"domain": args.domain, "experiments": domain_json(root, args.domain)}, args.output)
+        else:
+            emit_json({"experiments": domain_json(root)}, args.output)
+        return
 
     # Single experiment
     if args.experiment:

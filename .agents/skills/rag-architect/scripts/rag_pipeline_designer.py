@@ -19,6 +19,8 @@ No external dependencies - uses only Python standard library.
 """
 
 import argparse
+import contextlib
+import io
 import json
 import math
 import os
@@ -596,11 +598,10 @@ def load_requirements(file_path: str) -> Requirements:
     return Requirements(**data)
 
 
-def save_design(design: PipelineDesign, output_path: str):
-    """Save pipeline design to JSON file."""
-    # Convert to dict for JSON serialization
+def design_to_dict(design: PipelineDesign) -> Dict[str, Any]:
+    """Convert a pipeline design to a JSON-serializable dict."""
     design_dict = {}
-    
+
     for field_name in design.__dataclass_fields__:
         value = getattr(design, field_name)
         if isinstance(value, ComponentRecommendation):
@@ -609,7 +610,14 @@ def save_design(design: PipelineDesign, output_path: str):
             design_dict[field_name] = None
         else:
             design_dict[field_name] = value
-    
+
+    return design_dict
+
+
+def save_design(design: PipelineDesign, output_path: str):
+    """Save pipeline design to JSON file."""
+    design_dict = design_to_dict(design)
+
     with open(output_path, 'w') as f:
         json.dump(design_dict, f, indent=2)
 
@@ -620,9 +628,9 @@ def print_design_summary(design: PipelineDesign):
     print("RAG PIPELINE DESIGN SUMMARY")
     print("="*60)
     
-    print(f"\n💰 Total Monthly Cost: ${design.total_cost:.2f}")
-    
-    print(f"\n🔧 Component Recommendations:")
+    print(f"\n[COST] Total Monthly Cost: ${design.total_cost:.2f}")
+
+    print(f"\n[COMPONENTS] Component Recommendations:")
     components = [design.chunking, design.embedding, design.vector_db, 
                  design.retrieval, design.reranking, design.evaluation]
     
@@ -633,7 +641,7 @@ def print_design_summary(design: PipelineDesign):
             if component.cost_monthly > 0:
                 print(f"    Monthly Cost: ${component.cost_monthly:.2f}")
     
-    print(f"\n📊 Architecture Diagram:")
+    print(f"\n[DIAGRAM] Architecture Diagram:")
     print(design.architecture_diagram)
 
 
@@ -644,8 +652,23 @@ def main():
     parser.add_argument('--output', '-o', help='Output file for pipeline design (JSON)')
     parser.add_argument('--verbose', '-v', action='store_true', help='Verbose output')
     
+    parser.add_argument('--json', action='store_true',
+                       help='Print the full pipeline design as one JSON object on stdout')
+
     args = parser.parse_args()
-    
+
+    if args.json:
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                design = RAGPipelineDesigner().design_pipeline(load_requirements(args.requirements))
+            if args.output:
+                save_design(design, args.output)
+            print(json.dumps(design_to_dict(design), indent=2))
+        except Exception as e:
+            print(json.dumps({"error": str(e)}))
+            return 1
+        return 0
+
     try:
         # Load requirements
         print("Loading requirements...")
@@ -664,7 +687,7 @@ def main():
         print_design_summary(design)
         
         if args.verbose:
-            print(f"\n📋 Configuration Templates:")
+            print(f"\n[CONFIG] Configuration Templates:")
             for component_type, config in design.config_templates.items():
                 print(f"\n  {component_type.upper()}:")
                 print(f"    {json.dumps(config, indent=4)}")

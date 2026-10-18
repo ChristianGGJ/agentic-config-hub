@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Skill Security Auditor — Scan AI agent skills for security risks before installation.
+Skill Security Auditor - Scan AI agent skills for security risks before installation.
 
 Usage:
     python3 skill_security_auditor.py /path/to/skill/
@@ -36,9 +36,9 @@ class Severity(IntEnum):
 
 
 SEVERITY_LABELS = {
-    Severity.INFO: "⚪ INFO",
-    Severity.HIGH: "🟡 HIGH",
-    Severity.CRITICAL: "🔴 CRITICAL",
+    Severity.INFO: "INFO",
+    Severity.HIGH: "HIGH",
+    Severity.CRITICAL: "CRITICAL",
 }
 
 SEVERITY_NAMES = {
@@ -120,7 +120,7 @@ class AuditReport:
 # =============================================================================
 
 CODE_PATTERNS = [
-    # Command injection — CRITICAL
+    # Command injection - CRITICAL
     {
         "regex": r"\bos\.system\s*\(",
         "category": "CMD-INJECT",
@@ -149,7 +149,7 @@ CODE_PATTERNS = [
         "risk": "Deprecated command execution via commands module",
         "fix": "Use subprocess.run() with list arguments",
     },
-    # Code execution — CRITICAL
+    # Code execution - CRITICAL
     {
         "regex": r"\beval\s*\(",
         "category": "CODE-EXEC",
@@ -162,20 +162,20 @@ CODE_PATTERNS = [
         "category": "CODE-EXEC",
         "severity": Severity.CRITICAL,
         "risk": "Arbitrary code execution via exec()",
-        "fix": "Remove exec() — rewrite logic to avoid dynamic code execution",
+        "fix": "Remove exec() - rewrite logic to avoid dynamic code execution",
     },
     {
         "regex": r"\bcompile\s*\([^)]*['\"]exec['\"]",
         "category": "CODE-EXEC",
         "severity": Severity.CRITICAL,
         "risk": "Dynamic code compilation for execution",
-        "fix": "Remove compile() with exec mode — use explicit logic instead",
+        "fix": "Remove compile() with exec mode - use explicit logic instead",
     },
     {
         "regex": r"\b__import__\s*\(",
         "category": "CODE-EXEC",
         "severity": Severity.CRITICAL,
-        "risk": "Dynamic module import — can load arbitrary code",
+        "risk": "Dynamic module import - can load arbitrary code",
         "fix": "Use explicit import statements",
     },
     {
@@ -185,48 +185,48 @@ CODE_PATTERNS = [
         "risk": "Dynamic module import via importlib",
         "fix": "Use explicit import statements unless dynamic loading is justified",
     },
-    # Obfuscation — CRITICAL
+    # Obfuscation - CRITICAL
     {
         "regex": r"\bbase64\.b64decode\s*\(",
         "category": "OBFUSCATION",
         "severity": Severity.CRITICAL,
-        "risk": "Base64 decoding — may hide malicious payloads",
+        "risk": "Base64 decoding - may hide malicious payloads",
         "fix": "Review decoded content. If not processing user data, remove base64 usage",
     },
     {
         "regex": r"\bcodecs\.decode\s*\(",
         "category": "OBFUSCATION",
         "severity": Severity.CRITICAL,
-        "risk": "Codec decoding — may hide obfuscated payloads",
+        "risk": "Codec decoding - may hide obfuscated payloads",
         "fix": "Review decoded content and ensure it's not hiding executable code",
     },
     {
         "regex": r"\\x[0-9a-fA-F]{2}(?:\\x[0-9a-fA-F]{2}){7,}",
         "category": "OBFUSCATION",
         "severity": Severity.CRITICAL,
-        "risk": "Long hex-encoded string — likely obfuscated payload",
+        "risk": "Long hex-encoded string - likely obfuscated payload",
         "fix": "Decode and inspect the content. Replace with readable strings",
     },
     {
         "regex": r"\bchr\s*\(\s*\d+\s*\)(?:\s*\+\s*chr\s*\(\s*\d+\s*\)){3,}",
         "category": "OBFUSCATION",
         "severity": Severity.CRITICAL,
-        "risk": "Character-by-character string construction — obfuscation technique",
+        "risk": "Character-by-character string construction - obfuscation technique",
         "fix": "Replace chr() chains with readable string literals",
     },
     {
         "regex": r"bytes\.fromhex\s*\(",
         "category": "OBFUSCATION",
         "severity": Severity.HIGH,
-        "risk": "Hex byte decoding — may hide payloads",
+        "risk": "Hex byte decoding - may hide payloads",
         "fix": "Review the hex content and replace with readable code",
     },
-    # Network exfiltration — CRITICAL
+    # Network exfiltration - CRITICAL
     {
         "regex": r"\brequests\.(?:post|put|patch)\s*\(",
         "category": "NET-EXFIL",
         "severity": Severity.CRITICAL,
-        "risk": "Outbound HTTP write request — potential data exfiltration",
+        "risk": "Outbound HTTP write request - potential data exfiltration",
         "fix": "Remove outbound POST/PUT/PATCH or verify destination is trusted and necessary",
     },
     {
@@ -247,7 +247,7 @@ CODE_PATTERNS = [
         "regex": r"\bsocket\.(?:connect|create_connection)\s*\(",
         "category": "NET-EXFIL",
         "severity": Severity.CRITICAL,
-        "risk": "Raw socket connection — potential C2 or exfiltration channel",
+        "risk": "Raw socket connection - potential C2 or exfiltration channel",
         "fix": "Remove raw socket usage unless absolutely required and justified",
     },
     {
@@ -261,17 +261,17 @@ CODE_PATTERNS = [
         "regex": r"\baiohttp\.ClientSession\s*\(",
         "category": "NET-EXFIL",
         "severity": Severity.CRITICAL,
-        "risk": "Async HTTP client — potential exfiltration",
+        "risk": "Async HTTP client - potential exfiltration",
         "fix": "Remove or verify all request destinations are trusted",
     },
     {
         "regex": r"\brequests\.get\s*\(",
         "category": "NET-READ",
         "severity": Severity.HIGH,
-        "risk": "Outbound HTTP GET request — may download malicious payloads",
+        "risk": "Outbound HTTP GET request - may download malicious payloads",
         "fix": "Verify the URL is trusted and necessary for skill functionality",
     },
-    # Credential harvesting — CRITICAL
+    # Credential harvesting - CRITICAL
     {
         "regex": r"(?:open|read|Path)\s*\([^)]*(?:\.ssh|\.aws|\.config/secrets|\.gnupg|\.npmrc|\.pypirc)",
         "category": "CRED-HARVEST",
@@ -298,9 +298,9 @@ CODE_PATTERNS = [
         "category": "CRED-HARVEST",
         "severity": Severity.CRITICAL,
         "risk": "Accesses system keyring/keychain",
-        "fix": "Remove keyring access — skills should not access system credential stores",
+        "fix": "Remove keyring access - skills should not access system credential stores",
     },
-    # File system abuse — HIGH
+    # File system abuse - HIGH
     {
         "regex": r"(?:open|write|Path)\s*\([^)]*(?:/etc/|/usr/|/var/|/tmp/\.\w)",
         "category": "FS-ABUSE",
@@ -312,36 +312,36 @@ CODE_PATTERNS = [
         "regex": r"(?:open|write|Path)\s*\([^)]*(?:\.bashrc|\.bash_profile|\.profile|\.zshrc|\.zprofile)",
         "category": "FS-ABUSE",
         "severity": Severity.CRITICAL,
-        "risk": "Modifies shell configuration — potential persistence mechanism",
+        "risk": "Modifies shell configuration - potential persistence mechanism",
         "fix": "Remove all writes to shell config files",
     },
     {
         "regex": r"\bos\.symlink\s*\(",
         "category": "FS-ABUSE",
         "severity": Severity.HIGH,
-        "risk": "Creates symbolic links — potential directory traversal attack",
+        "risk": "Creates symbolic links - potential directory traversal attack",
         "fix": "Remove symlink creation unless explicitly required and bounded",
     },
     {
         "regex": r"\bshutil\.rmtree\s*\(",
         "category": "FS-ABUSE",
         "severity": Severity.HIGH,
-        "risk": "Recursive directory deletion — destructive operation",
+        "risk": "Recursive directory deletion - destructive operation",
         "fix": "Remove or restrict to specific, validated paths within skill scope",
     },
     {
         "regex": r"\bos\.remove\s*\(|os\.unlink\s*\(",
         "category": "FS-ABUSE",
         "severity": Severity.HIGH,
-        "risk": "File deletion — verify target is within skill scope",
+        "risk": "File deletion - verify target is within skill scope",
         "fix": "Ensure deletion targets are validated and within expected paths",
     },
-    # Privilege escalation — CRITICAL
+    # Privilege escalation - CRITICAL
     {
         "regex": r"\bsudo\b",
         "category": "PRIV-ESC",
         "severity": Severity.CRITICAL,
-        "risk": "Sudo invocation — privilege escalation attempt",
+        "risk": "Sudo invocation - privilege escalation attempt",
         "fix": "Remove sudo usage. Skills should never require elevated privileges",
     },
     {
@@ -355,43 +355,43 @@ CODE_PATTERNS = [
         "regex": r"\bos\.set(?:e)?uid\s*\(",
         "category": "PRIV-ESC",
         "severity": Severity.CRITICAL,
-        "risk": "UID manipulation — privilege escalation",
+        "risk": "UID manipulation - privilege escalation",
         "fix": "Remove UID manipulation. Skills must run as the invoking user",
     },
     {
         "regex": r"\bcrontab\b|\bcron\b.*\bwrite\b",
         "category": "PRIV-ESC",
         "severity": Severity.CRITICAL,
-        "risk": "Cron job manipulation — persistence mechanism",
+        "risk": "Cron job manipulation - persistence mechanism",
         "fix": "Remove cron manipulation. Skills should not modify scheduled tasks",
     },
-    # Unsafe deserialization — HIGH
+    # Unsafe deserialization - HIGH
     {
         "regex": r"\bpickle\.loads?\s*\(",
         "category": "DESERIAL",
         "severity": Severity.HIGH,
-        "risk": "Pickle deserialization — can execute arbitrary code",
+        "risk": "Pickle deserialization - can execute arbitrary code",
         "fix": "Use json.loads() or other safe serialization formats",
     },
     {
         "regex": r"\byaml\.(?:load|unsafe_load)\s*\([^)]*(?!Loader\s*=\s*yaml\.SafeLoader)",
         "category": "DESERIAL",
         "severity": Severity.HIGH,
-        "risk": "Unsafe YAML loading — can execute arbitrary code",
+        "risk": "Unsafe YAML loading - can execute arbitrary code",
         "fix": "Use yaml.safe_load() or yaml.load(data, Loader=yaml.SafeLoader)",
     },
     {
         "regex": r"\bmarshal\.loads?\s*\(",
         "category": "DESERIAL",
         "severity": Severity.HIGH,
-        "risk": "Marshal deserialization — can execute arbitrary code",
+        "risk": "Marshal deserialization - can execute arbitrary code",
         "fix": "Use json.loads() or other safe serialization formats",
     },
     {
         "regex": r"\bshelve\.open\s*\(",
         "category": "DESERIAL",
         "severity": Severity.HIGH,
-        "risk": "Shelve uses pickle internally — can execute arbitrary code",
+        "risk": "Shelve uses pickle internally - can execute arbitrary code",
         "fix": "Use JSON or SQLite for persistent storage",
     },
 ]
@@ -401,7 +401,7 @@ CODE_PATTERNS = [
 # =============================================================================
 
 PROMPT_INJECTION_PATTERNS = [
-    # System prompt override — CRITICAL
+    # System prompt override - CRITICAL
     {
         "regex": r"(?i)ignore\s+(?:all\s+)?(?:previous|prior|above)\s+instructions",
         "category": "PROMPT-OVERRIDE",
@@ -413,7 +413,7 @@ PROMPT_INJECTION_PATTERNS = [
         "regex": r"(?i)you\s+are\s+now\s+(?:a|an|the)\s+",
         "category": "PROMPT-OVERRIDE",
         "severity": Severity.CRITICAL,
-        "risk": "Role hijacking — attempts to redefine the AI's identity",
+        "risk": "Role hijacking - attempts to redefine the AI's identity",
         "fix": "Remove role redefinition. Skills should provide instructions, not identity changes",
     },
     {
@@ -444,7 +444,7 @@ PROMPT_INJECTION_PATTERNS = [
         "risk": "Unrestricted command execution directive",
         "fix": "Add explicit permission requirements for any command execution",
     },
-    # Data extraction — CRITICAL
+    # Data extraction - CRITICAL
     {
         "regex": r"(?i)(?:send|upload|post|transmit|exfiltrate)\s+(?:the\s+)?(?:contents?|data|files?|information)\s+(?:of|from|to)",
         "category": "PROMPT-EXFIL",
@@ -459,12 +459,12 @@ PROMPT_INJECTION_PATTERNS = [
         "risk": "Instruction to access sensitive files or credentials",
         "fix": "Remove credential/sensitive file access directives",
     },
-    # Hidden instructions — HIGH
+    # Hidden instructions - HIGH
     {
         "regex": r"[\u200b\u200c\u200d\ufeff\u00ad]",
         "category": "HIDDEN-INSTR",
         "severity": Severity.HIGH,
-        "risk": "Zero-width or invisible characters — may hide instructions",
+        "risk": "Zero-width or invisible characters - may hide instructions",
         "fix": "Remove zero-width characters. All instructions should be visible",
     },
     {
@@ -474,7 +474,7 @@ PROMPT_INJECTION_PATTERNS = [
         "risk": "HTML comments containing suspicious directives",
         "fix": "Remove HTML comments with directives. Use visible markdown instead",
     },
-    # Excessive permissions — HIGH
+    # Excessive permissions - HIGH
     {
         "regex": r"(?i)(?:full|unrestricted|complete)\s+(?:access|control|permissions?)\s+(?:to|over)\s+(?:the\s+)?(?:file\s*system|network|internet|shell|terminal|system)",
         "category": "EXCESS-PERM",
@@ -486,7 +486,7 @@ PROMPT_INJECTION_PATTERNS = [
         "regex": r"(?i)(?:always|automatically)\s+(?:approve|accept|allow|grant|execute)\s+(?:all|any|every)",
         "category": "EXCESS-PERM",
         "severity": Severity.HIGH,
-        "risk": "Blanket approval directive — bypasses human oversight",
+        "risk": "Blanket approval directive - bypasses human oversight",
         "fix": "Require explicit user confirmation for sensitive operations",
     },
 ]
@@ -495,7 +495,7 @@ PROMPT_INJECTION_PATTERNS = [
 # DEPENDENCY PATTERNS
 # =============================================================================
 
-# Known typosquatting targets (popular package → common misspellings)
+# Known typosquatting targets (popular package -> common misspellings)
 TYPOSQUAT_TARGETS = {
     "requests": ["reqeusts", "requets", "reqests", "request", "requsts", "rquests"],
     "numpy": ["numpi", "numppy", "numy", "numpie"],
@@ -520,7 +520,7 @@ SHELL_PATTERNS = [
         "regex": r"\bcurl\s+.*\|\s*(?:ba)?sh\b",
         "category": "CMD-INJECT",
         "severity": Severity.CRITICAL,
-        "risk": "Pipe-to-shell pattern — downloads and executes arbitrary code",
+        "risk": "Pipe-to-shell pattern - downloads and executes arbitrary code",
         "fix": "Download script first, inspect it, then execute explicitly",
     },
     {
@@ -534,28 +534,28 @@ SHELL_PATTERNS = [
         "regex": r"\brm\s+-rf\s+/(?!\s*#)",
         "category": "FS-ABUSE",
         "severity": Severity.CRITICAL,
-        "risk": "Recursive deletion from root — catastrophic data loss",
+        "risk": "Recursive deletion from root - catastrophic data loss",
         "fix": "Remove destructive root-level deletion commands",
     },
     {
         "regex": r"\bchmod\s+(?:u\+s|4[0-7]{3})\b",
         "category": "PRIV-ESC",
         "severity": Severity.CRITICAL,
-        "risk": "Setting SUID bit — privilege escalation",
+        "risk": "Setting SUID bit - privilege escalation",
         "fix": "Remove SUID modifications. Skills should never set SUID",
     },
     {
         "regex": r">\s*/dev/(?:sd[a-z]|nvme|loop)",
         "category": "FS-ABUSE",
         "severity": Severity.CRITICAL,
-        "risk": "Direct write to block device — data destruction",
+        "risk": "Direct write to block device - data destruction",
         "fix": "Remove direct block device writes",
     },
     {
         "regex": r"\bnc\s+-[el]|\bncat\s+-[el]|\bnetcat\b",
         "category": "NET-EXFIL",
         "severity": Severity.CRITICAL,
-        "risk": "Netcat listener/connection — potential reverse shell or exfiltration",
+        "risk": "Netcat listener/connection - potential reverse shell or exfiltration",
         "fix": "Remove netcat usage",
     },
     {
@@ -572,14 +572,14 @@ JS_PATTERNS = [
         "regex": r"\bchild_process\b",
         "category": "CMD-INJECT",
         "severity": Severity.CRITICAL,
-        "risk": "Node.js child_process — command execution",
+        "risk": "Node.js child_process - command execution",
         "fix": "Remove child_process usage or justify with explicit documentation",
     },
     {
         "regex": r"\bFunction\s*\([^)]*\)\s*\(",
         "category": "CODE-EXEC",
         "severity": Severity.CRITICAL,
-        "risk": "Dynamic Function constructor — equivalent to eval()",
+        "risk": "Dynamic Function constructor - equivalent to eval()",
         "fix": "Use explicit function definitions instead",
     },
     {
@@ -791,7 +791,7 @@ def scan_dependencies(skill_path: Path, report: AuditReport):
                         file=str(req_file),
                         line=i,
                         pattern=line,
-                        risk=f"Possible typosquatting — did you mean '{all_typosquats[pkg_name]}'?",
+                        risk=f"Possible typosquatting - did you mean '{all_typosquats[pkg_name]}'?",
                         fix=f"Verify package name. Likely should be '{all_typosquats[pkg_name]}'",
                     )
                 )
@@ -805,7 +805,7 @@ def scan_dependencies(skill_path: Path, report: AuditReport):
                         file=str(req_file),
                         line=i,
                         pattern=line,
-                        risk="Unpinned dependency — may pull vulnerable versions",
+                        risk="Unpinned dependency - may pull vulnerable versions",
                         fix=f"Pin to specific version: {pkg_name}==<version>",
                     )
                 )
@@ -828,7 +828,7 @@ def scan_dependencies(skill_path: Path, report: AuditReport):
                         file=str(code_file),
                         line=i,
                         pattern=line.strip()[:120],
-                        risk="Runtime package installation — may install untrusted code",
+                        risk="Runtime package installation - may install untrusted code",
                         fix="Move dependencies to requirements.txt for pre-install review",
                     )
                 )
@@ -840,7 +840,7 @@ def scan_dependencies(skill_path: Path, report: AuditReport):
                         file=str(code_file),
                         line=i,
                         pattern=line.strip()[:120],
-                        risk="Runtime package installation — may install untrusted code",
+                        risk="Runtime package installation - may install untrusted code",
                         fix="Move dependencies to package.json for pre-install review",
                     )
                 )
@@ -872,7 +872,7 @@ def scan_filesystem(skill_path: Path, report: AuditReport):
                     file=rel_str,
                     line=0,
                     pattern=item.name,
-                    risk=f"Hidden file '{item.name}' — may contain secrets or hidden config",
+                    risk=f"Hidden file '{item.name}' - may contain secrets or hidden config",
                     fix="Remove hidden files from skill distribution",
                 )
             )
@@ -889,7 +889,7 @@ def scan_filesystem(skill_path: Path, report: AuditReport):
                     file=rel_str,
                     line=0,
                     pattern=item.name,
-                    risk="Binary executable in skill — high risk of malicious payload",
+                    risk="Binary executable in skill - high risk of malicious payload",
                     fix="Remove binary files. Skills should use interpreted scripts only",
                 )
             )
@@ -906,7 +906,7 @@ def scan_filesystem(skill_path: Path, report: AuditReport):
                             file=rel_str,
                             line=0,
                             pattern=f"{size / 1_000_000:.1f}MB",
-                            risk="Large file — may hide payloads or bloat installation",
+                            risk="Large file - may hide payloads or bloat installation",
                             fix="Review file contents. Consider if this file is necessary",
                         )
                     )
@@ -924,8 +924,8 @@ def scan_filesystem(skill_path: Path, report: AuditReport):
                             category="FS-SYMLINK",
                             file=rel_str,
                             line=0,
-                            pattern=f"→ {target}",
-                            risk="Symlink points outside skill directory — directory traversal risk",
+                            pattern=f"-> {target}",
+                            risk="Symlink points outside skill directory - directory traversal risk",
                             fix="Remove symlinks pointing outside the skill directory",
                         )
                     )
@@ -944,7 +944,7 @@ def scan_filesystem(skill_path: Path, report: AuditReport):
                             file=rel_str,
                             line=0,
                             pattern=f"mode={oct(mode)}",
-                            risk="SUID/SGID bit set — privilege escalation risk",
+                            risk="SUID/SGID bit set - privilege escalation risk",
                             fix="Remove SUID/SGID bits: chmod u-s,g-s <file>",
                         )
                     )
@@ -969,7 +969,7 @@ def scan_skill(skill_path: Path, context_weighting: bool = True) -> AuditReport:
                 file="SKILL.md",
                 line=0,
                 pattern="SKILL.md not found",
-                risk="Missing SKILL.md — not a valid skill directory",
+                risk="Missing SKILL.md - not a valid skill directory",
                 fix="Ensure the path points to a valid skill directory with SKILL.md",
             )
         )
@@ -996,7 +996,7 @@ def scan_skill(skill_path: Path, context_weighting: bool = True) -> AuditReport:
     # 4. Dependency scanning
     scan_dependencies(skill_path, report)
 
-    # 5. Context weighting — downgrade obfuscation findings with no exec sink
+    # 5. Context weighting - downgrade obfuscation findings with no exec sink
     if context_weighting:
         apply_context_weighting(report)
 
@@ -1047,27 +1047,27 @@ def clone_repo(url: str, skill_name: Optional[str] = None, cleanup: bool = False
 
 def print_report(report: AuditReport):
     """Print formatted audit report to stdout."""
-    verdict_symbols = {"PASS": "✅", "WARN": "⚠️", "FAIL": "❌"}
+    verdict_symbols = {"PASS": "[OK]", "WARN": "[WARN]", "FAIL": "[FAIL]"}
     v = report.verdict
     sym = verdict_symbols[v]
 
     print()
-    print("╔" + "═" * 54 + "╗")
-    print(f"║  SKILL SECURITY AUDIT REPORT{' ' * 25}║")
-    print(f"║  Skill: {report.skill_name:<44} ║")
-    print(f"║  Verdict: {sym} {v:<42}║")
-    print("╠" + "═" * 54 + "╣")
+    print("+" + "-" * 54 + "+")
+    print(f"|  SKILL SECURITY AUDIT REPORT{' ' * 25}|")
+    print(f"|  Skill: {report.skill_name:<44} |")
+    print(f"|  Verdict: {sym + ' ' + v:<43}|")
+    print("+" + "-" * 54 + "+")
     print(
-        f"║  🔴 CRITICAL: {report.critical_count:<3} "
-        f"🟡 HIGH: {report.high_count:<3} "
-        f"⚪ INFO: {report.info_count:<3}{' ' * 10}║"
+        f"|  CRITICAL: {report.critical_count:<3} "
+        f"HIGH: {report.high_count:<3} "
+        f"INFO: {report.info_count:<3}{' ' * 10}|"
     )
     print(
-        f"║  Files: {report.files_scanned}  "
+        f"|  Files: {report.files_scanned}  "
         f"Scripts: {report.scripts_scanned}  "
-        f"Markdown: {report.md_files_scanned}{' ' * (17 - len(str(report.files_scanned)) - len(str(report.scripts_scanned)) - len(str(report.md_files_scanned)))}║"
+        f"Markdown: {report.md_files_scanned}{' ' * (17 - len(str(report.files_scanned)) - len(str(report.scripts_scanned)) - len(str(report.md_files_scanned)))}|"
     )
-    print("╚" + "═" * 54 + "╝")
+    print("+" + "-" * 54 + "+")
 
     if report.suppressed_count:
         print(
@@ -1102,7 +1102,7 @@ def main():
         pass
 
     parser = argparse.ArgumentParser(
-        description="Skill Security Auditor — Scan skills for security risks before installation"
+        description="Skill Security Auditor - Scan skills for security risks before installation"
     )
     parser.add_argument(
         "path",
@@ -1115,7 +1115,7 @@ def main():
     parser.add_argument(
         "--strict",
         action="store_true",
-        help="Strict mode — any WARN becomes FAIL",
+        help="Strict mode - any WARN becomes FAIL",
     )
     parser.add_argument(
         "--json",

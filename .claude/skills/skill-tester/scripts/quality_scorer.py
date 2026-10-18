@@ -14,8 +14,8 @@ Version: 2.0.0
 Dependencies: Python Standard Library Only
 Changelog:
   v2.0.0 - Added Security dimension (opt-in via --include-security flag)
-           Default: 4 dimensions × 25% (backward compatible)
-           With --include-security: 5 dimensions × 20%
+           Default: 4 dimensions x 25% (backward compatible)
+           With --include-security: 5 dimensions x 20%
   v1.0.0 - Initial release with 4 dimensions (25% each)
 """
 
@@ -48,6 +48,9 @@ except ImportError:
             return result if result else None
     yaml = _YamlStub()
 
+SCRIPT_CONTRACT_EXEMPT = {
+    "C1": "yaml is an optional import; without PyYAML the stdlib _YamlStub parses simple key: value frontmatter",
+}
 
 class QualityDimension:
     """Represents a quality scoring dimension"""
@@ -1070,7 +1073,7 @@ class QualityReportFormatter:
             lines.append(f"  {name}: {dimension.score:.1f}/100 ({dimension.weight * 100:.0f}% weight)")
             if detailed and dimension.details:
                 for component, details in dimension.details.items():
-                    lines.append(f"    • {component}: {details['score']:.1f}/{details['max_score']} - {details['details']}")
+                    lines.append(f"    * {component}: {details['score']:.1f}/{details['max_score']} - {details['details']}")
             lines.append("")
             
         # Summary statistics
@@ -1086,7 +1089,7 @@ class QualityReportFormatter:
         if report.improvement_roadmap:
             lines.append("IMPROVEMENT ROADMAP:")
             for i, item in enumerate(report.improvement_roadmap[:5], 1):
-                priority_symbol = "🔴" if item["priority"] == "HIGH" else "🟡" if item["priority"] == "MEDIUM" else "🟢"
+                priority_symbol = "[!]" if item["priority"] == "HIGH" else "[~]" if item["priority"] == "MEDIUM" else "[-]"
                 lines.append(f"  {i}. {priority_symbol} [{item['dimension']}] {item['suggestion']}")
             lines.append("")
             
@@ -1105,13 +1108,13 @@ Examples:
   python quality_scorer.py engineering/my-skill --minimum-score 75
   python quality_scorer.py engineering/my-skill --include-security
 
-Quality Dimensions (default: 4 dimensions × 25%):
+Quality Dimensions (default: 4 dimensions x 25%):
   Documentation - SKILL.md quality, README, references, examples
   Code Quality   - Script complexity, error handling, structure, output
   Completeness   - Directory structure, assets, expected outputs, tests
   Usability      - Installation simplicity, usage clarity, help accessibility
 
-With --include-security (5 dimensions × 20%):
+With --include-security (5 dimensions x 20%):
   Security       - Sensitive data exposure, command injection, input validation
 
 Letter Grades: A+ (95+), A (90+), A- (85+), B+ (80+), B (75+), B- (70+), C+ (65+), C (60+), C- (55+), D (50+), F (<50)
@@ -1135,7 +1138,7 @@ Letter Grades: A+ (95+), A (90+), A- (85+), B+ (80+), B (75+), B- (70+), C+ (65+
                        help="Enable verbose logging")
     parser.add_argument("--include-security",
                        action="store_true",
-                       help="Include Security dimension (switches to 5 dimensions × 20%% each)")
+                       help="Include Security dimension (switches to 5 dimensions x 20%% each)")
                        
     args = parser.parse_args()
     

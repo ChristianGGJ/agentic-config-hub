@@ -20,6 +20,8 @@ No external dependencies - uses only Python standard library.
 """
 
 import argparse
+import contextlib
+import io
 import json
 import os
 import re
@@ -729,29 +731,50 @@ def main():
                        help='File extensions to process')
     parser.add_argument('--verbose', '-v', action='store_true', help='Verbose output')
     
+    parser.add_argument('--json', action='store_true',
+                       help='Print the full results as one JSON object on stdout')
+
     args = parser.parse_args()
-    
+
+    if args.json:
+        try:
+            config = {}
+            if args.config and os.path.exists(args.config):
+                with open(args.config, 'r') as f:
+                    config = json.load(f)
+            with contextlib.redirect_stdout(io.StringIO()):
+                corpus = DocumentCorpus(args.directory, args.extensions)
+                results = ChunkingOptimizer().optimize(corpus, config)
+            if args.output:
+                with open(args.output, 'w') as f:
+                    json.dump(results, f, indent=2)
+            print(json.dumps(results, indent=2))
+        except Exception as e:
+            print(json.dumps({"error": str(e)}))
+            return 1
+        return 0
+
     # Load configuration
     config = {}
     if args.config and os.path.exists(args.config):
         with open(args.config, 'r') as f:
             config = json.load(f)
-    
+
     try:
         # Load corpus
         print(f"Loading documents from {args.directory}...")
         corpus = DocumentCorpus(args.directory, args.extensions)
-        
+
         # Run optimization
         optimizer = ChunkingOptimizer()
         results = optimizer.optimize(corpus, config)
-        
+
         # Save results
         if args.output:
             with open(args.output, 'w') as f:
                 json.dump(results, f, indent=2)
             print(f"Results saved to {args.output}")
-        
+
         # Print summary
         print("\n" + "="*60)
         print("CHUNKING OPTIMIZATION RESULTS")

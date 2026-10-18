@@ -915,12 +915,12 @@
       "antigravity": {
         "SKILL.md": "f7deb552a4a3ee8a67f7960ac334f424b996696c85150830b8ba18a4ed06f8a4",
         "references/atlas-coverage.md": "e0cb1fc3621252705908d6cb701a1739841ff5f175badd76d0a8195d157176f7",
-        "scripts/ai_threat_scanner.py": "543a12e6eaffcd940d8d3a24c2df6d428f753734071c82fa6fe3e7c9d682612f"
+        "scripts/ai_threat_scanner.py": "4b20e96d3763938a9e70017243426bc39871cae90b80ac76cbf979c4c31cb49d"
       },
       "claude-code": {
         "SKILL.md": "f7deb552a4a3ee8a67f7960ac334f424b996696c85150830b8ba18a4ed06f8a4",
         "references/atlas-coverage.md": "e0cb1fc3621252705908d6cb701a1739841ff5f175badd76d0a8195d157176f7",
-        "scripts/ai_threat_scanner.py": "543a12e6eaffcd940d8d3a24c2df6d428f753734071c82fa6fe3e7c9d682612f"
+        "scripts/ai_threat_scanner.py": "4b20e96d3763938a9e70017243426bc39871cae90b80ac76cbf979c4c31cb49d"
       }
     },
     "autoresearch-agent": {
@@ -940,9 +940,9 @@
         "references/experiment-domains.md": "af4595f64fae8b11a5900093c9fdff64e68e0e4141551c435ad338bf00023781",
         "references/program-template.md": "1bbd8faf03fbbcb2aa66be389bdc79bc2ce6bfe91b0bab8a9ec50e8e1ed9ed61",
         "scripts/calibrate_noise.py": "5ee6f32cc694adc0ef2646bd41711e46862ab3da52fd0dc248ee7fbf8974898a",
-        "scripts/log_results.py": "e2bc83e4ca78022267afa0e5f27033ac30d9c7c134a8efca58633ca4fdec73bc",
-        "scripts/run_experiment.py": "48569ec48a936a17d614e10a8338bbbce8ab835afae43def99467751a57db1d4",
-        "scripts/setup_experiment.py": "bb426a67acf429daa622d242b90423733dadb36638dddfea49938f7476424473",
+        "scripts/log_results.py": "13eb1488976b2e40ca804aa091e77c582bd9022c1680e9ad94529564174f9d73",
+        "scripts/run_experiment.py": "9393c03f79fba72c8c9ab1c05069e1c235dbdd47e8b912cc3e5e082d1c899bc1",
+        "scripts/setup_experiment.py": "60dc6fdc282c99b9c7ce2fdac18150b37dd79f38c97e63b7bb766cf7e7bc44d2",
         "settings.json": "249b052c47481662cd9757f03cd56f610427bd24ae32607223a1cf6aa58cf19c",
         "skills/loop/SKILL.md": "aa3e5ff2b400f21731517a40f9e3905305f5334b2b96c2c1a4014281f1081bc2",
         "skills/resume/SKILL.md": "d310de49b1db5157530ec68e94f6115a5ddc322a3d44b87849ce3f91b8e4967f",
@@ -966,9 +966,9 @@
         "references/experiment-domains.md": "af4595f64fae8b11a5900093c9fdff64e68e0e4141551c435ad338bf00023781",
         "references/program-template.md": "1bbd8faf03fbbcb2aa66be389bdc79bc2ce6bfe91b0bab8a9ec50e8e1ed9ed61",
         "scripts/calibrate_noise.py": "5ee6f32cc694adc0ef2646bd41711e46862ab3da52fd0dc248ee7fbf8974898a",
-        "scripts/log_results.py": "e2bc83e4ca78022267afa0e5f27033ac30d9c7c134a8efca58633ca4fdec73bc",
-        "scripts/run_experiment.py": "48569ec48a936a17d614e10a8338bbbce8ab835afae43def99467751a57db1d4",
-        "scripts/setup_experiment.py": "bb426a67acf429daa622d242b90423733dadb36638dddfea49938f7476424473",
+        "scripts/log_results.py": "13eb1488976b2e40ca804aa091e77c582bd9022c1680e9ad94529564174f9d73",
+        "scripts/run_experiment.py": "9393c03f79fba72c8c9ab1c05069e1c235dbdd47e8b912cc3e5e082d1c899bc1",
+        "scripts/setup_experiment.py": "60dc6fdc282c99b9c7ce2fdac18150b37dd79f38c97e63b7bb766cf7e7bc44d2",
         "settings.json": "249b052c47481662cd9757f03cd56f610427bd24ae32607223a1cf6aa58cf19c",
         "skills/loop/SKILL.md": "aa3e5ff2b400f21731517a40f9e3905305f5334b2b96c2c1a4014281f1081bc2",
         "skills/resume/SKILL.md": "d310de49b1db5157530ec68e94f6115a5ddc322a3d44b87849ce3f91b8e4967f",
@@ -1150,7 +1150,7 @@
         "references/typescript-server-template.md": "ce4fedbd8d053169c8f873acfcfe8aab2bb2e683faadb0439677a627cd948dc6",
         "references/validation-checklist.md": "0d9d317f41723668f0f327cb6aa0e909a5d40b1fa09eac9706f6f0cfb8d30fff",
         "scripts/mcp_validator.py": "28087d6bd5da3034f9b16f4d05e952f53bbb6ec14e072c0049322f78eb776183",
-        "scripts/openapi_to_mcp.py": "faa50ee601a000e87a9d76acaa029acd6ebc6f7bad8db3635218e547da683bf8"
+        "scripts/openapi_to_mcp.py": "4cd6dd402e8aae15de832f55edeef5c0eb27c0e2ce41d646c26f37b5af846d79"
       },
       "claude-code": {
         "README.md": "8c4a66ba66383ed6d389ed4af33add72be5c256f8568fa1b4cbfc128901521ea",
@@ -1162,7 +1162,7 @@
         "references/typescript-server-template.md": "ce4fedbd8d053169c8f873acfcfe8aab2bb2e683faadb0439677a627cd948dc6",
         "references/validation-checklist.md": "0d9d317f41723668f0f327cb6aa0e909a5d40b1fa09eac9706f6f0cfb8d30fff",
         "scripts/mcp_validator.py": "28087d6bd5da3034f9b16f4d05e952f53bbb6ec14e072c0049322f78eb776183",
-        "scripts/openapi_to_mcp.py": "faa50ee601a000e87a9d76acaa029acd6ebc6f7bad8db3635218e547da683bf8"
+        "scripts/openapi_to_mcp.py": "4cd6dd402e8aae15de832f55edeef5c0eb27c0e2ce41d646c26f37b5af846d79"
       }
     },
     "microsoft-agent-framework": {
@@ -1342,9 +1342,9 @@
         "references/chunking_strategies_comparison.md": "7e74ea5d0a8494bea56f07da616d15e3a5a1517c8f2e2f9d496f5d5ac31ad92c",
         "references/embedding_model_benchmark.md": "c2194ed8424e86010d9e0ac57284185cc69685716524ad65db93c1dbd732425f",
         "references/rag_evaluation_framework.md": "0ce3dca2224917c1ff210cc92461b76b1ac8afea6c73e6f70f7559471f6afa59",
-        "scripts/chunking_optimizer.py": "e12cdd16ca52f51e0cfeaa7c2a7eef3e1476ea4d79fae958d1cc45540da5dd45",
-        "scripts/rag_pipeline_designer.py": "e126b11f65f1986901950e02a0f18c35f099e125b1db6d859364e4b1c8d8fa01",
-        "scripts/retrieval_evaluator.py": "48404570e3ae85a860e48093cf67196b930cbb5dfbdedf2aec7e46c6675563ce"
+        "scripts/chunking_optimizer.py": "fea40326add0765b8f78a20cd5b0b8947adc6a94abc9fc7ced3ec3509226e59f",
+        "scripts/rag_pipeline_designer.py": "5f780a5d8d9026be36bfce156cf3d782f0ef8a8e16e22bdcc2047c98682bf4b9",
+        "scripts/retrieval_evaluator.py": "b896f8722a551ae96c2fc4f4c108670d7a1a3ed071c988956f1a593ad0a729ff"
       },
       "claude-code": {
         "SKILL.md": "c21623e2e24af6491cbc4f95d18ec8ba214dbec967a49b73cf4b8a8db311690a",
@@ -1352,9 +1352,9 @@
         "references/chunking_strategies_comparison.md": "7e74ea5d0a8494bea56f07da616d15e3a5a1517c8f2e2f9d496f5d5ac31ad92c",
         "references/embedding_model_benchmark.md": "c2194ed8424e86010d9e0ac57284185cc69685716524ad65db93c1dbd732425f",
         "references/rag_evaluation_framework.md": "0ce3dca2224917c1ff210cc92461b76b1ac8afea6c73e6f70f7559471f6afa59",
-        "scripts/chunking_optimizer.py": "e12cdd16ca52f51e0cfeaa7c2a7eef3e1476ea4d79fae958d1cc45540da5dd45",
-        "scripts/rag_pipeline_designer.py": "e126b11f65f1986901950e02a0f18c35f099e125b1db6d859364e4b1c8d8fa01",
-        "scripts/retrieval_evaluator.py": "48404570e3ae85a860e48093cf67196b930cbb5dfbdedf2aec7e46c6675563ce"
+        "scripts/chunking_optimizer.py": "fea40326add0765b8f78a20cd5b0b8947adc6a94abc9fc7ced3ec3509226e59f",
+        "scripts/rag_pipeline_designer.py": "5f780a5d8d9026be36bfce156cf3d782f0ef8a8e16e22bdcc2047c98682bf4b9",
+        "scripts/retrieval_evaluator.py": "b896f8722a551ae96c2fc4f4c108670d7a1a3ed071c988956f1a593ad0a729ff"
       }
     },
     "self-eval": {
@@ -1470,13 +1470,13 @@
         "SKILL.md": "530bdc0e98ac24831fc4453b66c419d9d573591d74711b1c42a69d1985f24f3f",
         "references/threat-model.md": "1d2e6685c5d610b6994326e90075266020a72adbc02ec7fceccbdc0d79594761",
         "scripts/manifest_auditor.py": "b0182684264df147c40abc17669d90c7654d438310a090e94f033d6cb70a2182",
-        "scripts/skill_security_auditor.py": "115059167353e8896fc864daf5462d1a98ea78b64bf9445b01020f787fe9decd"
+        "scripts/skill_security_auditor.py": "c0cb4db5df0b8c5b195eb81991c218b026e5740333eadb0516427998ddc5a5c0"
       },
       "claude-code": {
         "SKILL.md": "530bdc0e98ac24831fc4453b66c419d9d573591d74711b1c42a69d1985f24f3f",
         "references/threat-model.md": "1d2e6685c5d610b6994326e90075266020a72adbc02ec7fceccbdc0d79594761",
         "scripts/manifest_auditor.py": "b0182684264df147c40abc17669d90c7654d438310a090e94f033d6cb70a2182",
-        "scripts/skill_security_auditor.py": "115059167353e8896fc864daf5462d1a98ea78b64bf9445b01020f787fe9decd"
+        "scripts/skill_security_auditor.py": "c0cb4db5df0b8c5b195eb81991c218b026e5740333eadb0516427998ddc5a5c0"
       }
     },
     "skill-tester": {
@@ -1494,10 +1494,10 @@
         "references/quality-scoring-rubric.md": "316243cdef07075b0dd77fdf1a6e4768a9a30fe0372b39ab364f883ca4ada14f",
         "references/skill-structure-specification.md": "92bef9b0092b56d3de070ce468e658d737e6c4da3a0fa8bd9193dbe77fb2eaeb",
         "references/tier-requirements-matrix.md": "d937ff1448e130bb7cc819e1921ac6eb68c90003b102b777c397382c120568dd",
-        "scripts/quality_scorer.py": "433a8b589a10e1349d37da475b83ca0f6d75bf9760d773def790e320458925ce",
+        "scripts/quality_scorer.py": "b7a1e4043aaf124308c465363d239b7876220afb162e309308fb8f3060c60247",
         "scripts/script_tester.py": "49aec567a93e1bfddbac2bf95964bbdb5f96256444e73dafed765832155d1ded",
         "scripts/security_scorer.py": "650d03eb43903c6c0a8e0ed2628d7227dc29040ca8ded3c30e65f10e0013aced",
-        "scripts/skill_validator.py": "e95b66668d15b8587154d978a70af213345de5c5f1fe51943a70dbd1ef941cd2",
+        "scripts/skill_validator.py": "3e59fa9dd478600ea43ab1cfad929523088881eb9e2fec1a8c6028beec18c1ee",
         "tests/test_security_scorer.py": "a4b2723acbf4aa6ae0e8c77f62d42a4f00305ee55a20c5876f3bd54630f8a30f"
       },
       "claude-code": {
@@ -1514,10 +1514,10 @@
         "references/quality-scoring-rubric.md": "316243cdef07075b0dd77fdf1a6e4768a9a30fe0372b39ab364f883ca4ada14f",
         "references/skill-structure-specification.md": "92bef9b0092b56d3de070ce468e658d737e6c4da3a0fa8bd9193dbe77fb2eaeb",
         "references/tier-requirements-matrix.md": "d937ff1448e130bb7cc819e1921ac6eb68c90003b102b777c397382c120568dd",
-        "scripts/quality_scorer.py": "433a8b589a10e1349d37da475b83ca0f6d75bf9760d773def790e320458925ce",
+        "scripts/quality_scorer.py": "b7a1e4043aaf124308c465363d239b7876220afb162e309308fb8f3060c60247",
         "scripts/script_tester.py": "49aec567a93e1bfddbac2bf95964bbdb5f96256444e73dafed765832155d1ded",
         "scripts/security_scorer.py": "650d03eb43903c6c0a8e0ed2628d7227dc29040ca8ded3c30e65f10e0013aced",
-        "scripts/skill_validator.py": "e95b66668d15b8587154d978a70af213345de5c5f1fe51943a70dbd1ef941cd2",
+        "scripts/skill_validator.py": "3e59fa9dd478600ea43ab1cfad929523088881eb9e2fec1a8c6028beec18c1ee",
         "tests/test_security_scorer.py": "a4b2723acbf4aa6ae0e8c77f62d42a4f00305ee55a20c5876f3bd54630f8a30f"
       }
     },
@@ -1620,7 +1620,7 @@
         "scripts/briefing_lib.py": "6210d23a2f3b54079afd7e24d084069ed0112d15975968932639f61f52d47f7d",
         "scripts/handoff_envelope_validator.py": "c6264b4bad284fb25a9d31e4ee692367c522f8ebc7978c24c272a8be8c1ae83f",
         "scripts/spawn_brief_builder.py": "b59b11f80a3e165e5225cc43d14be53e64fc046da1f95f38a45884c4bc81fcd1",
-        "scripts/spawn_prompt_auditor.py": "f6583f3ef227f5914e7ea82c49f42290d38e89f7651bb31cbd1b6b38bf929156"
+        "scripts/spawn_prompt_auditor.py": "8bdcfe2c1143768fe98d4134fdcf6735023fb038da45ea7d2b7458661f23a7f5"
       },
       "claude-code": {
         "SKILL.md": "cc1b0f4a97a3fdab8ffd70374776d6a9895700455dd93b4b8bbd07f6f7cae875",
@@ -1640,7 +1640,7 @@
         "scripts/briefing_lib.py": "6210d23a2f3b54079afd7e24d084069ed0112d15975968932639f61f52d47f7d",
         "scripts/handoff_envelope_validator.py": "c6264b4bad284fb25a9d31e4ee692367c522f8ebc7978c24c272a8be8c1ae83f",
         "scripts/spawn_brief_builder.py": "b59b11f80a3e165e5225cc43d14be53e64fc046da1f95f38a45884c4bc81fcd1",
-        "scripts/spawn_prompt_auditor.py": "f6583f3ef227f5914e7ea82c49f42290d38e89f7651bb31cbd1b6b38bf929156"
+        "scripts/spawn_prompt_auditor.py": "8bdcfe2c1143768fe98d4134fdcf6735023fb038da45ea7d2b7458661f23a7f5"
       }
     },
     "wbs-decomposition": {

@@ -20,6 +20,9 @@ from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+SCRIPT_CONTRACT_EXEMPT = {
+    "C1": "yaml is imported only for YAML input; JSON input uses the stdlib, and YAML without PyYAML ends with a one-line error",
+}
 
 HTTP_METHODS = {"get", "post", "put", "patch", "delete"}
 
