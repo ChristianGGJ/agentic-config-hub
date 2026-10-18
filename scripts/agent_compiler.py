@@ -1050,12 +1050,36 @@ def build_report(existing, entries, records, harnesses, schema, drop_agents=(),
 
 # --- skills and file operations -----------------------------------------------------
 
-def skill_files(folder):
-    """Regular files of a skill folder as (relative path, full path), caches skipped."""
+def is_link(path):
+    """True for a symbolic link, a junction, or any path whose real path is not its plain path.
+
+    The last test needs no os.path.isjunction (Python 3.8-3.11 lack it) and also catches a
+    link that points inside the same tree.
+    """
+    isjunction = getattr(os.path, "isjunction", None)
+    if os.path.islink(path) or (isjunction is not None and isjunction(path)):
+        return True
+    parent, name = os.path.split(path)
+    plain = os.path.join(os.path.realpath(parent), name)
+    return os.path.normcase(os.path.realpath(path)) != os.path.normcase(plain)
+
+
+def skill_files(folder, links=None):
+    """Regular files of a skill folder as (relative path, full path), caches skipped.
+
+    A subfolder that is a link or a junction is never entered; when links is a list its
+    path relative to the folder is appended, so the caller can refuse it.
+    """
     found = []
     for base, dirs, files in os.walk(folder):
-        dirs[:] = sorted(d for d in dirs if d not in SKILL_SKIP_DIRS
-                         and not os.path.islink(os.path.join(base, d)))
+        kept = []
+        for d in sorted(dirs):
+            if is_link(os.path.join(base, d)):
+                if links is not None:
+                    links.append(os.path.relpath(os.path.join(base, d), folder).replace(os.sep, "/"))
+            elif d not in SKILL_SKIP_DIRS:
+                kept.append(d)
+        dirs[:] = kept
         for name in sorted(files):
             full = os.path.join(base, name)
             if name.endswith(".pyc") or name in SKILL_SKIP_FILES or os.path.islink(full):
@@ -1064,11 +1088,11 @@ def skill_files(folder):
     return found
 
 
-def list_folder(folder):
+def list_folder(folder, links=None):
     """sha256 of every file under a folder, as {relative path: sha256}; {} if absent."""
     found = {}
     if os.path.isdir(folder):
-        for rel, full in skill_files(folder):
+        for rel, full in skill_files(folder, links):
             data = _read_bytes(full)
             if data is not None:
                 found[rel] = _sha(data)
@@ -1146,7 +1170,20 @@ def guard_skills(job, root, harnesses, existing, mode, pending=None):
         expected = dict((rel, _sha(data)) for rel, data in files.items())
         for harness in harnesses:
             folder = "%s/%s" % (SKILL_DIR[harness], name)
-            actual = list_folder(os.path.join(root, *folder.split("/")))
+            linked = link_reason(root, folder)
+            if linked:
+                job.errors.append(Problem(
+                    "E-OUTPUT-FOREIGN", "%s: %s; the compiler does not read, write or remove "
+                    "through it" % (folder, linked), folder, harness))
+                continue
+            inner = []
+            actual = list_folder(os.path.join(root, *folder.split("/")), inner)
+            if inner:
+                job.errors.append(Problem(
+                    "E-OUTPUT-FOREIGN", "%s/%s is a symbolic link or a junction; the compiler "
+                    "does not read, write or remove through it" % (folder, inner[0]),
+                    folder, harness))
+                continue
             if mode != "check":
                 reason = skill_overwrite_problem(actual, recorded.get(name, {}).get(harness),
                                                  pending, folder + "/")
@@ -1256,7 +1293,40 @@ def _restore(path, old):
         _write_atomic(path, old)
 
 
-def commit(changes, journal=None, stops=()):
+def _shown_path(path, root):
+    """A path relative to the root with forward slashes (absolute when no root is given)."""
+    if root:
+        try:
+            path = os.path.relpath(path, root)
+        except ValueError:
+            pass
+    return path.replace(os.sep, "/")
+
+
+def link_reason(root, rel):
+    """Why a root-relative path may not be used, or None.
+
+    A symbolic link or a junction at the path or at any parent under the root, or a real
+    path that leaves the root, would let a read, write or removal land outside it.
+    """
+    current = root
+    parts = rel.split("/")
+    for index, part in enumerate(parts):
+        current = os.path.join(current, part)
+        if is_link(current):
+            return "%s is a symbolic link or a junction" % "/".join(parts[:index + 1])
+    real_root = os.path.normcase(os.path.realpath(root))
+    real = os.path.normcase(os.path.realpath(current))
+    try:
+        inside = os.path.commonpath([real_root, real]) == real_root
+    except ValueError:
+        inside = False
+    if not inside:
+        return "it resolves outside the root"
+    return None
+
+
+def commit(changes, journal=None, stops=(), root=None):
     """Write and remove every change of the run as one group; undo all of them on failure.
 
     A change is (path, data, old); data None removes the file, old is what it held (None
@@ -1286,16 +1356,22 @@ def commit(changes, journal=None, stops=()):
             else:
                 _write_atomic(journal[0], journal[2])
     except OSError as exc:
+        failed = []
         for path, old in reversed(done):
             try:
                 _restore(path, old)
             except OSError:
-                pass
+                failed.append(path)
         if journal is not None:
             try:
                 _restore(journal[0], journal[3])
             except OSError:
-                pass
+                failed.append(journal[0])
+        if failed:
+            names = ", ".join(_shown_path(path, root) for path in failed)
+            raise WriteFailure("write failed (%s); the rollback is incomplete, %d file(s) "
+                               "could not be restored: %s"
+                               % (exc.strerror or exc, len(failed), names))
         raise WriteFailure("write failed (%s); every file of this run was rolled back"
                            % (exc.strerror or exc))
 
@@ -1339,6 +1415,12 @@ def plan_orphans(existing, good, root, mode, pending):
                     "is not its output path; the compiler does not remove it"
                     % (rel, item["name"]), rel, harness))
                 continue
+            linked = link_reason(root, rel)
+            if linked:
+                problems.append(Problem(
+                    "E-OUTPUT-FOREIGN", "%s: %s; the compiler does not remove through it"
+                    % (rel, linked), rel, harness))
+                continue
             data = _read_bytes(os.path.join(root, *rel.split("/")))
             if data is None:
                 continue
@@ -1362,7 +1444,19 @@ def plan_orphans(existing, good, root, mode, pending):
                     "is not a folder name; the compiler does not remove it" % ascii(name),
                     folder, harness))
                 continue
-            actual = list_folder(os.path.join(root, *folder.split("/")))
+            linked = link_reason(root, folder)
+            if linked:
+                problems.append(Problem(
+                    "E-OUTPUT-FOREIGN", "%s: %s; the compiler does not remove through it"
+                    % (folder, linked), folder, harness))
+                continue
+            inner = []
+            actual = list_folder(os.path.join(root, *folder.split("/")), inner)
+            if inner:
+                problems.append(Problem(
+                    "E-OUTPUT-FOREIGN", "%s/%s is a symbolic link or a junction; the compiler "
+                    "does not remove through it" % (folder, inner[0]), folder, harness))
+                continue
             reason = None if mode == "check" else skill_overwrite_problem(
                 actual, per_harness[harness], pending, folder + "/")
             if reason:
@@ -1428,6 +1522,11 @@ def guard_outputs(job, root, harnesses):
     for harness in harnesses:
         rel = job.files[harness][0]
         path = os.path.join(root, *rel.split("/"))
+        linked = link_reason(root, rel)
+        if linked:
+            job.errors.append(Problem("E-OUTPUT-FOREIGN", "%s: %s; the compiler does not read, "
+                                      "write or remove through it" % (rel, linked), rel, harness))
+            continue
         existing = _read_bytes(path)
         same_file = os.path.exists(path) and os.path.realpath(path) == os.path.realpath(job.path)
         if same_file or (existing is not None and not has_provenance(existing)):
@@ -1609,6 +1708,19 @@ def run(args):
         old = _read_bytes(path)
         if old is not None:
             removals.append((rel, path, old))
+    # Last line of defence: every target, and each folder between the root and it, is checked.
+    unsafe = []
+    for rel in sorted(set([item[1] for item in changes] + [item[0] for item in removals])):
+        linked = link_reason(root, rel)
+        if linked:
+            unsafe.append(Problem("E-OUTPUT-FOREIGN", "%s: %s; the compiler does not write or "
+                                  "remove through it" % (rel, linked), rel))
+    if unsafe:
+        for problem in unsafe:
+            result["errors"].append(problem.record())
+        for job in jobs:
+            result["agents"].append(_row(job, "skipped"))
+        return _finish(args, result)
     if mode == "compile":
         writes = [(path, data, old) for _, _, path, data, old in changes]
         steps = writes + [(path, None, old) for _, path, old in removals] \
@@ -1616,7 +1728,7 @@ def run(args):
         try:
             commit(steps, journal_for(pending, pending_path, changes, records, dropped_skills),
                    tuple(os.path.join(root, *d.split("/"))
-                         for d in list(SKILL_DIR.values()) + list(AGENT_DIR.values())))
+                         for d in list(SKILL_DIR.values()) + list(AGENT_DIR.values())), root)
         except WriteFailure as exc:
             result["errors"].append({"code": "E-WRITE-FAILED", "message": str(exc),
                                      "path": result["report"]})

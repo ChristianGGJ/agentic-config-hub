@@ -1876,6 +1876,226 @@ class TestRemovalAndRecovery(CompilerCase):
         self.assertEqual(self.go(src, skills, root, "--check")[0], 0)
 
 
+class TestRollbackAndLinks(CompilerCase):
+    """HUB-TLG-110: a failed restore is named; a link or junction under the root is refused."""
+
+    def prepared(self):
+        base = self.scratch()
+        src, skills, root = (os.path.join(base, n) for n in ("src", "skills", "out"))
+        shutil.copytree(SOURCES, src)
+        shutil.copytree(SKILLS, skills)
+        self.assertEqual(self.go(src, skills, root)[0], 0)
+        return base, src, skills, root
+
+    def go(self, src, skills, root, *extra):
+        return self.compile(src, root, "--skills-dir", skills, *extra)[:2]
+
+    def make_link(self, link, target):
+        """A directory junction on Windows (no privilege needed), a symlink elsewhere."""
+        if os.name == "nt":
+            proc = subprocess.run(["cmd", "/c", "mklink", "/J", link, target],
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            made = proc.returncode == 0
+        else:
+            try:
+                os.symlink(target, link, target_is_directory=True)
+                made = True
+            except (OSError, NotImplementedError):
+                made = False
+        if not made:
+            self.skipTest("cannot create a directory link on this machine")
+        self.addCleanup(self.unlink, link)
+
+    @staticmethod
+    def unlink(link):
+        if os.path.lexists(link):
+            try:
+                os.rmdir(link)
+            except OSError:
+                os.remove(link)
+
+    def linked_skill(self):
+        """A compiled root whose .claude/skills/fx-skill is a link to an identical outside copy."""
+        base, src, skills, root = self.prepared()
+        folder = os.path.join(root, ".claude", "skills", "fx-skill")
+        outside = os.path.join(base, "outside", "fx-skill")
+        shutil.copytree(folder, outside)
+        shutil.rmtree(folder)
+        self.make_link(folder, outside)
+        return base, src, skills, root, folder, outside
+
+    def test_a_failed_restore_is_named_and_the_rollback_is_not_claimed(self):
+        base, src, skills, root = self.prepared()
+        with open(os.path.join(skills, "fx-skill", "SKILL.md"), "ab") as handle:
+            handle.write(b"\nChanged.\n")
+        real = ac._write_atomic
+        state = {"count": 0, "first": None}
+
+        def patched(path, data):
+            if not path.endswith(ac.PENDING_SUFFIX):
+                state["count"] += 1
+                if state["count"] == 1:
+                    state["first"] = path
+                elif state["count"] == 2:
+                    raise OSError(13, "injected write failure")
+                elif path == state["first"]:
+                    raise OSError(13, "injected restore failure")
+            real(path, data)
+
+        with mock.patch.object(ac, "_write_atomic", patched):
+            code, result = self.go(src, skills, root)
+        self.assertEqual(code, 1)
+        self.assertError(result, "E-WRITE-FAILED")
+        message = [e["message"] for e in result["errors"] if e["code"] == "E-WRITE-FAILED"][0]
+        rel = os.path.relpath(state["first"], root).replace(os.sep, "/")
+        self.assertIn(rel, message)
+        self.assertIn("incomplete", message)
+        self.assertNotIn("every file of this run was rolled back", message)
+
+    def test_a_complete_rollback_keeps_its_message(self):
+        base, src, skills, root = self.prepared()
+        with open(os.path.join(skills, "fx-skill", "SKILL.md"), "ab") as handle:
+            handle.write(b"\nChanged.\n")
+        real = ac._write_atomic
+        count = [0]
+
+        def patched(path, data):
+            count[0] += 1
+            if count[0] == 2:
+                raise OSError(13, "injected write failure")
+            real(path, data)
+
+        with mock.patch.object(ac, "_write_atomic", patched):
+            code, result = self.go(src, skills, root)
+        self.assertEqual(code, 1)
+        message = [e["message"] for e in result["errors"] if e["code"] == "E-WRITE-FAILED"][0]
+        self.assertIn("every file of this run was rolled back", message)
+        self.assertNotIn("incomplete", message)
+
+    def test_a_linked_skill_folder_is_refused_and_nothing_behind_it_changes(self):
+        base, src, skills, root, folder, outside = self.linked_skill()
+        os.remove(os.path.join(skills, "fx-skill", "references", "notes.md"))
+        before = digest_tree(outside)
+        for extra in ((), ("--check",)):
+            code, result = self.go(src, skills, root, *extra)
+            self.assertEqual(code, 1, extra)
+            self.assertError(result, "E-OUTPUT-FOREIGN", ".claude/skills/fx-skill", "claude-code")
+            self.assertEqual(digest_tree(outside), before)
+            self.assertTrue(os.path.lexists(folder))
+
+    def test_a_linked_recorded_skill_folder_is_not_removed_through_the_link(self):
+        base, src, skills, root, folder, outside = self.linked_skill()
+        for name in sorted(os.listdir(src)):
+            if "fx-skill" in read_bytes(os.path.join(src, name)).decode("ascii"):
+                os.remove(os.path.join(src, name))
+        before = digest_tree(outside)
+        code, result = self.go(src, skills, root)
+        self.assertEqual(code, 1)
+        self.assertError(result, "E-OUTPUT-FOREIGN", ".claude/skills/fx-skill", "claude-code")
+        self.assertEqual(digest_tree(outside), before)
+        self.assertTrue(os.path.lexists(folder))
+
+    def test_a_linked_parent_of_an_agent_output_is_refused(self):
+        base, src, skills, root = self.prepared()
+        agents = os.path.join(root, ".claude", "agents")
+        outside = os.path.join(base, "outside-agents")
+        shutil.copytree(agents, outside)
+        shutil.rmtree(agents)
+        self.make_link(agents, outside)
+        before = digest_tree(outside)
+        code, result = self.go(src, skills, root)
+        self.assertEqual(code, 1)
+        self.assertTrue(any(e["code"] == "E-OUTPUT-FOREIGN" for e in result["errors"]))
+        self.assertEqual(digest_tree(outside), before)
+        self.assertTrue(os.path.lexists(agents))
+
+    def linked_subfolder(self):
+        """A compiled root whose .claude/skills/fx-skill/references is a link to an outside copy."""
+        base, src, skills, root = self.prepared()
+        sub = os.path.join(root, ".claude", "skills", "fx-skill", "references")
+        outside = os.path.join(base, "outside-references")
+        shutil.copytree(sub, outside)
+        shutil.rmtree(sub)
+        self.make_link(sub, outside)
+        return base, src, skills, root, sub, outside
+
+    def test_a_link_below_a_recorded_skill_folder_is_refused_and_nothing_behind_it_changes(self):
+        base, src, skills, root, sub, outside = self.linked_subfolder()
+        os.remove(os.path.join(skills, "fx-skill", "references", "notes.md"))
+        before = digest_tree(outside)
+        for extra in ((), ("--check",)):
+            code, result = self.go(src, skills, root, *extra)
+            self.assertEqual(code, 1, extra)
+            self.assertError(result, "E-OUTPUT-FOREIGN", ".claude/skills/fx-skill", "claude-code")
+            self.assertEqual(digest_tree(outside), before)
+            self.assertTrue(os.path.lexists(sub))
+
+    def test_a_link_below_a_recorded_skill_folder_is_not_removed_through_with_the_skill(self):
+        base, src, skills, root, sub, outside = self.linked_subfolder()
+        for name in sorted(os.listdir(src)):
+            if "fx-skill" in read_bytes(os.path.join(src, name)).decode("ascii"):
+                os.remove(os.path.join(src, name))
+        before = digest_tree(outside)
+        code, result = self.go(src, skills, root)
+        self.assertEqual(code, 1)
+        self.assertError(result, "E-OUTPUT-FOREIGN", ".claude/skills/fx-skill", "claude-code")
+        self.assertEqual(digest_tree(outside), before)
+        self.assertTrue(os.path.lexists(sub))
+
+    def test_a_link_pointing_inside_the_root_is_refused_with_and_without_isjunction(self):
+        for label, patched in (("isjunction as is", False), ("isjunction removed", True)):
+            base, src, skills, root = self.prepared()
+            folder = os.path.join(root, ".claude", "skills", "fx-skill")
+            inside = os.path.join(root, "mirror", "fx-skill")
+            shutil.copytree(folder, inside)
+            shutil.rmtree(folder)
+            self.make_link(folder, inside)
+            os.remove(os.path.join(skills, "fx-skill", "references", "notes.md"))
+            before = digest_tree(inside)
+            if patched:
+                with mock.patch.object(os.path, "isjunction", None, create=True):
+                    code, result = self.go(src, skills, root)
+            else:
+                code, result = self.go(src, skills, root)
+            self.assertEqual(code, 1, label)
+            self.assertError(result, "E-OUTPUT-FOREIGN", ".claude/skills/fx-skill", "claude-code")
+            self.assertEqual(digest_tree(inside), before, label)
+            self.assertTrue(os.path.lexists(folder), label)
+
+    def test_a_link_in_a_source_skill_folder_is_never_entered(self):
+        base, src, skills, root = self.prepared()
+        outside = os.path.join(base, "outside-source")
+        os.makedirs(outside)
+        with open(os.path.join(outside, "secret.md"), "wb") as handle:
+            handle.write(b"not part of the skill\n")
+        self.make_link(os.path.join(skills, "fx-skill", "linked"), outside)
+        code, result = self.go(src, skills, root)
+        self.assertEqual(code, 0, result)
+        self.assertFalse(os.path.exists(os.path.join(root, ".claude", "skills", "fx-skill",
+                                                     "linked")))
+
+    def test_is_link_is_false_for_plain_paths_and_true_for_a_link(self):
+        base, src, skills, root = self.prepared()
+        self.assertFalse(ac.is_link(os.path.join(root, ".claude", "skills", "fx-skill")))
+        self.assertFalse(ac.is_link(os.path.join(root, "not-yet")))
+        outside = os.path.join(base, "elsewhere")
+        os.makedirs(outside)
+        link = os.path.join(root, "linked")
+        self.make_link(link, outside)
+        self.assertTrue(ac.is_link(link))
+        with mock.patch.object(os.path, "isjunction", None, create=True):
+            self.assertTrue(ac.is_link(link))
+
+    def test_link_reason_is_none_for_plain_folders_and_names_a_link(self):
+        base, src, skills, root = self.prepared()
+        self.assertIsNone(ac.link_reason(root, ".claude/skills/fx-skill"))
+        self.assertIsNone(ac.link_reason(root, ".claude/skills/not-yet"))
+        outside = os.path.join(base, "elsewhere")
+        os.makedirs(outside)
+        self.make_link(os.path.join(root, "linked"), outside)
+        self.assertIn("linked", ac.link_reason(root, "linked/inner/file.md"))
+
+
 class TestCorrectionRules(CompilerCase):
     """R-03, R-05, Q5 and Q8 of correction pass 1."""
 
