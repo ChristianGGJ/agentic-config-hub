@@ -146,6 +146,63 @@ class TestFileLevelRules(unittest.TestCase):
             'LIMIT = 3\n'), set())
 
 
+class TestC2OnParserSubclasses(unittest.TestCase):
+    """A subclass of argparse.ArgumentParser satisfies C2 when it is called."""
+
+    TAIL = ('    p.add_argument("--json", action="store_true", help="json")\n'
+            '    p.parse_args()\n\n\nif __name__ == "__main__":\n    main()\n')
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="linter-")
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _rules(self, source):
+        path = os.path.join(self.tmp, "sample.py")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(source)
+        findings, _notes, _meta = L.check_file(path, REPO_ROOT)
+        return {f.rule for f in findings}
+
+    def test_dotted_base_satisfies_c2(self):
+        self.assertNotIn("C2", self._rules(
+            '"""Tool."""\nimport argparse\n\n\nclass P(argparse.ArgumentParser):\n'
+            '    pass\n\n\ndef main():\n    p = P(description="x")\n' + self.TAIL))
+
+    def test_from_import_base_satisfies_c2(self):
+        self.assertNotIn("C2", self._rules(
+            '"""Tool."""\nfrom argparse import ArgumentParser\n\n\n'
+            'class P(ArgumentParser):\n    pass\n\n\n'
+            'def main():\n    p = P(description="x")\n' + self.TAIL))
+
+    def test_two_level_subclass_satisfies_c2(self):
+        self.assertNotIn("C2", self._rules(
+            '"""Tool."""\nimport argparse\n\n\nclass A(argparse.ArgumentParser):\n'
+            '    pass\n\n\nclass B(A):\n    pass\n\n\n'
+            'def main():\n    p = B(description="x")\n' + self.TAIL))
+
+    def test_subclass_defined_inside_a_function_satisfies_c2(self):
+        self.assertNotIn("C2", self._rules(
+            '"""Tool."""\nimport argparse\n\n\ndef main():\n'
+            '    class _P(argparse.ArgumentParser):\n        pass\n'
+            '    p = _P(description="x")\n' + self.TAIL))
+
+    def test_class_without_a_parser_base_still_fires_c2(self):
+        self.assertIn("C2", self._rules(
+            '"""Tool."""\nimport sys\n\n\nclass P(object):\n'
+            '    def add_argument(self, *a, **k):\n        pass\n\n\n'
+            'def main():\n    p = P()\n    p.add_argument("--json")\n'
+            '    sys.exit(0)\n\n\nif __name__ == "__main__":\n    main()\n'))
+
+    def test_subclass_never_called_still_fires_c2(self):
+        self.assertIn("C2", self._rules(
+            '"""Tool."""\nimport argparse\nimport sys\n\n\n'
+            'class P(argparse.ArgumentParser):\n    pass\n\n\n'
+            'def main():\n    print("--json")\n    sys.exit(0)\n\n\n'
+            'if __name__ == "__main__":\n    main()\n'))
+
+
 class TestTheRepositoryItselfIsClean(unittest.TestCase):
     """The gate must be green on the repository it guards.
 

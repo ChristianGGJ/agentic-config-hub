@@ -101,6 +101,9 @@ def check_script_contract(repo_root):
     ASCII-safe output. Before the Phase 3 audit (finding F1) none of those was
     checked anywhere, so this gate reported PASS on files it had only parsed.
 
+    One linter run covers scripts/, mcp_servers/, tests/ and every skills/*/scripts/
+    folder that exists, so a skill's tooling is judged by the same contract.
+
     Errors fail the gate. Warnings (C7 normalization debt) are reported and do not.
     """
     linter = repo_root / "scripts" / "script_contract_linter.py"
@@ -109,6 +112,9 @@ def check_script_contract(repo_root):
 
     targets = [str(repo_root / d) for d in ("scripts", "mcp_servers", "tests")
                if (repo_root / d).is_dir()]
+    skills_dir = repo_root / "skills"
+    if skills_dir.is_dir():
+        targets += [str(p) for p in sorted(skills_dir.glob("*/scripts")) if p.is_dir()]
     cmd = [sys.executable, str(linter)] + targets + ["--json"]
     code, stdout, stderr = run_command(cmd)
     try:

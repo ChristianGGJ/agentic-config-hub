@@ -306,6 +306,47 @@ def _dotted(node):
     return ()
 
 
+def _parser_class_names(tree):
+    """Names of classes in this module that derive from argparse.ArgumentParser.
+
+    A tool that builds its parser as `class P(argparse.ArgumentParser)` and calls
+    `P(...)` has an argparse CLI. Resolution is by name within one module, at any
+    nesting depth, directly or through another such class. Nothing is imported or run.
+    """
+    module_aliases = set()   # names bound to the argparse module
+    parser_aliases = set()   # names bound to argparse.ArgumentParser itself
+    classes = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name == "argparse":
+                    module_aliases.add(alias.asname or "argparse")
+        elif isinstance(node, ast.ImportFrom):
+            if node.module == "argparse" and not node.level:
+                for alias in node.names:
+                    if alias.name == "ArgumentParser":
+                        parser_aliases.add(alias.asname or "ArgumentParser")
+        elif isinstance(node, ast.ClassDef):
+            classes.append(node)
+
+    def is_parser_base(base, known):
+        dotted = _dotted(base)
+        if len(dotted) == 1:
+            return dotted[0] in parser_aliases or dotted[0] in known
+        return (len(dotted) == 2 and dotted[0] in module_aliases
+                and dotted[1] == "ArgumentParser")
+
+    known = set()
+    changed = True
+    while changed:
+        changed = False
+        for cls in classes:
+            if cls.name not in known and any(is_parser_base(b, known) for b in cls.bases):
+                known.add(cls.name)
+                changed = True
+    return known
+
+
 def check_file(path, repo_root):
     """Return (findings, notes, meta) for one Python file."""
     findings = []
@@ -325,6 +366,7 @@ def check_file(path, repo_root):
     local = _local_module_names(path, repo_root)
     stdlib = stdlib_names()
 
+    parser_classes = _parser_class_names(tree)
     has_argparse = False
     has_json_flag = False
     has_main_guard = False
@@ -362,7 +404,8 @@ def check_file(path, repo_root):
         # --- C2 / C3 / C5 on calls ------------------------------------------
         elif isinstance(node, ast.Call):
             dotted = _dotted(node.func)
-            if dotted and dotted[-1] == "ArgumentParser":
+            if dotted and (dotted[-1] == "ArgumentParser"
+                           or (len(dotted) == 1 and dotted[0] in parser_classes)):
                 has_argparse = True
             if dotted and dotted[-1] == "add_argument":
                 for arg in node.args:
