@@ -55,6 +55,7 @@ Usage:
 
 import argparse
 import ast
+import glob
 import json
 import os
 import re
@@ -656,6 +657,27 @@ def check_file(path, repo_root):
     return findings, notes, meta
 
 
+def expand_targets(targets):
+    """Expand glob targets and reject missing ones.
+
+    Returns (expanded, error). Under cmd and PowerShell the shell does not expand
+    a glob, so the linter does it; a target that matches nothing is an error, not
+    a silent zero-file run.
+    """
+    expanded = []
+    for target in targets:
+        if any(ch in target for ch in "*?["):
+            matches = sorted(glob.glob(target))
+            if not matches:
+                return [], "target pattern matches nothing: %s" % target
+            expanded.extend(matches)
+        elif not os.path.exists(target):
+            return [], "target does not exist: %s" % target
+        else:
+            expanded.append(target)
+    return expanded, ""
+
+
 def collect_files(targets):
     files = []
     for target in targets:
@@ -689,7 +711,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    files = collect_files(args.targets)
+    targets, target_error = expand_targets(args.targets)
+    if target_error:
+        sys.stderr.write("error: %s\n" % target_error)
+        return 2
+    files = collect_files(targets)
 
     results = []
     total = 0

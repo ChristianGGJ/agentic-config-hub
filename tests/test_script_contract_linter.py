@@ -15,6 +15,9 @@ once failed silently is worth a regression test in the exact shape it failed.
 Python 3.8+ standard library only.
 """
 
+import contextlib
+import io
+import json
 import os
 import shutil
 import sys
@@ -201,6 +204,42 @@ class TestC2OnParserSubclasses(unittest.TestCase):
             'class P(argparse.ArgumentParser):\n    pass\n\n\n'
             'def main():\n    print("--json")\n    sys.exit(0)\n\n\n'
             'if __name__ == "__main__":\n    main()\n'))
+
+
+class TestTargetsAreNeverDropped(unittest.TestCase):
+    """A target the shell did not expand, or that does not exist, is not a pass."""
+
+    def run_main(self, argv):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = L.main(argv)
+        return code, out.getvalue(), err.getvalue()
+
+    def test_missing_target_exits_2_with_one_line(self):
+        code, _out, err = self.run_main(
+            [os.path.join(REPO_ROOT, "no_such_folder_here"), "--json"])
+        self.assertEqual(code, 2)
+        self.assertEqual(len(err.strip().splitlines()), 1)
+
+    def test_glob_matching_nothing_exits_2(self):
+        code, _out, err = self.run_main(
+            [os.path.join(REPO_ROOT, "no_such_dir_*", "scripts", ""), "--json"])
+        self.assertEqual(code, 2)
+        self.assertTrue(err.strip())
+
+    def test_glob_is_expanded_by_the_linter(self):
+        tmp = tempfile.mkdtemp()
+        try:
+            for name in ("a", "b"):
+                os.makedirs(os.path.join(tmp, name, "scripts"))
+                with open(os.path.join(tmp, name, "scripts", "t.py"), "w") as fh:
+                    fh.write('"""T."""\nX = 1\n')
+            code, out, _err = self.run_main(
+                [os.path.join(tmp, "*", "scripts", ""), "--json"])
+        finally:
+            shutil.rmtree(tmp)
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["files_checked"], 2)
 
 
 class TestTheRepositoryItselfIsClean(unittest.TestCase):
