@@ -2,7 +2,7 @@
 """
 autoresearch-agent: Experiment Runner
 
-Executes a single experiment iteration. The AI agent is the loop —
+Executes a single experiment iteration. The AI agent is the loop -
 it calls this script repeatedly. The script handles evaluation,
 metric parsing, keep/discard decisions, and git rollback on failure.
 
@@ -13,6 +13,9 @@ Usage:
 """
 
 import argparse
+import contextlib
+import io
+import json
 import statistics
 import subprocess
 import sys
@@ -89,7 +92,7 @@ def get_best_metric(experiment_dir, direction):
 def run_evaluation(project_root, eval_cmd, time_budget_minutes, log_file):
     """Run evaluation with time limit. Output goes to log_file.
 
-    Note: shell=True is intentional here — eval_cmd is user-provided and
+    Note: shell=True is intentional here - eval_cmd is user-provided and
     may contain pipes, redirects, or chained commands.
     """
     hard_limit = time_budget_minutes * 60 * 2.5
@@ -347,8 +350,32 @@ def main():
                         help="Bypass the clean-working-tree safety check (unsafe)")
     parser.add_argument("--allow-extra-files", action="store_true",
                         help="Bypass the one-file-per-commit safety check")
+    parser.add_argument("--json", action="store_true",
+                        help="Print the result as one JSON object on stdout")
     args = parser.parse_args()
 
+    if not args.json:
+        run_cli(args)
+        return
+
+    buf = io.StringIO()
+    code = 0
+    status = None
+    with contextlib.redirect_stdout(buf):
+        try:
+            status = run_cli(args)
+        except SystemExit as exc:
+            code = exc.code if isinstance(exc.code, int) else 1
+    lines = [ln.strip() for ln in buf.getvalue().splitlines() if ln.strip()]
+    if code:
+        print(json.dumps({"error": "; ".join(lines) or "failed"}))
+    else:
+        print(json.dumps({"experiment": args.experiment, "status": status, "output": lines}))
+    sys.exit(code)
+
+
+def run_cli(args):
+    """Run the experiment named by the parsed arguments; returns the run status."""
     project_root = Path(args.path).resolve()
     root = find_autoresearch_root()
 
@@ -378,8 +405,8 @@ def main():
     print(f"  Mode: {'dry-run' if args.dry_run else 'single'}")
 
     exp_num = get_experiment_count(experiment_dir) + 1
-    run_single(project_root, experiment_dir, config, exp_num, args.dry_run,
-               args.description, args.allow_dirty, args.allow_extra_files)
+    return run_single(project_root, experiment_dir, config, exp_num, args.dry_run,
+                      args.description, args.allow_dirty, args.allow_extra_files)
 
 
 if __name__ == "__main__":

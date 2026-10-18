@@ -51,6 +51,10 @@ import datetime as dt
 from pathlib import Path
 from typing import Dict, List, Any, Optional, Tuple
 
+SCRIPT_CONTRACT_EXEMPT = {
+    "C1": "yaml is an optional import; without PyYAML the stdlib _YamlStub parses simple key: value frontmatter",
+}
+
 
 class ValidationError(Exception):
     """Custom exception for validation errors"""

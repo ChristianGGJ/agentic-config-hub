@@ -12,12 +12,25 @@ Usage:
 """
 
 import argparse
+import contextlib
+import io
 import json
 import os
 import re
 import subprocess
 import sys
 from datetime import datetime
+
+JSON_MODE = False
+
+
+def fail(message):
+    """Report an error (stderr, or {"error": ...} on stdout with --json) and exit 1."""
+    if JSON_MODE:
+        print(json.dumps({"error": message}))
+    else:
+        print(f"Error: {message}", file=sys.stderr)
+    sys.exit(1)
 
 
 def run_git(*args):
@@ -134,7 +147,10 @@ def show_status(session_id, output_format="table"):
     """Show per-agent branch status for a session."""
     branches = get_hub_branches(session_id)
     if not branches:
-        print(f"No branches found for session {session_id}")
+        if output_format == "json":
+            print(json.dumps({"session": session_id, "agents": []}, indent=2))
+        else:
+            print(f"No branches found for session {session_id}")
         return
 
     frontier = detect_frontier(session_id)
@@ -187,7 +203,7 @@ def show_status(session_id, output_format="table"):
 def run_demo():
     """Show demo output."""
     print("=" * 60)
-    print("AgentHub DAG Analyzer — Demo Mode")
+    print("AgentHub DAG Analyzer - Demo Mode")
     print("=" * 60)
     print()
 
@@ -211,7 +227,7 @@ def run_demo():
     print()
 
     print("--- DAG Graph ---")
-    print("* abc1234 (hub/20260317-143022/agent-2/attempt-1) Replaced O(n²) with hash map")
+    print("* abc1234 (hub/20260317-143022/agent-2/attempt-1) Replaced O(n^2) with hash map")
     print("* def5678 Added benchmark tests")
     print("| * ghi9012 (hub/20260317-143022/agent-1/attempt-1) Added caching layer")
     print("| * jkl3456 Refactored data access")
@@ -235,12 +251,25 @@ def main():
                         help="Filter by session ID")
     parser.add_argument("--format", choices=["table", "json"], default="table",
                         help="Output format (default: table)")
+    parser.add_argument("--json", action="store_true",
+                        help="Machine-readable JSON output (alias of --format json)")
     parser.add_argument("--demo", action="store_true",
                         help="Show demo output")
     args = parser.parse_args()
 
+    global JSON_MODE
+    if args.json:
+        args.format = "json"
+    JSON_MODE = args.format == "json"
+
     if args.demo:
-        run_demo()
+        if JSON_MODE:
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                run_demo()
+            print(json.dumps({"demo": True, "output": buf.getvalue().splitlines()}, indent=2))
+        else:
+            run_demo()
         return
 
     if not any([args.frontier, args.graph, args.status]):
@@ -266,8 +295,7 @@ def main():
 
     if args.status:
         if not args.session:
-            print("Error: --session required with --status", file=sys.stderr)
-            sys.exit(1)
+            fail("--session required with --status")
         show_status(args.session, args.format)
 
 

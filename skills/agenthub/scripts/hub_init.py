@@ -14,10 +14,25 @@ Usage:
 """
 
 import argparse
+import contextlib
+import io
 import json
 import os
 import sys
 from datetime import datetime, timezone
+
+JSON_MODE = False
+
+
+def fail(message, usage=None):
+    """Report an error (stderr, or {"error": ...} on stdout with --json) and exit 1."""
+    if JSON_MODE:
+        print(json.dumps({"error": message}))
+    else:
+        print(f"Error: {message}", file=sys.stderr)
+        if usage:
+            print(usage, file=sys.stderr)
+    sys.exit(1)
 
 
 def generate_session_id():
@@ -130,7 +145,7 @@ def get_current_branch():
 def run_demo():
     """Show a demo of what hub_init creates."""
     print("=" * 60)
-    print("AgentHub Init — Demo Mode")
+    print("AgentHub Init - Demo Mode")
     print("=" * 60)
     print()
     print("Session ID: 20260317-143022")
@@ -142,16 +157,16 @@ def run_demo():
     print()
     print("Directory structure created:")
     print("  .agenthub/")
-    print("  ├── .gitignore")
-    print("  ├── sessions/")
-    print("  │   └── 20260317-143022/")
-    print("  │       ├── config.yaml")
-    print("  │       └── state.json")
-    print("  └── board/")
-    print("      ├── _index.json")
-    print("      ├── dispatch/")
-    print("      ├── progress/")
-    print("      └── results/")
+    print("  +-- .gitignore")
+    print("  +-- sessions/")
+    print("  |   `-- 20260317-143022/")
+    print("  |       +-- config.yaml")
+    print("  |       `-- state.json")
+    print("  `-- board/")
+    print("      +-- _index.json")
+    print("      +-- dispatch/")
+    print("      +-- progress/")
+    print("      `-- results/")
     print()
     print("config.yaml:")
     print('  session_id: 20260317-143022')
@@ -185,25 +200,34 @@ def main():
                         help="Base branch (default: current branch)")
     parser.add_argument("--format", choices=["text", "json"], default="text",
                         help="Output format (default: text)")
+    parser.add_argument("--json", action="store_true",
+                        help="Machine-readable JSON output (alias of --format json)")
     parser.add_argument("--demo", action="store_true",
                         help="Show demo output without creating files")
     args = parser.parse_args()
 
+    global JSON_MODE
+    if args.json:
+        args.format = "json"
+    JSON_MODE = args.format == "json"
+
     if args.demo:
-        run_demo()
+        if JSON_MODE:
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                run_demo()
+            print(json.dumps({"demo": True, "output": buf.getvalue().splitlines()}, indent=2))
+        else:
+            run_demo()
         return
 
     if not args.task:
-        print("Error: --task is required", file=sys.stderr)
-        print("Usage: hub_init.py --task 'description' [--agents N] "
-              "[--eval 'cmd'] [--metric name] [--direction lower|higher]",
-              file=sys.stderr)
-        sys.exit(1)
+        fail("--task is required",
+             usage="Usage: hub_init.py --task 'description' [--agents N] "
+                   "[--eval 'cmd'] [--metric name] [--direction lower|higher]")
 
     if not validate_git_repo():
-        print("Error: Not a git repository. AgentHub requires git.",
-              file=sys.stderr)
-        sys.exit(1)
+        fail("Not a git repository. AgentHub requires git.")
 
     base_branch = args.base_branch or get_current_branch()
     base_path = ".agenthub"

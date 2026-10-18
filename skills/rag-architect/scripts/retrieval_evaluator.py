@@ -16,6 +16,8 @@ No external dependencies - uses only Python standard library.
 """
 
 import argparse
+import contextlib
+import io
 import json
 import math
 import os
@@ -375,18 +377,18 @@ class RetrievalEvaluator:
         # Performance assessment
         summary += f"\nPerformance Assessment:\n"
         if p1 >= 0.7:
-            summary += "✓ Excellent precision - most queries return relevant results first\n"
+            summary += "[OK] Excellent precision - most queries return relevant results first\n"
         elif p1 >= 0.5:
-            summary += "○ Good precision - many queries return relevant results first\n"
+            summary += "[GOOD] Good precision - many queries return relevant results first\n"
         else:
-            summary += "✗ Poor precision - few queries return relevant results first\n"
+            summary += "[FAIL] Poor precision - few queries return relevant results first\n"
         
         if r5 >= 0.8:
-            summary += "✓ Excellent recall - finding most relevant documents\n"
+            summary += "[OK] Excellent recall - finding most relevant documents\n"
         elif r5 >= 0.6:
-            summary += "○ Good recall - finding many relevant documents\n"
+            summary += "[GOOD] Good recall - finding many relevant documents\n"
         else:
-            summary += "✗ Poor recall - missing many relevant documents\n"
+            summary += "[FAIL] Poor recall - missing many relevant documents\n"
         
         return summary
 
@@ -521,8 +523,29 @@ def main():
                        help='File extensions to include from corpus')
     parser.add_argument('--verbose', '-v', action='store_true', help='Verbose output')
     
+    parser.add_argument('--json', action='store_true',
+                       help='Print the full results as one JSON object on stdout')
+
     args = parser.parse_args()
-    
+
+    if args.json:
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                queries = load_queries(args.queries)
+                ground_truth = load_ground_truth(args.ground_truth)
+                documents = load_corpus(args.corpus, args.extensions)
+                results = RetrievalEvaluator().evaluate(queries, ground_truth, TFIDFRetriever(documents),
+                                                        args.k_values)
+            results['recommendations'] = generate_recommendations(results)
+            if args.output:
+                with open(args.output, 'w') as f:
+                    json.dump(results, f, indent=2)
+            print(json.dumps(results, indent=2))
+        except Exception as e:
+            print(json.dumps({"error": str(e)}))
+            return 1
+        return 0
+
     try:
         # Load data
         print("Loading evaluation data...")

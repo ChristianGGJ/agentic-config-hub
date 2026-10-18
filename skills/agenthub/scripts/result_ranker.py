@@ -14,11 +14,24 @@ Usage:
 """
 
 import argparse
+import contextlib
+import io
 import json
 import os
 import re
 import subprocess
 import sys
+
+JSON_MODE = False
+
+
+def fail(message):
+    """Report an error (stderr, or {"error": ...} on stdout with --json) and exit 1."""
+    if JSON_MODE:
+        print(json.dumps({"error": message}))
+    else:
+        print(f"Error: {message}", file=sys.stderr)
+    sys.exit(1)
 
 
 def run_git(*args):
@@ -37,8 +50,7 @@ def get_session_config(session_id):
     """Load session config."""
     config_path = os.path.join(".agenthub", "sessions", session_id, "config.yaml")
     if not os.path.exists(config_path):
-        print(f"Error: Session {session_id} not found", file=sys.stderr)
-        sys.exit(1)
+        fail(f"Session {session_id} not found")
 
     config = {}
     with open(config_path) as f:
@@ -163,7 +175,7 @@ def rank_by_metric(results, direction="lower"):
 def run_demo():
     """Show demo ranking output."""
     print("=" * 60)
-    print("AgentHub Result Ranker — Demo Mode")
+    print("AgentHub Result Ranker - Demo Mode")
     print("=" * 60)
     print()
     print("Session: 20260317-143022")
@@ -175,7 +187,7 @@ def run_demo():
     header = f"{'RANK':<6} {'AGENT':<10} {'METRIC':<10} {'DELTA':<10} {'FILES':<7} {'SUMMARY'}"
     print(header)
     print("-" * 75)
-    print(f"{'1':<6} {'agent-2':<10} {'142ms':<10} {'-38ms':<10} {'2':<7} Replaced O(n²) with hash map lookup")
+    print(f"{'1':<6} {'agent-2':<10} {'142ms':<10} {'-38ms':<10} {'2':<7} Replaced O(n^2) with hash map lookup")
     print(f"{'2':<6} {'agent-1':<10} {'165ms':<10} {'-15ms':<10} {'3':<7} Added caching layer")
     print(f"{'3':<6} {'agent-3':<10} {'190ms':<10} {'+10ms':<10} {'1':<7} Minor loop optimizations")
     print()
@@ -203,23 +215,38 @@ def main():
                         help="Show diff statistics per agent (no eval cmd needed)")
     parser.add_argument("--format", choices=["table", "json"], default="table",
                         help="Output format (default: table)")
+    parser.add_argument("--json", action="store_true",
+                        help="Machine-readable JSON output (alias of --format json)")
     parser.add_argument("--demo", action="store_true",
                         help="Show demo output")
     args = parser.parse_args()
 
+    global JSON_MODE
+    if args.json:
+        args.format = "json"
+    JSON_MODE = args.format == "json"
+
     if args.demo:
-        run_demo()
+        if JSON_MODE:
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                run_demo()
+            print(json.dumps({"demo": True, "output": buf.getvalue().splitlines()}, indent=2))
+        else:
+            run_demo()
         return
 
     if not args.session:
-        print("Error: --session is required", file=sys.stderr)
-        sys.exit(1)
+        fail("--session is required")
 
     config = get_session_config(args.session)
     branches = get_hub_branches(args.session)
 
     if not branches:
-        print(f"No branches found for session {args.session}")
+        if JSON_MODE:
+            print(json.dumps({"session": args.session, "results": []}, indent=2))
+        else:
+            print(f"No branches found for session {args.session}")
         return
 
     eval_cmd = args.eval_cmd or config.get("eval_cmd")

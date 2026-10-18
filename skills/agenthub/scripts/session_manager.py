@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """AgentHub session state machine and lifecycle manager.
 
-Manages session states (init → running → evaluating → merged/archived),
+Manages session states (init -> running -> evaluating -> merged/archived),
 lists sessions, and handles cleanup of worktrees and branches.
 
 Usage:
@@ -13,6 +13,8 @@ Usage:
 """
 
 import argparse
+import contextlib
+import io
 import json
 import os
 import subprocess
@@ -21,6 +23,17 @@ from datetime import datetime, timezone
 
 
 SESSIONS_PATH = ".agenthub/sessions"
+
+JSON_MODE = False
+
+
+def fail(message):
+    """Report an error (stderr, or {"error": ...} on stdout with --json) and exit 1."""
+    if JSON_MODE:
+        print(json.dumps({"error": message}))
+    else:
+        print(f"Error: {message}", file=sys.stderr)
+    sys.exit(1)
 
 VALID_STATES = ["init", "running", "evaluating", "merged", "archived"]
 
@@ -81,7 +94,10 @@ def run_git(*args):
 def list_sessions(output_format="text"):
     """List all sessions with their states."""
     if not os.path.isdir(SESSIONS_PATH):
-        print("No sessions found. Run hub_init.py first.")
+        if output_format == "json":
+            print(json.dumps({"sessions": []}, indent=2))
+        else:
+            print("No sessions found. Run hub_init.py first.")
         return
 
     sessions = []
@@ -124,8 +140,7 @@ def show_status(session_id, output_format="text"):
     config = load_config(session_id)
 
     if not state or not config:
-        print(f"Error: Session {session_id} not found", file=sys.stderr)
-        sys.exit(1)
+        fail(f"Session {session_id} not found")
 
     if output_format == "json":
         print(json.dumps({"config": config, "state": state}, indent=2))
@@ -154,42 +169,40 @@ def show_status(session_id, output_format="text"):
                 print(f"    {b.strip()}")
 
 
-def update_state(session_id, new_state):
+def update_state(session_id, new_state, output_format="text"):
     """Transition session to a new state."""
     state = load_state(session_id)
     if not state:
-        print(f"Error: Session {session_id} not found", file=sys.stderr)
-        sys.exit(1)
+        fail(f"Session {session_id} not found")
 
     current = state.get("state", "unknown")
 
     if new_state not in VALID_STATES:
-        print(f"Error: Invalid state '{new_state}'. "
-              f"Valid: {', '.join(VALID_STATES)}", file=sys.stderr)
-        sys.exit(1)
+        fail(f"Invalid state '{new_state}'. Valid: {', '.join(VALID_STATES)}")
 
     valid_next = VALID_TRANSITIONS.get(current, [])
     if new_state not in valid_next:
-        print(f"Error: Cannot transition from '{current}' to '{new_state}'. "
-              f"Valid transitions: {', '.join(valid_next) or 'none (terminal)'}",
-              file=sys.stderr)
-        sys.exit(1)
+        fail(f"Cannot transition from '{current}' to '{new_state}'. "
+             f"Valid transitions: {', '.join(valid_next) or 'none (terminal)'}")
 
     state["state"] = new_state
     save_state(session_id, state)
-    print(f"Session {session_id}: {current} → {new_state}")
+    if output_format == "json":
+        print(json.dumps({"session_id": session_id, "from": current, "to": new_state}, indent=2))
+    else:
+        print(f"Session {session_id}: {current} -> {new_state}")
 
 
-def cleanup_session(session_id):
+def cleanup_session(session_id, output_format="text"):
     """Clean up worktrees and optionally archive branches."""
     config = load_config(session_id)
     if not config:
-        print(f"Error: Session {session_id} not found", file=sys.stderr)
-        sys.exit(1)
+        fail(f"Session {session_id} not found")
 
     # Find and remove worktrees for this session
     worktree_output = run_git("worktree", "list", "--porcelain")
     removed = 0
+    removed_paths = []
     if worktree_output:
         current_path = None
         for line in worktree_output.split("\n"):
@@ -204,16 +217,22 @@ def cleanup_session(session_id):
                     )
                     if result.returncode == 0:
                         removed += 1
-                        print(f"  Removed worktree: {current_path}")
+                        removed_paths.append(current_path)
+                        if output_format != "json":
+                            print(f"  Removed worktree: {current_path}")
                 current_path = None
 
-    print(f"Cleaned up {removed} worktrees for session {session_id}")
+    if output_format == "json":
+        print(json.dumps({"session_id": session_id, "removed": removed,
+                          "worktrees": removed_paths}, indent=2))
+    else:
+        print(f"Cleaned up {removed} worktrees for session {session_id}")
 
 
 def run_demo():
     """Show demo output."""
     print("=" * 60)
-    print("AgentHub Session Manager — Demo Mode")
+    print("AgentHub Session Manager - Demo Mode")
     print("=" * 60)
     print()
 
@@ -248,7 +267,7 @@ def run_demo():
     print("--- State Transitions ---")
     print("Valid transitions:")
     for state, transitions in VALID_TRANSITIONS.items():
-        arrow = " → ".join(transitions) if transitions else "(terminal)"
+        arrow = " -> ".join(transitions) if transitions else "(terminal)"
         print(f"  {state}: {arrow}")
 
 
@@ -268,12 +287,25 @@ def main():
                         help="Remove worktrees and clean up session")
     parser.add_argument("--format", choices=["text", "json"], default="text",
                         help="Output format (default: text)")
+    parser.add_argument("--json", action="store_true",
+                        help="Machine-readable JSON output (alias of --format json)")
     parser.add_argument("--demo", action="store_true",
                         help="Show demo output")
     args = parser.parse_args()
 
+    global JSON_MODE
+    if args.json:
+        args.format = "json"
+    JSON_MODE = args.format == "json"
+
     if args.demo:
-        run_demo()
+        if JSON_MODE:
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                run_demo()
+            print(json.dumps({"demo": True, "output": buf.getvalue().splitlines()}, indent=2))
+        else:
+            run_demo()
         return
 
     if args.list:
@@ -286,13 +318,12 @@ def main():
 
     if args.update:
         if not args.state:
-            print("Error: --update requires --state", file=sys.stderr)
-            sys.exit(1)
-        update_state(args.update, args.state)
+            fail("--update requires --state")
+        update_state(args.update, args.state, args.format)
         return
 
     if args.cleanup:
-        cleanup_session(args.cleanup)
+        cleanup_session(args.cleanup, args.format)
         return
 
     parser.print_help()

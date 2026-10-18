@@ -13,6 +13,8 @@ Usage:
 """
 
 import argparse
+import contextlib
+import io
 import json
 import os
 import re
@@ -22,13 +24,22 @@ from datetime import datetime, timezone
 
 BOARD_PATH = ".agenthub/board"
 
+JSON_MODE = False
+
+
+def fail(message):
+    """Report an error (stderr, or {"error": ...} on stdout with --json) and exit 1."""
+    if JSON_MODE:
+        print(json.dumps({"error": message}))
+    else:
+        print(f"Error: {message}", file=sys.stderr)
+    sys.exit(1)
+
 
 def get_board_path():
     """Get the board directory path."""
     if not os.path.isdir(BOARD_PATH):
-        print(f"Error: Board not found at {BOARD_PATH}. Run hub_init.py first.",
-              file=sys.stderr)
-        sys.exit(1)
+        fail(f"Board not found at {BOARD_PATH}. Run hub_init.py first.")
     return BOARD_PATH
 
 
@@ -90,8 +101,7 @@ def read_channel(channel, output_format="text"):
     """Read all posts in a channel."""
     ch_path = os.path.join(get_board_path(), channel)
     if not os.path.isdir(ch_path):
-        print(f"Error: Channel '{channel}' not found", file=sys.stderr)
-        sys.exit(1)
+        fail(f"Channel '{channel}' not found")
 
     files = sorted([f for f in os.listdir(ch_path) if f.endswith(".md")])
     posts = []
@@ -119,7 +129,7 @@ def read_channel(channel, output_format="text"):
             print(post["body"])
 
 
-def create_post(channel, author, message, parent=None):
+def create_post(channel, author, message, parent=None, output_format="text"):
     """Create a new post in a channel."""
     ch_path = os.path.join(get_board_path(), channel)
     os.makedirs(ch_path, exist_ok=True)
@@ -158,14 +168,18 @@ def create_post(channel, author, message, parent=None):
     with open(filepath, "w") as f:
         f.write("\n".join(lines))
 
-    print(f"Posted to {channel}/{filename}")
+    if output_format == "json":
+        print(json.dumps({"posted": f"{channel}/{filename}", "channel": channel,
+                          "file": filename, "sequence": seq}, indent=2))
+    else:
+        print(f"Posted to {channel}/{filename}")
     return filename
 
 
 def run_demo():
     """Show demo output."""
     print("=" * 60)
-    print("AgentHub Board Manager — Demo Mode")
+    print("AgentHub Board Manager - Demo Mode")
     print("=" * 60)
     print()
 
@@ -187,15 +201,15 @@ def run_demo():
     print("- **Approach**: Added caching layer for database queries")
     print("- **Files changed**: 3")
     print("- **Metric**: 165ms (baseline: 180ms, delta: -15ms)")
-    print("- **Confidence**: Medium — 2 edge cases not covered")
+    print("- **Confidence**: Medium - 2 edge cases not covered")
     print()
     print("--- 002-agent-2-20260317T143645Z.md (by agent-2, 2026-03-17T14:36:45Z) ---")
     print("## Result Summary")
     print()
-    print("- **Approach**: Replaced O(n²) sort with hash map lookup")
+    print("- **Approach**: Replaced O(n^2) sort with hash map lookup")
     print("- **Files changed**: 2")
     print("- **Metric**: 142ms (baseline: 180ms, delta: -38ms)")
-    print("- **Confidence**: High — all tests pass")
+    print("- **Confidence**: High - all tests pass")
     print()
     print("--- 003-agent-3-20260317T143422Z.md (by agent-3, 2026-03-17T14:34:22Z) ---")
     print("## Result Summary")
@@ -203,7 +217,7 @@ def run_demo():
     print("- **Approach**: Minor loop optimizations")
     print("- **Files changed**: 1")
     print("- **Metric**: 190ms (baseline: 180ms, delta: +10ms)")
-    print("- **Confidence**: Low — no meaningful improvement")
+    print("- **Confidence**: Low - no meaningful improvement")
 
 
 def main():
@@ -226,12 +240,25 @@ def main():
                         help="Reply to a post (sets parent)")
     parser.add_argument("--format", choices=["text", "json"], default="text",
                         help="Output format (default: text)")
+    parser.add_argument("--json", action="store_true",
+                        help="Machine-readable JSON output (alias of --format json)")
     parser.add_argument("--demo", action="store_true",
                         help="Show demo output")
     args = parser.parse_args()
 
+    global JSON_MODE
+    if args.json:
+        args.format = "json"
+    JSON_MODE = args.format == "json"
+
     if args.demo:
-        run_demo()
+        if JSON_MODE:
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                run_demo()
+            print(json.dumps({"demo": True, "output": buf.getvalue().splitlines()}, indent=2))
+        else:
+            run_demo()
         return
 
     if args.list:
@@ -244,19 +271,18 @@ def main():
 
     if args.post:
         if not args.channel or not args.author or not args.message:
-            print("Error: --post requires --channel, --author, and --message",
-                  file=sys.stderr)
-            sys.exit(1)
-        create_post(args.channel, args.author, args.message)
+            fail("--post requires --channel, --author, and --message")
+        create_post(args.channel, args.author, args.message,
+                    output_format=args.format)
         return
 
     if args.thread:
         if not args.message:
-            print("Error: --thread requires --message", file=sys.stderr)
-            sys.exit(1)
+            fail("--thread requires --message")
         channel = args.channel or "results"
         author = args.author or "coordinator"
-        create_post(channel, author, args.message, parent=args.thread)
+        create_post(channel, author, args.message, parent=args.thread,
+                    output_format=args.format)
         return
 
     parser.print_help()
