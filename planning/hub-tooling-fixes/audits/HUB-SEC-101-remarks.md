@@ -1,0 +1,5 @@
+Parent remarks (not ground truth; the spec governs):
+1. Working directory: the hub root. You write nothing. Compare each changed file with its baseline copy under `planning/hub-tooling-fixes/baseline/HUB-TLG-<NNN>/` (HEAD 655d2dc), read each item's spec under `planning/hub-tooling-fixes/specs/`, acceptance script under `planning/hub-tooling-fixes/checks/` and child report `planning/hub-tooling-fixes/audits/HUB-TLG-<NNN>-report.md`. The manifest is `planning/hub-tooling-fixes/manifest.md` (sections 8-12 hold the facts and deviations so far, including DV-3 on the ENV004 acceptance).
+2. The attachment holds the parent's verification outputs; list them under checks_run as parent outputs you read, not as commands you ran.
+3. Envelope: work_item HUB-SEC-101, phase_reached 1, dod_rows A1 to A3, files_written empty. Give each finding an id SEC101-NN, a severity, the item it belongs to and a file:line citation or a quote. End with a per-item verdict and the overall verdict under the spec's verdict rule.
+4. Budget: 50 turns. If you reach it, stop and report what you covered and what you did not.
