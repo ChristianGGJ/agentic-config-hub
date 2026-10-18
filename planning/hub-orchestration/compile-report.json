@@ -1619,8 +1619,8 @@
         "references/spawn_contract_tooling.md": "99b1f9c90d08fa5ff6c6be1beacbd6b6ba487095ca9f0ee7ba7d6ce99d519080",
         "scripts/briefing_lib.py": "6210d23a2f3b54079afd7e24d084069ed0112d15975968932639f61f52d47f7d",
         "scripts/handoff_envelope_validator.py": "c6264b4bad284fb25a9d31e4ee692367c522f8ebc7978c24c272a8be8c1ae83f",
-        "scripts/spawn_brief_builder.py": "e1da874ea4830b51b007756f5c94cfdd82ee45325bec4a380db0f9d437aef908",
-        "scripts/spawn_prompt_auditor.py": "252eeb73f9446630c63cbf7885f4639d550021b81766aa45da2536dec06698b6"
+        "scripts/spawn_brief_builder.py": "b59b11f80a3e165e5225cc43d14be53e64fc046da1f95f38a45884c4bc81fcd1",
+        "scripts/spawn_prompt_auditor.py": "f6583f3ef227f5914e7ea82c49f42290d38e89f7651bb31cbd1b6b38bf929156"
       },
       "claude-code": {
         "SKILL.md": "cc1b0f4a97a3fdab8ffd70374776d6a9895700455dd93b4b8bbd07f6f7cae875",
@@ -1639,8 +1639,8 @@
         "references/spawn_contract_tooling.md": "99b1f9c90d08fa5ff6c6be1beacbd6b6ba487095ca9f0ee7ba7d6ce99d519080",
         "scripts/briefing_lib.py": "6210d23a2f3b54079afd7e24d084069ed0112d15975968932639f61f52d47f7d",
         "scripts/handoff_envelope_validator.py": "c6264b4bad284fb25a9d31e4ee692367c522f8ebc7978c24c272a8be8c1ae83f",
-        "scripts/spawn_brief_builder.py": "e1da874ea4830b51b007756f5c94cfdd82ee45325bec4a380db0f9d437aef908",
-        "scripts/spawn_prompt_auditor.py": "252eeb73f9446630c63cbf7885f4639d550021b81766aa45da2536dec06698b6"
+        "scripts/spawn_brief_builder.py": "b59b11f80a3e165e5225cc43d14be53e64fc046da1f95f38a45884c4bc81fcd1",
+        "scripts/spawn_prompt_auditor.py": "f6583f3ef227f5914e7ea82c49f42290d38e89f7651bb31cbd1b6b38bf929156"
       }
     },
     "wbs-decomposition": {

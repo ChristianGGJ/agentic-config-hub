@@ -216,7 +216,7 @@ def build(args):
                      "of the spec; nothing else may be written.\n\n### Granted paths\n\n%s"
                      % (config["sources"]["lanes"]["file"], grant_lines))
     else:
-        parts.append("## 3. Write paths\n\nNo write is permitted in this phase. Granted paths: none.")
+        parts.append("## 3. Write paths\n\nNo write is permitted in this phase.\n\n### Granted paths\n\n- none")
     if phase_model:
         parts.append("### QUOTED - the phase write model\n\n" + phase_model)
     parts.append("## 4. Red lines and child rules\n\n### QUOTED from %s\n\n%s\n\n### QUOTED from %s\n\n%s"
