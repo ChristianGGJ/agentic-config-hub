@@ -30,8 +30,9 @@ class TestMCPServers(unittest.TestCase):
         """Verify the initialize handshake, tools/list and tool calls on sqlite_ledger_server.py."""
         server_script = self.repo_root / "mcp_servers" / "sqlite_ledger_server.py"
         proc = subprocess.Popen(
-            [self.py_exe, str(server_script), "--db", ".workflow_state.db"],
+            [self.py_exe, "-B", str(server_script), "--db", ".workflow_state.db"],
             cwd=str(self.repo_root),
+            env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"),
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -117,8 +118,9 @@ class TestMCPServers(unittest.TestCase):
         """Verify the initialize handshake, tools/list and tool calls on worktree_manager_server.py."""
         server_script = self.repo_root / "mcp_servers" / "worktree_manager_server.py"
         proc = subprocess.Popen(
-            [self.py_exe, str(server_script), "--repo-root", str(self.repo_root)],
+            [self.py_exe, "-B", str(server_script), "--repo-root", str(self.repo_root)],
             cwd=str(self.repo_root),
+            env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"),
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -196,8 +198,9 @@ class TestMCPServers(unittest.TestCase):
         """Verify JSON-RPC error handling (-32601 unknown method, and similar)."""
         server_script = self.repo_root / "mcp_servers" / "sqlite_ledger_server.py"
         proc = subprocess.Popen(
-            [self.py_exe, str(server_script)],
+            [self.py_exe, "-B", str(server_script)],
             cwd=str(self.repo_root),
+            env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"),
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

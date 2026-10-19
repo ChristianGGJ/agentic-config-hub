@@ -521,9 +521,10 @@ class TestFrontEndsShareOnePath(LedgerCase):
 
     def run_cli(self, *args):
         return subprocess.run(
-            [sys.executable, os.path.join(SCRIPTS_DIR, "workflow_runner.py"),
+            [sys.executable, "-B", os.path.join(SCRIPTS_DIR, "workflow_runner.py"),
              "--workflow", WORKFLOW, "--db", self.db] + list(args),
-            cwd=REPO_ROOT, capture_output=True, text=True, timeout=120)
+            cwd=REPO_ROOT, capture_output=True, text=True, timeout=120,
+            env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
 
     def test_the_cli_refuses_an_approval_that_accepts_no_risk(self):
         self.seed_upstream()
@@ -568,10 +569,11 @@ class TestFrontEndsShareOnePath(LedgerCase):
             {"cmd": "QUIT"},
         ]
         proc = subprocess.run(
-            [sys.executable, os.path.join(SCRIPTS_DIR, "workflow_runner.py"),
+            [sys.executable, "-B", os.path.join(SCRIPTS_DIR, "workflow_runner.py"),
              "--workflow", WORKFLOW, "--db", self.db, "--ipc-ndjson"],
             input="".join(json.dumps(c) + "\n" for c in commands),
-            cwd=REPO_ROOT, capture_output=True, text=True, timeout=120)
+            cwd=REPO_ROOT, capture_output=True, text=True, timeout=120,
+            env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
         events = [json.loads(line) for line in proc.stdout.splitlines() if line.strip()]
         names = [e["event"] for e in events]
         self.assertIn("EVT_ERROR", names)

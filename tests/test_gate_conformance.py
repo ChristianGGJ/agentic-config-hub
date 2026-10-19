@@ -238,10 +238,11 @@ class TestC4HeadlessExitCode(unittest.TestCase):
     def _run(self, *extra):
         workflow_path = os.path.join(WORKFLOWS_DIR, "team-development.md")
         return subprocess.run(
-            [sys.executable, os.path.join(SCRIPTS_DIR, "workflow_runner.py"),
+            [sys.executable, "-B", os.path.join(SCRIPTS_DIR, "workflow_runner.py"),
              "--workflow", workflow_path, "--harness", "json",
              "--db", self.db_path] + list(extra),
             cwd=REPO_ROOT, capture_output=True, text=True, timeout=120,
+            env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"),
         )
 
     def test_runner_halts_with_code_two_on_a_gated_workflow(self):
@@ -329,9 +330,10 @@ class TestBatchedDecisionsAreRecordedInFull(unittest.TestCase):
     def _run(self, *extra):
         workflow_path = os.path.join(WORKFLOWS_DIR, "team-development.md")
         return subprocess.run(
-            [sys.executable, os.path.join(SCRIPTS_DIR, "workflow_runner.py"),
+            [sys.executable, "-B", os.path.join(SCRIPTS_DIR, "workflow_runner.py"),
              "--workflow", workflow_path, "--db", self.db_path] + list(extra),
             cwd=REPO_ROOT, capture_output=True, text=True, timeout=120,
+            env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"),
         )
 
     def _recorded(self):
