@@ -1286,7 +1286,7 @@ class TestSkillsAndOptions(CompilerCase):
         self.assertIn("[COMPILER] 5 agent(s)", out)
 
     def test_command_line_help_and_exit_codes(self):
-        done = subprocess.run([sys.executable, CLI, "--help"], stdout=subprocess.PIPE,
+        done = subprocess.run([sys.executable, "-B", CLI, "--help"], stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE)
         self.assertEqual(done.returncode, 0)
         text = done.stdout.decode("ascii")
@@ -1294,7 +1294,7 @@ class TestSkillsAndOptions(CompilerCase):
                      "--dry-run", "--migrate", "--strict-warnings", "--json", "--report"):
             self.assertIn(flag, text)
         root = self.scratch()
-        done = subprocess.run([sys.executable, CLI, "--sources", SOURCES, "--all", "--root", root,
+        done = subprocess.run([sys.executable, "-B", CLI, "--sources", SOURCES, "--all", "--root", root,
                                "--skills-dir", SKILLS, "--check", "--json"],
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.assertEqual(done.returncode, 1)
@@ -2181,7 +2181,7 @@ class TestSchemaFiles(CompilerCase):
         self.assertNotIn("REPORT_SCHEMA = {", text)
 
     def test_lint_schemas_passes(self):
-        done = subprocess.run([sys.executable, os.path.join(SCRIPTS_DIR, "contract_check.py"),
+        done = subprocess.run([sys.executable, "-B", os.path.join(SCRIPTS_DIR, "contract_check.py"),
                                "lint-schemas"], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.assertEqual(done.returncode, 0, done.stdout.decode("ascii"))
 
@@ -2191,6 +2191,256 @@ class TestSchemaFiles(CompilerCase):
         self.assertEqual(code, 1)
         self.assertError(result, "E-TABLE-INVALID")
         self.assertEqual(tree(root), [])
+
+
+def convert_endings(top, crlf):
+    """What a checkout does: rewrite the line endings of every text file, binary files untouched."""
+    for base, _, files in os.walk(top):
+        for name in files:
+            path = os.path.join(base, name)
+            data = read_bytes(path)
+            if b"\x00" in data:
+                continue
+            data = data.replace(b"\r\n", b"\n")
+            write_bytes(path, data.replace(b"\n", b"\r\n") if crlf else data)
+
+
+class TestLineEndingsAndReportLinks(CompilerCase):
+    """HUB-TLG-301: skill files are line-ending independent; the report path and the source
+    skill folders are link-checked."""
+
+    BINARY = bytes(bytearray(range(256))) + b"\r\n\x00\r\nbinary tail\r\n"
+
+    def prepared(self, crlf=False, compile_with=None):
+        base = self.scratch()
+        src, skills, root = (os.path.join(base, n) for n in ("src", "skills", "out"))
+        shutil.copytree(SOURCES, src)
+        shutil.copytree(SKILLS, skills)
+        write_bytes(os.path.join(skills, "fx-skill", "asset.bin"), self.BINARY)
+        if crlf:
+            convert_endings(src, True)
+            convert_endings(skills, True)
+        if compile_with is None:
+            self.assertEqual(self.go(src, skills, root)[0], 0)
+        return base, src, skills, root
+
+    def go(self, src, skills, root, *extra):
+        return self.compile(src, root, "--skills-dir", skills, *extra)[:2]
+
+    def make_link(self, link, target):
+        if os.name == "nt":
+            proc = subprocess.run(["cmd", "/c", "mklink", "/J", link, target],
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            made = proc.returncode == 0
+        else:
+            try:
+                os.symlink(target, link, target_is_directory=True)
+                made = True
+            except (OSError, NotImplementedError):
+                made = False
+        if not made:
+            self.skipTest("cannot create a directory link on this machine")
+        self.addCleanup(self.unlink, link)
+
+    @staticmethod
+    def unlink(link):
+        if os.path.lexists(link):
+            try:
+                os.rmdir(link)
+            except OSError:
+                os.remove(link)
+
+    def checkout_round(self, first_crlf, then_crlf):
+        base, src, skills, root = self.prepared(crlf=first_crlf)
+        for top in (src, skills, root):
+            convert_endings(top, then_crlf)
+        self.assertEqual(self.go(src, skills, root, "--check")[0], 0)
+        before = digest_tree(root)
+        self.assertEqual(self.go(src, skills, root)[0], 0)
+        self.assertEqual(digest_tree(root), before)
+
+    def test_an_lf_compile_then_a_crlf_checkout_is_clean_and_writes_nothing(self):
+        self.checkout_round(False, True)
+
+    def test_a_crlf_compile_then_an_lf_checkout_is_clean_and_writes_nothing(self):
+        self.checkout_round(True, False)
+
+    def test_crlf_and_lf_sources_record_the_same_hashes(self):
+        reports = []
+        for crlf in (False, True):
+            base, src, skills, root = self.prepared(crlf=crlf)
+            reports.append(load_json(os.path.join(root, *REPORT_REL))["skills"])
+        self.assertEqual(reports[0], reports[1])
+
+    def test_a_binary_asset_is_copied_and_recorded_byte_for_byte(self):
+        base, src, skills, root = self.prepared()
+        for harness_dir in (".claude", ".agents"):
+            copy = os.path.join(root, harness_dir, "skills", "fx-skill", "asset.bin")
+            self.assertEqual(read_bytes(copy), self.BINARY)
+        record = load_json(os.path.join(root, *REPORT_REL))["skills"]["fx-skill"]
+        for harness in record:
+            self.assertEqual(record[harness]["asset.bin"],
+                             hashlib.sha256(self.BINARY).hexdigest())
+
+    def raw_report(self, root):
+        """Rewrite the skill records of a report with the raw-byte hashes of the CRLF files."""
+        path = os.path.join(root, *REPORT_REL)
+        doc = load_json(path)
+        for name, per_harness in doc["skills"].items():
+            for harness, files in per_harness.items():
+                folder = os.path.join(root, *ac.SKILL_DIR[harness].split("/") + [name])
+                for rel in files:
+                    files[rel] = hashlib.sha256(
+                        read_bytes(os.path.join(folder, *rel.split("/")))).hexdigest()
+        write_bytes(path, (json.dumps(doc, indent=2, sort_keys=True) + "\n").encode("ascii"))
+
+    def test_a_raw_hash_report_is_accepted_and_rewritten_in_either_checkout(self):
+        for then_crlf in (True, False):
+            base, src, skills, root = self.prepared(crlf=True)
+            for top in (root,):
+                convert_endings(top, True)
+            self.raw_report(root)
+            if not then_crlf:
+                for top in (src, skills, root):
+                    convert_endings(top, False)
+            code, result = self.go(src, skills, root)
+            self.assertEqual(code, 0, result["errors"])
+            self.assertEqual(self.go(src, skills, root, "--check")[0], 0)
+
+    def test_a_hand_edit_of_a_skill_copy_is_still_refused(self):
+        base, src, skills, root = self.prepared()
+        copy = os.path.join(root, ".claude", "skills", "fx-skill", "SKILL.md")
+        with open(copy, "ab") as handle:
+            handle.write(b"\r\nhand edit\r\n")
+        code, result = self.go(src, skills, root)
+        self.assertEqual(code, 1)
+        self.assertError(result, "E-OUTPUT-FOREIGN")
+
+    def test_a_report_folder_that_is_a_link_is_refused(self):
+        base, src, skills, root = self.prepared()
+        harness = os.path.join(root, "scripts", "harness")
+        outside = os.path.join(base, "outside-harness")
+        shutil.copytree(harness, outside)
+        shutil.rmtree(harness)
+        self.make_link(harness, outside)
+        with open(os.path.join(skills, "fx-skill", "SKILL.md"), "ab") as handle:
+            handle.write(b"\nChanged so that the report must be rewritten.\n")
+        before = digest_tree(outside)
+        code, result = self.go(src, skills, root)
+        self.assertEqual(code, 1)
+        self.assertError(result, "E-OUTPUT-FOREIGN")
+        self.assertEqual(digest_tree(outside), before)
+
+    def test_a_source_skill_folder_that_is_a_link_is_refused(self):
+        base, src, skills, root = self.prepared(compile_with=False)
+        real = os.path.join(base, "real-skill")
+        shutil.move(os.path.join(skills, "fx-skill"), real)
+        self.make_link(os.path.join(skills, "fx-skill"), real)
+        code, result = self.go(src, skills, root)
+        self.assertEqual(code, 1)
+        self.assertTrue([e for e in result["errors"] if "fx-skill" in e["message"]
+                         and "junction" in e["message"]], result["errors"])
+        self.assertEqual(tree(root), [])
+
+    def test_a_link_inside_a_source_skill_is_named_and_never_copied(self):
+        base, src, skills, root = self.prepared(compile_with=False)
+        target = os.path.join(base, "inner-target")
+        write_bytes(os.path.join(target, "extra.md"), b"outside content\n")
+        self.make_link(os.path.join(skills, "fx-skill", "linked"), target)
+        code, result = self.go(src, skills, root)
+        self.assertEqual(code, 0, result["errors"])
+        self.assertTrue([w for w in result["warnings"] if w["code"] == "W-SKILL-LINK"
+                         and "fx-skill/linked" in w["message"]], result["warnings"])
+        self.assertFalse(os.path.exists(os.path.join(root, ".claude", "skills", "fx-skill",
+                                                     "linked")))
+
+
+class TestCycleTwoDefects(TestLineEndingsAndReportLinks):
+    """HUB-TLG-301 cycle 2 (HUB-SEC-301-02 to 06). Inherits the helpers, not the tests."""
+
+    def prepared_with(self, name, data):
+        base, src, skills, root = self.prepared(compile_with=False)
+        write_bytes(os.path.join(skills, "fx-skill", name), data)
+        return base, src, skills, root
+
+    def test_a_doubled_cr_source_is_stable_on_the_second_compile_and_check(self):
+        base, src, skills, root = self.prepared_with("odd.md", b"one\r\r\ntwo\r\r\n")
+        self.assertEqual(self.go(src, skills, root)[0], 0)
+        before = digest_tree(root)
+        self.assertEqual(self.go(src, skills, root, "--check")[0], 0)
+        self.assertEqual(self.go(src, skills, root)[0], 0)
+        self.assertEqual(digest_tree(root), before)
+
+    def test_a_file_link_in_a_source_skill_is_named_and_never_copied(self):
+        base, src, skills, root = self.prepared(compile_with=False)
+        write_bytes(os.path.join(skills, "fx-skill", "alias.md"), b"link target\n")
+        real = os.path.islink
+        linked = os.path.join(skills, "fx-skill", "alias.md")
+        patched = lambda p: os.path.normcase(p) == os.path.normcase(linked) or real(p)
+        os.path.islink = patched
+        try:
+            code, result = self.go(src, skills, root)
+        finally:
+            os.path.islink = real
+        self.assertEqual(code, 0, result["errors"])
+        self.assertTrue([w for w in result["warnings"] if w["code"] == "W-SKILL-LINK"
+                         and "fx-skill/alias.md" in w["message"]], result["warnings"])
+        self.assertFalse(os.path.exists(os.path.join(root, ".claude", "skills", "fx-skill",
+                                                     "alias.md")))
+
+    def test_a_linked_source_skill_folder_is_e_skill_link_and_writes_nothing(self):
+        base, src, skills, root = self.prepared(compile_with=False)
+        real_dir = os.path.join(base, "real-skill")
+        shutil.move(os.path.join(skills, "fx-skill"), real_dir)
+        self.make_link(os.path.join(skills, "fx-skill"), real_dir)
+        code, result = self.go(src, skills, root)
+        self.assertEqual(code, 1)
+        self.assertError(result, "E-SKILL-LINK")
+        self.assertEqual(tree(root), [])
+
+    def test_crlf_and_mixed_skill_files_are_copied_byte_for_byte(self):
+        mixed = b"a\r\nb\nc\r\r\nd\re\r\n"
+        base, src, skills, root = self.prepared_with("mixed.md", mixed)
+        write_bytes(os.path.join(skills, "fx-skill", "crlf.md"), b"x\r\ny\r\n")
+        self.assertEqual(self.go(src, skills, root)[0], 0)
+        for harness_dir in (".claude", ".agents"):
+            folder = os.path.join(root, harness_dir, "skills", "fx-skill")
+            self.assertEqual(read_bytes(os.path.join(folder, "mixed.md")), mixed)
+            self.assertEqual(read_bytes(os.path.join(folder, "crlf.md")), b"x\r\ny\r\n")
+
+    def test_the_journal_accepts_every_migration_form_of_a_file(self):
+        data = b"line one\r\nline two\r\n"
+        norm = hashlib.sha256(ac._norm(data)).hexdigest()
+        for listed in (hashlib.sha256(data).hexdigest(),
+                       hashlib.sha256(ac._norm(data).replace(b"\n", b"\r\n")).hexdigest(),
+                       norm):
+            forms = {"f.md": ac._sha_forms(data)}
+            pending = {"out/f.md": [listed]}
+            self.assertIsNone(ac.skill_overwrite_problem(
+                {"f.md": norm}, {}, pending, "out/", forms), listed)
+
+    def test_a_journal_hash_of_other_content_is_still_a_hand_edit(self):
+        data = b"line one\r\n"
+        norm = hashlib.sha256(ac._norm(data)).hexdigest()
+        pending = {"out/f.md": [hashlib.sha256(b"something else\n").hexdigest()]}
+        self.assertIsNotNone(ac.skill_overwrite_problem(
+            {"f.md": norm}, {}, pending, "out/", {"f.md": ac._sha_forms(data)}))
+
+    def test_a_hand_edit_against_a_raw_hash_report_is_refused(self):
+        base, src, skills, root = self.prepared(crlf=True)
+        self.raw_report(root)
+        copy = os.path.join(root, ".claude", "skills", "fx-skill", "SKILL.md")
+        with open(copy, "ab") as handle:
+            handle.write(b"hand edit\r\n")
+        code, result = self.go(src, skills, root)
+        self.assertEqual(code, 1)
+        self.assertError(result, "E-OUTPUT-FOREIGN")
+
+
+for _inherited in [n for n in dir(TestLineEndingsAndReportLinks) if n.startswith("test_")]:
+    if _inherited not in TestCycleTwoDefects.__dict__:
+        setattr(TestCycleTwoDefects, _inherited, None)
+del _inherited
 
 
 if __name__ == "__main__":

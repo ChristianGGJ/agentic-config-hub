@@ -42,6 +42,13 @@ the registration of a skill no agent of the run lists. Nothing the report does n
 is removed, and empty folders left behind go too. --check reports each removal as drift
 (state extra) and --dry-run lists it. A failure rolls back every write and every removal.
 
+Skill files are copied byte for byte; line endings are normalised (CRLF read as LF, once
+per side) only to hash and compare. A file with a NUL byte is binary and is never
+normalised; a text file with a lone CR or a doubled CR before the LF keeps those bytes in
+the copy. The NUL test is a heuristic: a binary file without a NUL byte is hashed as text. A link (folder, junction or file) inside a skill
+source is named in W-SKILL-LINK and never copied; a skill folder that is itself a link is
+E-SKILL-LINK.
+
 Interrupted run. Before its first skill write a run records, next to the report
 (<report>.pending), the sha256 of every skill file it is about to write. A run killed
 mid-commit leaves that record; the next run accepts a file at one of those hashes as the
@@ -539,6 +546,7 @@ class Job(object):
         self.entry = None
         self.skill_plans = []
         self.skill_records = {}
+        self.skill_warnings = []
         self.extra_files = []
 
     @property
@@ -1064,6 +1072,26 @@ def is_link(path):
     return os.path.normcase(os.path.realpath(path)) != os.path.normcase(plain)
 
 
+def _norm(data):
+    """A text file with CRLF read as LF; a binary file (a NUL byte) exactly as it is."""
+    if b"\x00" in data:
+        return data
+    return data.replace(b"\r\n", b"\n")
+
+
+def _sha_forms(data):
+    """Every sha256 a registered file may carry: normalised, raw, and its CRLF form.
+
+    A report written before line endings were normalised holds the raw hash of a file
+    that had CRLF or LF; the CRLF form covers a checkout that has since flipped it.
+    """
+    norm = _norm(data)
+    forms = set([_sha(norm), _sha(data)])
+    if b"\x00" not in data:
+        forms.add(_sha(norm.replace(b"\n", b"\r\n")))
+    return forms
+
+
 def skill_files(folder, links=None):
     """Regular files of a skill folder as (relative path, full path), caches skipped.
 
@@ -1082,38 +1110,60 @@ def skill_files(folder, links=None):
         dirs[:] = kept
         for name in sorted(files):
             full = os.path.join(base, name)
-            if name.endswith(".pyc") or name in SKILL_SKIP_FILES or os.path.islink(full):
+            if name.endswith(".pyc") or name in SKILL_SKIP_FILES:
+                continue
+            if os.path.islink(full):
+                if links is not None:
+                    links.append(os.path.relpath(full, folder).replace(os.sep, "/"))
                 continue
             found.append((os.path.relpath(full, folder).replace(os.sep, "/"), full))
     return found
 
 
-def list_folder(folder, links=None):
-    """sha256 of every file under a folder, as {relative path: sha256}; {} if absent."""
+def list_folder(folder, links=None, forms=None):
+    """sha256 of every file under a folder, as {relative path: sha256}; {} if absent.
+
+    The hash is of the content with CRLF read as LF (a binary file is hashed as it is).
+    When forms is a dict it receives {relative path: every sha256 the file may carry}.
+    """
     found = {}
     if os.path.isdir(folder):
         for rel, full in skill_files(folder, links):
             data = _read_bytes(full)
             if data is not None:
-                found[rel] = _sha(data)
+                found[rel] = _sha(_norm(data))
+                if forms is not None:
+                    forms[rel] = _sha_forms(data)
     return found
 
 
 def plan_skills(ctx, root, skills_dir, harnesses):
-    """Return (ops, records, plans, problems) for the skill folders the agent lists."""
+    """Return (ops, records, plans, problems, warnings) for the skill folders the agent lists."""
     ops = []
     records = {}
     plans = []
     problems = []
+    warnings = []
     for index, name in enumerate(ctx["skill_names"]):
         source = os.path.join(skills_dir, name)
         path = "$.skills[%d]" % index
+        if os.path.isdir(source) and is_link(source):
+            problems.append(Problem("E-SKILL-LINK", "skill folder %s is a symbolic link or a "
+                                    "junction; the compiler does not read through it" % name,
+                                    path))
+            continue
         if os.path.isfile(os.path.join(source, "SKILL.md")):
             files = {}
             try:
-                for rel, full in skill_files(source):
+                inner = []
+                for rel, full in skill_files(source, inner):
                     with open(full, "rb") as handle:
                         files[rel] = handle.read()
+                for rel in inner:
+                    warnings.append({"code": "W-SKILL-LINK", "harness": "",
+                                     "message": "%s/%s is a symbolic link or a junction in the "
+                                     "skills folder; it is skipped and never copied"
+                                     % (name, rel)})
             except OSError as exc:
                 problems.append(Problem("E-SKILL-MISSING", "skill %s could not be read: %s"
                                         % (name, exc.strerror or exc), path))
@@ -1121,7 +1171,7 @@ def plan_skills(ctx, root, skills_dir, harnesses):
             plans.append((name, files))
             for harness in harnesses:
                 records.setdefault(name, {})[harness] = dict(
-                    (rel, _sha(data)) for rel, data in files.items())
+                    (rel, _sha(_norm(data))) for rel, data in files.items())
                 for rel in sorted(files):
                     target = "%s/%s/%s" % (SKILL_DIR[harness], name, rel)
                     ops.append(("skill", target, os.path.join(root, *target.split("/")),
@@ -1136,15 +1186,17 @@ def plan_skills(ctx, root, skills_dir, harnesses):
                 "E-SKILL-MISSING", "skill folder %s has no SKILL.md in the skills folder and "
                 "is not registered under %s" % (name, ", ".join(SKILL_DIR[h] for h in missing)),
                 path))
-    return ops, records, plans, problems
+    return ops, records, plans, problems, warnings
 
 
-def skill_overwrite_problem(actual, record, tolerated=None, prefix=""):
+def skill_overwrite_problem(actual, record, tolerated=None, prefix="", forms=None):
     """Why a skill folder may not be overwritten, or None (a new folder is fine).
 
     tolerated maps a path relative to the root to the sha256 values an interrupted run
     of the compiler was writing there (read_pending); prefix is the folder's path plus
     a slash. A file at one of those values is the compiler's own, not a hand edit.
+    forms maps a path to every sha256 its content may carry (_sha_forms): a record made
+    before line endings were normalised still matches the file it was made from.
     """
     if not actual:
         return None
@@ -1152,11 +1204,15 @@ def skill_overwrite_problem(actual, record, tolerated=None, prefix=""):
         return ("the folder exists and the compile report records no registration for it "
                 "(a hand-written or foreign skill)")
     tolerated = tolerated or {}
+    forms = forms or {}
     for rel in sorted(actual):
-        own = tolerated.get(prefix + rel, ())
-        if rel not in record and actual[rel] not in own:
+        listed = tolerated.get(prefix + rel, ())
+        # the journal may hold any migration form of the file (raw, normalised, CRLF)
+        own = actual[rel] in listed or any(f in listed for f in forms.get(rel, ()))
+        if rel not in record and not own:
             return "%s is not in the registration that the compiler recorded" % rel
-        if rel in record and actual[rel] != record[rel] and actual[rel] not in own:
+        if (rel in record and actual[rel] != record[rel] and not own
+                and record[rel] not in forms.get(rel, ())):
             return "%s differs from what the compiler last recorded (edited by hand)" % rel
     return None
 
@@ -1167,7 +1223,7 @@ def guard_skills(job, root, harnesses, existing, mode, pending=None):
     for name, files in job.skill_plans:
         if files is None:
             continue
-        expected = dict((rel, _sha(data)) for rel, data in files.items())
+        expected = dict((rel, _sha(_norm(data))) for rel, data in files.items())
         for harness in harnesses:
             folder = "%s/%s" % (SKILL_DIR[harness], name)
             linked = link_reason(root, folder)
@@ -1177,7 +1233,8 @@ def guard_skills(job, root, harnesses, existing, mode, pending=None):
                     "through it" % (folder, linked), folder, harness))
                 continue
             inner = []
-            actual = list_folder(os.path.join(root, *folder.split("/")), inner)
+            forms = {}
+            actual = list_folder(os.path.join(root, *folder.split("/")), inner, forms)
             if inner:
                 job.errors.append(Problem(
                     "E-OUTPUT-FOREIGN", "%s/%s is a symbolic link or a junction; the compiler "
@@ -1186,7 +1243,7 @@ def guard_skills(job, root, harnesses, existing, mode, pending=None):
                 continue
             if mode != "check":
                 reason = skill_overwrite_problem(actual, recorded.get(name, {}).get(harness),
-                                                 pending, folder + "/")
+                                                 pending, folder + "/", forms)
                 if reason:
                     job.errors.append(Problem(
                         "E-OUTPUT-FOREIGN", "%s: %s; the compiler does not overwrite it"
@@ -1208,9 +1265,7 @@ def _read_bytes(path):
 def _same(kind, old, new):
     if old is None:
         return False
-    if kind != "skill":
-        old = old.replace(b"\r\n", b"\n")
-    return old == new
+    return _norm(old) == _norm(new)
 
 
 def _first_difference(old, new):
@@ -1451,14 +1506,15 @@ def plan_orphans(existing, good, root, mode, pending):
                     % (folder, linked), folder, harness))
                 continue
             inner = []
-            actual = list_folder(os.path.join(root, *folder.split("/")), inner)
+            forms = {}
+            actual = list_folder(os.path.join(root, *folder.split("/")), inner, forms)
             if inner:
                 problems.append(Problem(
                     "E-OUTPUT-FOREIGN", "%s/%s is a symbolic link or a junction; the compiler "
                     "does not remove through it" % (folder, inner[0]), folder, harness))
                 continue
             reason = None if mode == "check" else skill_overwrite_problem(
-                actual, per_harness[harness], pending, folder + "/")
+                actual, per_harness[harness], pending, folder + "/", forms)
             if reason:
                 problems.append(Problem(
                     "E-OUTPUT-FOREIGN", "%s: %s; the compiler does not remove it"
@@ -1488,7 +1544,8 @@ def compile_job(job, tables, harnesses, root, skills_dir):
             errors.append(Problem("E-TIER-UNMAPPED", "model tier %s is not in tier-map.json "
                                   "for %s" % (ctx["tier"], harness), "$.model_tier", harness))
         natives[harness] = (names, tier["value"] if tier else None)
-    skill_ops, records, plans, skill_problems = plan_skills(ctx, root, skills_dir, harnesses)
+    skill_ops, records, plans, skill_problems, skill_warnings = plan_skills(
+        ctx, root, skills_dir, harnesses)
     errors.extend(skill_problems)
     if errors:
         job.errors.extend(errors)
@@ -1513,6 +1570,7 @@ def compile_job(job, tables, harnesses, root, skills_dir):
     job.ctx = ctx
     job.skill_plans = plans
     job.skill_records = records
+    job.skill_warnings = skill_warnings
     job.ops = [("agent", rel, os.path.join(root, *rel.split("/")), text.encode("ascii"))
                for rel, text in (job.files[h] for h in harnesses)] + skill_ops
 
@@ -1573,8 +1631,8 @@ def journal_for(pending, path, changes, records, dropped_skills):
         if kind == "skill":
             wrote = True
             known = merged.setdefault(rel, [])
-            if _sha(data) not in known:
-                known.append(_sha(data))
+            if _sha(_norm(data)) not in known:
+                known.append(_sha(_norm(data)))
     settled = ["%s/%s/" % (SKILL_DIR[harness], name)
                for name, per_harness in records.items() for harness in per_harness]
     settled.extend("%s/%s/" % (folder, name) for name in dropped_skills
@@ -1623,6 +1681,32 @@ def _finish(args, result):
     return code, result
 
 
+def report_link_problems(root, report_path):
+    """E-OUTPUT-FOREIGN for a report or journal path that runs through a link or junction.
+
+    Under the root every component is checked (link_reason); outside it only the report's
+    own folder and the two files can be tested.
+    """
+    problems = []
+    for path in (report_path, report_path + PENDING_SUFFIX):
+        shown = _display_path(path, root)
+        try:
+            inside = os.path.commonpath([os.path.normcase(root),
+                                         os.path.normcase(path)]) == os.path.normcase(root)
+        except ValueError:
+            inside = False
+        if inside:
+            linked = link_reason(root, os.path.relpath(path, root).replace(os.sep, "/"))
+        elif is_link(os.path.dirname(path)) or is_link(path):
+            linked = "the report folder or file is a symbolic link or a junction"
+        else:
+            linked = None
+        if linked:
+            problems.append(Problem("E-OUTPUT-FOREIGN", "%s: %s; the compiler does not read or "
+                                    "write the report through it" % (shown, linked), shown))
+    return problems
+
+
 def run(args):
     """Compile, check or dry-run the declared sources; return (exit code, result)."""
     root = os.path.abspath(args.root) if args.root else REPO_ROOT
@@ -1639,6 +1723,11 @@ def run(args):
         report_schema = load_schema(REPORT_SCHEMA_FILE)
     except TableError as exc:
         return _abort(result, exc)
+    unsafe = report_link_problems(root, report_path)
+    if unsafe:
+        result["report"] = _display_path(report_path, root)
+        result["errors"].extend(problem.record() for problem in unsafe)
+        return _finish(args, result)
     try:
         existing = read_report(report_path, report_schema)
     except TableError as exc:
@@ -1664,6 +1753,8 @@ def run(args):
     good = [job for job in jobs if not job.errors]
     for job in good:
         for warning in job.entry["warnings"]:
+            result["warnings"].append(dict(warning, agent=job.agent))
+        for warning in job.skill_warnings:
             result["warnings"].append(dict(warning, agent=job.agent))
     if result["errors"]:
         # A run is all-or-nothing: one failing agent means nothing is written.
