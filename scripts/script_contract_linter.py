@@ -69,6 +69,7 @@ CLI_ONLY_RULES = ("C2", "C3")
 # non-blocking is what lets a gate be green on an earned basis rather than by
 # lowering the bar.
 WARNING_RULES = ("C7", "C8")
+KNOWN_RULES = ("C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8")
 
 # C8 - Spanish prose detection.
 #
@@ -710,12 +711,25 @@ def main(argv=None):
                         help="Only report these rules (repeatable), e.g. --rule C4.")
     args = parser.parse_args(argv)
 
+    for rule_id in args.rule or []:
+        if rule_id not in KNOWN_RULES:
+            sys.stderr.write("error: unknown rule id %r; known ids: %s\n"
+                             % (rule_id, ", ".join(KNOWN_RULES)))
+            return 2
+
     repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     targets, target_error = expand_targets(args.targets)
     if target_error:
         sys.stderr.write("error: %s\n" % target_error)
         return 2
     files = collect_files(targets)
+    if not files:
+        sys.stderr.write("error: no .py file found in the targets; "
+                         "a run that checked nothing is not a pass\n")
+        return 2
+    empty_targets = [t for t in targets if not collect_files([t])]
+    for target in empty_targets:
+        sys.stderr.write("warning: target yields no .py file: %s\n" % target)
 
     results = []
     total = 0
@@ -746,11 +760,13 @@ def main(argv=None):
             "notes": notes,
         })
 
-    passed = errors == 0 and not (args.strict_warnings and warnings)
+    passed = errors == 0 and not (args.strict_warnings
+                                  and (warnings or empty_targets))
     if args.json:
         sys.stdout.write(json.dumps({
             "passed": passed,
             "files_checked": len(files),
+            "empty_targets": empty_targets,
             "violations": total,
             "errors": errors,
             "warnings": warnings,

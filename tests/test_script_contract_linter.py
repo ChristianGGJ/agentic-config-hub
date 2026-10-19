@@ -242,6 +242,98 @@ class TestTargetsAreNeverDropped(unittest.TestCase):
         self.assertEqual(json.loads(out)["files_checked"], 2)
 
 
+class TestARunThatCheckedNothingIsNotAPass(unittest.TestCase):
+    """Zero .py files checked is an error (exit 2), never RESULT: PASS."""
+
+    def run_main(self, argv):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = L.main(argv)
+        return code, out.getvalue(), err.getvalue()
+
+    def make_dirs(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        empty = os.path.join(tmp, "empty")
+        docs = os.path.join(tmp, "docs")
+        real = os.path.join(tmp, "real")
+        for path in (empty, docs, real):
+            os.makedirs(path)
+        with open(os.path.join(docs, "README.md"), "w") as fh:
+            fh.write("# docs\n")
+        with open(os.path.join(real, "t.py"), "w") as fh:
+            fh.write('"""T."""\nX = 1\n')
+        return empty, docs, real
+
+    def test_empty_and_docs_only_targets_exit_2(self):
+        empty, docs, _real = self.make_dirs()
+        for target in (empty, docs):
+            for flags in ([], ["--strict"], ["--json"], ["--strict", "--json"]):
+                code, out, err = self.run_main([target] + flags)
+                self.assertEqual(code, 2, (target, flags))
+                self.assertEqual(len(err.strip().splitlines()), 1)
+                self.assertNotIn("RESULT: PASS", out)
+
+    def test_empty_target_next_to_a_real_one_is_named_and_not_fatal(self):
+        empty, _docs, real = self.make_dirs()
+        code, out, err = self.run_main([empty, real, "--json"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["files_checked"], 1)
+        self.assertIn(empty, err)
+
+    def test_empty_targets_are_listed_in_the_json_result(self):
+        empty, _docs, real = self.make_dirs()
+        _code, out, _err = self.run_main([empty, real, "--json"])
+        self.assertEqual(json.loads(out)["empty_targets"], [empty])
+        _code, out, _err = self.run_main([real, "--json"])
+        self.assertEqual(json.loads(out)["empty_targets"], [])
+
+    def test_strict_warnings_fails_on_an_empty_target_alone(self):
+        empty, _docs, real = self.make_dirs()
+        code, out, _err = self.run_main([empty, real, "--strict-warnings", "--json"])
+        self.assertEqual(code, 1)
+        self.assertFalse(json.loads(out)["passed"])
+        code, _out, _err = self.run_main([real, "--strict-warnings"])
+        self.assertEqual(code, 0)
+
+
+class TestRuleIdsAreChecked(unittest.TestCase):
+    """--rule with an id that is not a rule must not drop every finding."""
+
+    def run_main(self, argv):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = L.main(argv)
+        return code, out.getvalue(), err.getvalue()
+
+    def make_target(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        with open(os.path.join(tmp, "t.py"), "w") as fh:
+            fh.write('"""T."""\nX = 1\n')
+        return tmp
+
+    def test_unknown_rule_ids_exit_2_naming_the_id(self):
+        target = self.make_target()
+        for bad in ("c4", "C99", "4"):
+            code, out, err = self.run_main([target, "--rule", bad])
+            self.assertEqual(code, 2, bad)
+            self.assertEqual(len(err.strip().splitlines()), 1)
+            self.assertIn(bad, err)
+            self.assertNotIn("RESULT: PASS", out)
+
+    def test_one_unknown_id_among_known_ones_still_exits_2(self):
+        code, _out, _err = self.run_main(
+            [self.make_target(), "--rule", "C1", "--rule", "C99"])
+        self.assertEqual(code, 2)
+
+    def test_every_known_rule_id_runs(self):
+        target = self.make_target()
+        for rule_id in ("C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8"):
+            code, _out, _err = self.run_main([target, "--rule", rule_id])
+            self.assertEqual(code, 0, rule_id)
+
+
 class TestTheRepositoryItselfIsClean(unittest.TestCase):
     """The gate must be green on the repository it guards.
 
