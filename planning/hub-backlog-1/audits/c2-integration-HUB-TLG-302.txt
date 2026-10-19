@@ -1,0 +1,7 @@
+A1 PASS - exit codes on targets with no .py file: {'empty folder': 2, 'docs-only folder': 2, 'empty folder --strict': 2, 'docs-only --strict --json': 2} (expected all 2)
+A2 PASS - empty target next to a real one: exit 0, files_checked 1, empty target named on stderr True
+A3 PASS - validate_repo script contract: passed True, files 112 (exit 0)
+A4 PASS - SKILL.md paragraphs naming '### Granted paths' and SB4: 1
+A5 PASS - linter suite exit 0; tests 27 now / 20 baseline; retargeted {'control': 0, 'baseline': 1} (control 0, baseline non-zero)
+A6 PASS - script contract --strict exit 0
+HUB-TLG-302: PASS

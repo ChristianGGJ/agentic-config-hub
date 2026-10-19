@@ -1,0 +1,5 @@
+A1 test_approval_binding PASS - exit 0, new .pyc []
+A1 test_gate_conformance PASS - exit 0, new .pyc []
+A1 test_mcp_servers PASS - exit 0, new .pyc []
+A2 full suite PASS - exit 0 (OK), new files []
+HUB-TLG-303: PASS

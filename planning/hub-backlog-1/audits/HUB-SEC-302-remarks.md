@@ -1,0 +1,5 @@
+Parent remarks (not ground truth; the spec governs):
+1. Working directory: the hub root. You change nothing. Compare each changed file with its baseline copy under the engagement's baseline folder, and read each item's spec, acceptance script and child report.
+2. The attachment holds the parent's outputs. One carries a failing result by design: HUB-TLG-305's acceptance (exit 1 on A4, the registration drift before the recompile) inside its evidence. Under checks_run, list each attached parent output you relied on with its real exit code and the expected one (for that 305 run: exit 1, expected 1), so that the envelope is consistent with success_predicate. Do not leave checks_run empty.
+3. Envelope: work_item HUB-SEC-302, phase_reached 1, dod_rows A1 to A3, files_written empty. Give each finding an id SEC302-NN, a severity, the item it belongs to and a file:line citation or a quote. End with a per-item verdict and the overall verdict under the spec's verdict rule. Write the report in English.
+4. Budget: 50 turns. If you reach it, stop and report what you covered and what you did not.

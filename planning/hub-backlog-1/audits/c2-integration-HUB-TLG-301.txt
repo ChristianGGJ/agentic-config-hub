@@ -1,0 +1,34 @@
+part A: PASS
+  lf -> crlf checkout: first compile 0; --check 0 drift []; compile 0 codes [], tree unchanged True
+part B: PASS
+  crlf -> lf checkout: first compile 0; --check 0 drift []; compile 0 codes [], tree unchanged True
+part C: PASS
+  baseline-compiled (raw hashes), same checkout: baseline compile 0; fixed compile 0 codes []; --check 0 drift []
+  baseline-compiled (raw hashes), after an LF checkout: baseline compile 0; fixed compile 0 codes []; --check 0 drift []
+part D: PASS
+  binary asset copied byte for byte: True; --check after a CRLF checkout 0 drift []
+part E: PASS
+  hand edit: exit 1 codes ['E-OUTPUT-FOREIGN'] kept True
+part F: PASS
+  report folder as a junction: exit 1 codes ['E-OUTPUT-FOREIGN'] (expected E-OUTPUT-FOREIGN); files behind it unchanged True
+part G: PASS
+  source skill folder as a junction: exit 1 codes ['E-SKILL-LINK'] (expected E-SKILL-LINK), output untouched True
+  junction inside a source skill: exit 0, named in a warning or error True, its content copied False
+part H: PASS
+  compiler suite exit 0: OK
+  tests 179 now / 172 baseline; assertions 532 now / 515 baseline
+  suite against the control compiler exit 0: OK
+  suite against the baseline compiler exit 1: FAILED (failures=5)
+part I: PASS
+  script contract exit 0
+part J: PASS
+  \r\r\n source: second compile 0, tree unchanged True; --check 0 drift []
+part K: PASS
+  file link inside a source skill: exit 0, named True, copied False
+part L: PASS
+  CRLF source copied unchanged: True
+part M: PASS
+  baseline run killed (exit 9); fixed compile 0 codes []; --check 0 drift []
+part N: PASS
+  hand edit against a raw-hash report: exit 1 codes ['E-OUTPUT-FOREIGN'] kept True
+HUB-TLG-301: PASS

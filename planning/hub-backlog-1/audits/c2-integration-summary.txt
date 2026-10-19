@@ -1,0 +1,11 @@
+HUB-TLG-301 exit 0
+HUB-TLG-302 exit 0
+HUB-TLG-303 exit 0
+HUB-TLG-304 exit 0
+HUB-TLG-305 exit 0
+HUB-ARC-301-probe exit 0
+suite exit 0
+Ran 830 tests in 75.948s
+OK
+validate exit 0
+touched by validate_repo: []

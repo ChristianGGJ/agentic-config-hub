@@ -1,0 +1,284 @@
+{
+  "agents": [
+    {
+      "name": "cs-agent-designer",
+      "outputs": [
+        ".claude/agents/cs-agent-designer.md",
+        ".agents/agents/cs-agent-designer.md"
+      ],
+      "skills": [
+        "agentic-system-architect",
+        "spec-driven-workflow",
+        "agent-designer",
+        "agent-workflow-designer",
+        "microsoft-agent-framework",
+        "ms-agent-framework-enterprise",
+        "langgraph-state-design",
+        "crewai-role-engineering",
+        "multi-llm-routing",
+        "agentic-observability-telemetry",
+        "agentic-evals-benchmarking",
+        "hybrid-rag-memory",
+        "rag-architect",
+        "agentic-guardrails-security",
+        "llm-cost-optimizer",
+        "ai-security",
+        "adversarial-reviewer",
+        "skill-security-auditor",
+        "loop-engineering-mechanisms"
+      ],
+      "source": "agents/cs-agent-designer.md",
+      "status": "unchanged"
+    },
+    {
+      "name": "cs-agent-security-auditor",
+      "outputs": [
+        ".claude/agents/cs-agent-security-auditor.md",
+        ".agents/agents/cs-agent-security-auditor.md"
+      ],
+      "skills": [
+        "ai-security",
+        "adversarial-reviewer",
+        "skill-security-auditor",
+        "agentic-system-architect",
+        "agentic-guardrails-security",
+        "subagent-briefing"
+      ],
+      "source": "agents/cs-agent-security-auditor.md",
+      "status": "would-write"
+    },
+    {
+      "name": "cs-agentic-system-architect",
+      "outputs": [
+        ".claude/agents/cs-agentic-system-architect.md",
+        ".agents/agents/cs-agentic-system-architect.md"
+      ],
+      "skills": [
+        "agentic-system-architect",
+        "subagent-briefing",
+        "spec-driven-workflow",
+        "multi-llm-routing",
+        "self-eval",
+        "self-improving-agent"
+      ],
+      "source": "agents/cs-agentic-system-architect.md",
+      "status": "would-write"
+    },
+    {
+      "name": "cs-project-planner",
+      "outputs": [
+        ".claude/agents/cs-project-planner.md",
+        ".agents/agents/cs-project-planner.md"
+      ],
+      "skills": [
+        "wbs-decomposition",
+        "critical-path-scheduler",
+        "plan-critique",
+        "plan-premortem",
+        "plan-baseline-tracking",
+        "slip-driven-replanning",
+        "blind-spot-audit",
+        "sequential-elicitation",
+        "stakeholder-inference",
+        "plan-ticket-export",
+        "rag-architect",
+        "hybrid-rag-memory",
+        "adversarial-reviewer"
+      ],
+      "source": "agents/cs-project-planner.md",
+      "status": "unchanged"
+    },
+    {
+      "name": "cs-prompt-engineer",
+      "outputs": [
+        ".claude/agents/cs-prompt-engineer.md",
+        ".agents/agents/cs-prompt-engineer.md"
+      ],
+      "skills": [
+        "senior-prompt-engineer",
+        "prompt-governance",
+        "agent-self-optimization",
+        "self-eval",
+        "self-improving-agent",
+        "agentic-evals-benchmarking"
+      ],
+      "source": "agents/cs-prompt-engineer.md",
+      "status": "unchanged"
+    },
+    {
+      "name": "cs-tooling-engineer",
+      "outputs": [
+        ".claude/agents/cs-tooling-engineer.md",
+        ".agents/agents/cs-tooling-engineer.md"
+      ],
+      "skills": [
+        "loop-engineering-mechanisms",
+        "mcp-server-builder",
+        "skill-tester",
+        "focused-fix",
+        "browser-automation",
+        "autoresearch-agent",
+        "subagent-briefing"
+      ],
+      "source": "agents/cs-tooling-engineer.md",
+      "status": "would-write"
+    }
+  ],
+  "drift": [],
+  "errors": [],
+  "mode": "dry-run",
+  "ok": true,
+  "pending": [
+    {
+      "path": ".claude/skills/subagent-briefing/SKILL.md",
+      "state": "differs"
+    },
+    {
+      "path": ".agents/skills/subagent-briefing/SKILL.md",
+      "state": "differs"
+    },
+    {
+      "first_difference_line": 744,
+      "path": "planning/hub-orchestration/compile-report.json",
+      "state": "differs"
+    }
+  ],
+  "removed": [],
+  "report": "planning/hub-orchestration/compile-report.json",
+  "root": "C:\\Users\\Chris\\Documents\\!_IA_Proyects\\Git\\agentic-config-hub",
+  "stale": [],
+  "targets": [
+    "claude-code",
+    "antigravity"
+  ],
+  "tool": "agent_compiler",
+  "version": 2,
+  "warnings": [
+    {
+      "agent": "cs-agent-designer",
+      "code": "W-TOOL-ABSENT",
+      "field": "tools.search",
+      "harness": "antigravity",
+      "message": "tool class search is declared absent on antigravity (tool-names.json): the output carries no tool for it"
+    },
+    {
+      "agent": "cs-agent-designer",
+      "code": "W-COLLAPSE",
+      "field": "model_tier",
+      "harness": "antigravity",
+      "message": "tiers standard and deep map to the one native value pro"
+    },
+    {
+      "agent": "cs-agent-designer",
+      "code": "W-RESIDUAL",
+      "field": "limits.max_turns",
+      "harness": "antigravity",
+      "message": "Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)"
+    },
+    {
+      "agent": "cs-agent-security-auditor",
+      "code": "W-TOOL-ABSENT",
+      "field": "tools.search",
+      "harness": "antigravity",
+      "message": "tool class search is declared absent on antigravity (tool-names.json): the output carries no tool for it"
+    },
+    {
+      "agent": "cs-agent-security-auditor",
+      "code": "W-COLLAPSE",
+      "field": "model_tier",
+      "harness": "antigravity",
+      "message": "tiers deep and standard map to the one native value pro"
+    },
+    {
+      "agent": "cs-agent-security-auditor",
+      "code": "W-RESIDUAL",
+      "field": "limits.max_turns",
+      "harness": "antigravity",
+      "message": "Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)"
+    },
+    {
+      "agent": "cs-agentic-system-architect",
+      "code": "W-TOOL-ABSENT",
+      "field": "tools.search",
+      "harness": "antigravity",
+      "message": "tool class search is declared absent on antigravity (tool-names.json): the output carries no tool for it"
+    },
+    {
+      "agent": "cs-agentic-system-architect",
+      "code": "W-COLLAPSE",
+      "field": "model_tier",
+      "harness": "antigravity",
+      "message": "tiers deep and standard map to the one native value pro"
+    },
+    {
+      "agent": "cs-agentic-system-architect",
+      "code": "W-RESIDUAL",
+      "field": "limits.max_turns",
+      "harness": "antigravity",
+      "message": "Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)"
+    },
+    {
+      "agent": "cs-project-planner",
+      "code": "W-TOOL-ABSENT",
+      "field": "tools.search",
+      "harness": "antigravity",
+      "message": "tool class search is declared absent on antigravity (tool-names.json): the output carries no tool for it"
+    },
+    {
+      "agent": "cs-project-planner",
+      "code": "W-COLLAPSE",
+      "field": "model_tier",
+      "harness": "antigravity",
+      "message": "tiers deep and standard map to the one native value pro"
+    },
+    {
+      "agent": "cs-project-planner",
+      "code": "W-RESIDUAL",
+      "field": "limits.max_turns",
+      "harness": "antigravity",
+      "message": "Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)"
+    },
+    {
+      "agent": "cs-prompt-engineer",
+      "code": "W-TOOL-ABSENT",
+      "field": "tools.search",
+      "harness": "antigravity",
+      "message": "tool class search is declared absent on antigravity (tool-names.json): the output carries no tool for it"
+    },
+    {
+      "agent": "cs-prompt-engineer",
+      "code": "W-COLLAPSE",
+      "field": "model_tier",
+      "harness": "antigravity",
+      "message": "tiers standard and deep map to the one native value pro"
+    },
+    {
+      "agent": "cs-prompt-engineer",
+      "code": "W-RESIDUAL",
+      "field": "limits.max_turns",
+      "harness": "antigravity",
+      "message": "Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)"
+    },
+    {
+      "agent": "cs-tooling-engineer",
+      "code": "W-TOOL-ABSENT",
+      "field": "tools.search",
+      "harness": "antigravity",
+      "message": "tool class search is declared absent on antigravity (tool-names.json): the output carries no tool for it"
+    },
+    {
+      "agent": "cs-tooling-engineer",
+      "code": "W-COLLAPSE",
+      "field": "model_tier",
+      "harness": "antigravity",
+      "message": "tiers standard and deep map to the one native value pro"
+    },
+    {
+      "agent": "cs-tooling-engineer",
+      "code": "W-RESIDUAL",
+      "field": "limits.max_turns",
+      "harness": "antigravity",
+      "message": "Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)"
+    }
+  ]
+}
