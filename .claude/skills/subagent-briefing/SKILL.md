@@ -92,9 +92,12 @@ python skills/subagent-briefing/scripts/handoff_envelope_validator.py \
 
 The eight elements of the spawn contract, each under a fixed section number so the auditor can
 find it: 1 identity, 2 protocol and the single authorized phase, 3 write paths (a `### Granted
-paths` list in phase 4, an explicit "No write is permitted" otherwise), 4 red lines and child
-rules, 5 exit conditions plus the spec's Budget row, 6 the work item (spec sections quoted), 7 the
-output contract and the envelope, 8 the depth cap and the parent's verification. Only the header
+paths` list in phase 4, an explicit "No write is permitted" otherwise; every generated briefing
+carries the `### Granted paths` section exactly once, listing `none` outside phase 4, and the
+auditor fires SB4 when a generated briefing lacks it or carries it more than once), 4 red lines
+and child rules, 5 exit conditions plus the spec's Budget row, 6 the work item (spec sections
+quoted), 7 the output contract and the envelope, 8 the depth cap and the parent's verification.
+Only the header
 table and the authorization line are generated. Every quoted section has its headings lowered two
 levels so it nests under the section that quotes it, and every quote is listed with its sha256 in
 the `--json` output. Parent remarks (`--remarks`) and tool output for a child without a shell
