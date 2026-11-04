@@ -6,6 +6,11 @@
         "type": "string",
         "evidence": "CC-11 lists effort among the subagent frontmatter fields; CC-26 states effort can be set per agent"
       },
+      "permissionMode": {
+        "type": "string",
+        "enum": ["default", "acceptEdits", "dontAsk", "plan"],
+        "evidence": "CC-3: the Claude Code sub-agents page lists permissionMode as a subagent frontmatter field; it applies only when the main session runs in default mode"
+      },
       "background": {
         "type": "boolean",
         "forbidden_true_for_roles": ["gate_keeper"],
