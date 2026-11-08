@@ -131,7 +131,7 @@
       ]
     },
     {
-      "body_sha256": "37daa3d403310e0951a493b86a183cc34d399d10447b155976eb3f0fcaf09591",
+      "body_sha256": "5e3730abcfd7fdad9b38019500d4d7d3cc052e691f6fe90fd787092aba0083d0",
       "domain": "agentic-systems",
       "extras": {},
       "fields": {
@@ -204,11 +204,11 @@
       "outputs": {
         "antigravity": {
           "path": ".agents/agents/cs-agent-security-auditor.md",
-          "sha256": "7232b8ffef03749de5e06e86f19eb7d1f5e2ba134a7930f17cbd99b9e581799c"
+          "sha256": "b5ad38d3786f3370c29481739a56d7a468e8ee7dd6b1c3562ed7c97bc690cc73"
         },
         "claude-code": {
           "path": ".claude/agents/cs-agent-security-auditor.md",
-          "sha256": "6d1170ab495c684366a39a6064c4741b781bd500e5c79113f44d02f0bc3fde0e"
+          "sha256": "feca1c62c5ec3f2fdb7bd51e1ce41d55d41bb36f3891a4efb4cfb16f7d2ee0ac"
         }
       },
       "role": "audit",
@@ -225,7 +225,7 @@
         "skills/subagent-briefing"
       ],
       "source": "agents/cs-agent-security-auditor.md",
-      "source_sha256": "683bbd3907f30bf81345623e32e5c25655c772eb9566d512a50b17aa85cbfe65",
+      "source_sha256": "6fcf204ee05f2b527db5f3429c9d922d4e19dad138fb4904e8453846c91e26d9",
       "tools": [
         "read",
         "search"
@@ -252,7 +252,7 @@
       ]
     },
     {
-      "body_sha256": "e48acafd192025d7304c632240322ed1a9698e2597d71b0895d6ffbc0e69a641",
+      "body_sha256": "c1fed3d5d4233d2a4dc97e0e064dd46f22b34882cafa3fa50daf777c107b2183",
       "domain": "agentic-systems",
       "extras": {},
       "fields": {
@@ -325,11 +325,11 @@
       "outputs": {
         "antigravity": {
           "path": ".agents/agents/cs-agentic-system-architect.md",
-          "sha256": "144aecf83943199397c64acf3e15c9b3b792ea274d7821351e603eb28cd92e2f"
+          "sha256": "f78f24ab711e703ef861755e6b52c8cfcaf7acea52b11b137805a891086bd14a"
         },
         "claude-code": {
           "path": ".claude/agents/cs-agentic-system-architect.md",
-          "sha256": "eff33136ba882cdbe88fbc034d42a4f94d2c24eb217eb1df8b36a9f86e4e615a"
+          "sha256": "28028d2fa04a37dd32e1623356606de453b0cff7a283652a467e42707433bc30"
         }
       },
       "role": "orchestrator",
@@ -346,7 +346,7 @@
         "skills/self-improving-agent"
       ],
       "source": "agents/cs-agentic-system-architect.md",
-      "source_sha256": "fcbaa01631b789a3b1669aeb7d8349c2736b29c87a218a4a6416751bcdd26faa",
+      "source_sha256": "17a0fb09b0a6555db24421fa9524937b637f90257167a920f0cc91ddbb9f0d05",
       "tools": [
         "read",
         "search",
@@ -1557,7 +1557,7 @@
     },
     "spec-driven-workflow": {
       "antigravity": {
-        "SKILL.md": "9d65750806e03ecb5090f7d3140ad4ccab4c4faa668bcb2b8c5c181c1d905da1",
+        "SKILL.md": "23d79470c01919edc3172b51b0802d31f8e0911b0107e46b057ada779be0c92f",
         "references/acceptance_criteria_patterns.md": "63c7f023c2138558b2b135bbd2c3a454bff0ac0347cee31de10b631cc110660e",
         "references/bounded_autonomy_rules.md": "f590fd8d685ef9dace4dd1a72808815b4cca25163b0cbf340e42f923f2f001c0",
         "references/spec_format_guide.md": "6625e272fe216dbf7e673c0da925c77bf6a55bb366321126a0829dfc0f52ed19",
@@ -1566,7 +1566,7 @@
         "scripts/test_extractor.py": "df459a7528dd4787f8b3111fce789620331aa42c690c6de9258667f4b7ca4fc7"
       },
       "claude-code": {
-        "SKILL.md": "9d65750806e03ecb5090f7d3140ad4ccab4c4faa668bcb2b8c5c181c1d905da1",
+        "SKILL.md": "23d79470c01919edc3172b51b0802d31f8e0911b0107e46b057ada779be0c92f",
         "references/acceptance_criteria_patterns.md": "63c7f023c2138558b2b135bbd2c3a454bff0ac0347cee31de10b631cc110660e",
         "references/bounded_autonomy_rules.md": "f590fd8d685ef9dace4dd1a72808815b4cca25163b0cbf340e42f923f2f001c0",
         "references/spec_format_guide.md": "6625e272fe216dbf7e673c0da925c77bf6a55bb366321126a0829dfc0f52ed19",
@@ -1603,9 +1603,9 @@
     },
     "subagent-briefing": {
       "antigravity": {
-        "SKILL.md": "1cd6f17cab4a9163e91b157eef6888a200f591621cbdf5c8eb01d6ff05285ed4",
+        "SKILL.md": "f3c50928517501686c2410128f5ad54ca701e11ae3bc8911bfb30c22f5a56435",
         "assets/bad-prompt.example.md": "9b6b4bf017b1adb123a3dd878e7f7ac58d36ddf2c2e28b1129c492b5080f6b99",
-        "assets/briefing-config.hub.json": "4b00b1af2ba50024fa8b070e0d9be467be269fc7502eb5ab3ff870da251bab38",
+        "assets/briefing-config.hub.json": "327bebcce7ef1d9d2bd8aa0bdf5fc4c8e1dfd64c4af244072b54df2366e4a52d",
         "assets/fixtures/envelope-broken.expected.json": "b34f96bb7d48dd5787e010a3839e1696c87c7d8571a47fcf5824fcf28f1a0cc7",
         "assets/fixtures/envelope-broken.json": "c5f6fdf66fe2beabafa0ccbfdcaa813bc91adf863ecc1723c6c9a36e3225b004",
         "assets/fixtures/envelope-root/context/agent-lanes.md": "1838f478e05f608da487c8bee1c6fb036f47dfaf4c7776013ef3c23b69dbc9b6",
@@ -1615,17 +1615,18 @@
         "assets/fixtures/envelope-unclosed.md": "813da91d071a8ac806ff79643e898d20d26e5ff110de1139877e1299bf946a44",
         "assets/fixtures/envelope-valid.json": "a1e692e80eccfe84f9b4305242f6064b62726971d60f48f488cd4266e26a44dc",
         "assets/fixtures/envelope-valid.md": "4015ef621a458137fc7d46975003329f3822c9892eb94bebc04beff3f82f0840",
+        "assets/fixtures/original-request-spec.md": "841988221fe0b84fbf56aba18b9a3dd4e8b03195641e24f785fbe70bd90e0721",
         "assets/handoff-envelope.schema.json": "f338d3e5eb08102e1ee5123c5a5bd175b007371fadd8a0f08d1ee8efa5781ebf",
         "references/spawn_contract_tooling.md": "99b1f9c90d08fa5ff6c6be1beacbd6b6ba487095ca9f0ee7ba7d6ce99d519080",
         "scripts/briefing_lib.py": "b763405c6de0ef964e437c21c9c360f2c576661e771da8ae39525fde3300410b",
         "scripts/handoff_envelope_validator.py": "c6264b4bad284fb25a9d31e4ee692367c522f8ebc7978c24c272a8be8c1ae83f",
-        "scripts/spawn_brief_builder.py": "b59b11f80a3e165e5225cc43d14be53e64fc046da1f95f38a45884c4bc81fcd1",
+        "scripts/spawn_brief_builder.py": "634dca4076e41988bf9711a89752a6e22489dc51201db9f04459bc08ca86314d",
         "scripts/spawn_prompt_auditor.py": "8bdcfe2c1143768fe98d4134fdcf6735023fb038da45ea7d2b7458661f23a7f5"
       },
       "claude-code": {
-        "SKILL.md": "1cd6f17cab4a9163e91b157eef6888a200f591621cbdf5c8eb01d6ff05285ed4",
+        "SKILL.md": "f3c50928517501686c2410128f5ad54ca701e11ae3bc8911bfb30c22f5a56435",
         "assets/bad-prompt.example.md": "9b6b4bf017b1adb123a3dd878e7f7ac58d36ddf2c2e28b1129c492b5080f6b99",
-        "assets/briefing-config.hub.json": "4b00b1af2ba50024fa8b070e0d9be467be269fc7502eb5ab3ff870da251bab38",
+        "assets/briefing-config.hub.json": "327bebcce7ef1d9d2bd8aa0bdf5fc4c8e1dfd64c4af244072b54df2366e4a52d",
         "assets/fixtures/envelope-broken.expected.json": "b34f96bb7d48dd5787e010a3839e1696c87c7d8571a47fcf5824fcf28f1a0cc7",
         "assets/fixtures/envelope-broken.json": "c5f6fdf66fe2beabafa0ccbfdcaa813bc91adf863ecc1723c6c9a36e3225b004",
         "assets/fixtures/envelope-root/context/agent-lanes.md": "1838f478e05f608da487c8bee1c6fb036f47dfaf4c7776013ef3c23b69dbc9b6",
@@ -1635,11 +1636,12 @@
         "assets/fixtures/envelope-unclosed.md": "813da91d071a8ac806ff79643e898d20d26e5ff110de1139877e1299bf946a44",
         "assets/fixtures/envelope-valid.json": "a1e692e80eccfe84f9b4305242f6064b62726971d60f48f488cd4266e26a44dc",
         "assets/fixtures/envelope-valid.md": "4015ef621a458137fc7d46975003329f3822c9892eb94bebc04beff3f82f0840",
+        "assets/fixtures/original-request-spec.md": "841988221fe0b84fbf56aba18b9a3dd4e8b03195641e24f785fbe70bd90e0721",
         "assets/handoff-envelope.schema.json": "f338d3e5eb08102e1ee5123c5a5bd175b007371fadd8a0f08d1ee8efa5781ebf",
         "references/spawn_contract_tooling.md": "99b1f9c90d08fa5ff6c6be1beacbd6b6ba487095ca9f0ee7ba7d6ce99d519080",
         "scripts/briefing_lib.py": "b763405c6de0ef964e437c21c9c360f2c576661e771da8ae39525fde3300410b",
         "scripts/handoff_envelope_validator.py": "c6264b4bad284fb25a9d31e4ee692367c522f8ebc7978c24c272a8be8c1ae83f",
-        "scripts/spawn_brief_builder.py": "b59b11f80a3e165e5225cc43d14be53e64fc046da1f95f38a45884c4bc81fcd1",
+        "scripts/spawn_brief_builder.py": "634dca4076e41988bf9711a89752a6e22489dc51201db9f04459bc08ca86314d",
         "scripts/spawn_prompt_auditor.py": "8bdcfe2c1143768fe98d4134fdcf6735023fb038da45ea7d2b7458661f23a7f5"
       }
     },
