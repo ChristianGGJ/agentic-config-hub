@@ -43,5 +43,5 @@ only the rules every harness must see.
   stop), IMPLEMENTATION (strictly against the approved manifest), SELF-REVIEW and HANDOFF.
 - Every irreversible action waits for a human order. Never start a session in a permission-bypass
   mode.
-- The red lines are `context/boundaries.md` F1-F12 and the child rules S1-S8 of
+- The red lines are `context/boundaries.md` F1-F12 and the child rules S1-S9 of
   `context/spawn-contract.md` section 5.

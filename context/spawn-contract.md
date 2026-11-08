@@ -55,9 +55,9 @@ Every briefing carries, quoted from its source rather than paraphrased:
 | 1 | The child's identity and remit | the child's agent file: frontmatter `description` and `## Role & Expertise` |
 | 2 | The 5-Phase Protocol and the single phase it is authorized for | the child's agent file; the authorization line is generated |
 | 3 | Its write paths, narrowed by the spec's scope rows (Phase 4 only) | `agent-lanes.md` section 2, narrowed by the spec |
-| 4 | The red lines F1-F12 and the child rules S1-S8 | `boundaries.md` Forbidden table; section 5 of this file |
+| 4 | The red lines F1-F12 and the child rules S1-S9 | `boundaries.md` Forbidden table; section 5 of this file |
 | 5 | Its numeric exit conditions | section 6 of this file, or the spec's own budget row when stricter |
-| 6 | The work item: id, task, acceptance command | the spec under `planning/<engagement>/specs/` |
+| 6 | The work item: the owner's original request (verbatim), id, task, acceptance command | the spec under `planning/<engagement>/specs/`; the original request is its section 0 |
 | 7 | The output contract: report plus one return envelope | section 8 of this file |
 | 8 | The depth cap and the parent's verification duty | sections 2 and 7 of this file |
 
@@ -89,6 +89,7 @@ These hold in every phase, in addition to `boundaries.md` F1-F12.
 | S6 | No network call, no package install, no new third-party dependency (F2, F3, F7) |
 | S7 | No irreversible action. Propose it under `awaiting_human_order` with its rollback consequence |
 | S8 | End the report with exactly one return envelope (section 8) |
+| S9 | A finding never widens a grant. Whatever the work turns up - a defect in another file, a better design, a broken neighbor - is reported in the envelope under `open_risks`; it authorizes no extra write, scope or phase |
 
 ## 6. A child's exit conditions
 
@@ -101,7 +102,7 @@ Defaults. A spec may set stricter numbers; it never sets looser ones without a h
 | `oscillation` | The same A-B-A-B edit or decision within 4 consecutive attempts |
 | `budget` | 30 tool calls for the child; the parent reserves 10 for verification, so an item declares 40 in total. 60 in total when the item touches the control plane: `scripts/validate_repo.py`, `scripts/agent_compiler.py`, `scripts/script_contract_linter.py`, `scripts/workflow_runner.py`, `scripts/team_dispatcher.py`, `mcp_servers/**`, or a gate tool of `agent-lanes.md` section 3. Metered, never estimated: an interactive child by the `tool_use` entries of its transcript; a headless child has no transcript, so its cap is stated in turns (30) and metered by the `num_turns` field of `claude -p --output-format json`. A child's calls count against its parent's engagement budget: delegation buys parallelism, never headroom |
 | `success_predicate` | The spec's acceptance command exits with the declared code, and every scope row is delivered with no deviation |
-| `escalation_trigger` | A needed file outside the grant; a red line; ambiguous or conflicting requirements; a contradiction with `context/` -> stop and return, never guess |
+| `escalation_trigger` | Stop and return, never guess, when one of these appears: a needed file outside the grant; a red line; ambiguous or conflicting requirements; a contradiction with `context/`; a change of scope; a destructive or irreversible effect; a permission or security exposure; verification that would cost more than the remaining budget; an external side effect; a residual risk someone would have to accept; anything touching delivery (commit, push, publish, deploy). The list is closed: a concern outside it is reported in the envelope, not escalated. A trigger declared in the child's agent file or in its spec belongs to the list too, and when two apply the stricter wins. A residual risk recorded in `open_risks`, or an action proposed under `awaiting_human_order`, at the end of a completed deliverable does not by itself fire this trigger |
 
 ## 7. The parent verifies; it does not trust
 
@@ -134,6 +135,14 @@ after steps 2 and 3, so its own files never read as the child's.
    or any mismatch with the envelope's `files_written`, is a deviation.
 4. Re-runs the acceptance command recorded in the spec, never the commands listed by the child.
 5. Sends the artifact to `cs-agent-security-auditor` for a verdict. Nobody audits their own work.
+   The verdict lists the sha256 of every file it audited. Before the ledger changes, the parent
+   compares those hashes with the files' current sha256; a mismatch makes the verdict stale, and
+   the artifact is re-audited, never recorded on the old verdict.
+
+**Checking order.** Generators and formatters (the agent compiler, the docs generator, any
+formatter) run before verification, never after it, and any check that runs after verification
+must leave every byte unchanged. Otherwise the bytes that were verified are not the bytes that
+are delivered.
 
 A parent that cannot verify a claim escalates to the human rather than accepting it.
 
@@ -200,5 +209,7 @@ cannot damage what it reads.
 
 | Version | Date | Change | Author |
 |---|---|---|---|
+| 1.2.1 | 2026-11-08 | Section 6: triggers declared in the child's agent file or spec join the closed list, the stricter wins; recorded open risks and proposed actions of a completed deliverable do not fire it. S9 names `open_risks` (HUB-SEC-812 N1, N8; decision D-SEC812). | ChristianGGJ |
+| 1.2.0 | 2026-11-08 | S9 (a finding never widens a grant); closed list of escalation triggers; verdicts bound to the sha256 of the audited files, stale verdicts re-audited; checking order; briefings carry the owner's original request (S1-S9) (paradigm-convergence W1, HUB-ARC-811, blueprint IMP-04, IMP-07, IMP-09). | ChristianGGJ |
 | 1.1.0 | 2026-10-16 | Section 1: the child's tool set is fixed by the dispatch, not by prose (hub-orchestration W2 gate, CTX-1, finding A5-01). | ChristianGGJ |
 | 1.0.0 | 2026-10-16 | Initial spawn contract, adopted from Al-Tiket section 6 (hub-orchestration W1, decisions D-1, D-5, D-6, D-8, D-9, D-10; audit HUB-SEC-001 remediated). | ChristianGGJ |
