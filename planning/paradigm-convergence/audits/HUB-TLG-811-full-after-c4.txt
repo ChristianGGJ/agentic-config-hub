@@ -1,0 +1,27 @@
+A1 PASS - config lists '0. Original request'
+A2 PASS - spec with section 0: built (0), quoted byte for byte (True), strict audit PASS (0)
+A3 PASS - spec without section 0 refused, naming it (exit 2)
+A4 PASS - altered owner quote fires SB15 (exit 1)
+A10 PASS - a path named only in section 0 is refused (exit 2); section-1 grants still build (0)
+A11 PASS - non-ASCII owner quote byte for byte via --out (0), strict audit (0)
+A12 PASS - a heading inside section 0 is refused (exit 2)
+A5 PASS - briefing suite green (0) with >= 8 new tests (42 -> 50)
+A6 PASS - script contract --strict, zero errors AND zero warnings (0, 0 findings)
+A7 PASS - full suite green (0)
+A8 PASS - validate_repo.py exit 0 (0)
+A9 PASS - SKILL.md subsection: verbatim, refused, --out channel, migration note; no new templates/ path
+RESULT: PASS
+tlg811=0
+A1 PASS - headings 0-6 present, in order, section 0 before Scope
+A2 PASS - section 0 requires a verbatim, immutable quote
+A3 PASS - an S# table header naming a verbatim quote, before Acceptance
+A4 PASS - acceptance table header carries the Proves column
+A5 PASS - testing-cardinality rule (F3 wording) in both files; 'no other cases' gone
+A6 PASS - template ASCII; SKILL.md adds no non-ASCII line (baseline 22)
+A7 PASS - header field rows intact; SKILL.md adds no hub-path reference (skill stays self-contained)
+A9 PASS - section 0: an order carrying a forbidden command is escalated, never paraphrased (F2 b)
+A10 PASS - skill rule 4 applies to RED tests only (F3)
+A11 PASS - skill exit criteria let regression tests pass (F3)
+A8 PASS - validate_repo.py exit 0 (got 0)
+RESULT: PASS
+agt811=0

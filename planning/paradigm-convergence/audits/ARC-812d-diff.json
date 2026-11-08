@@ -1,0 +1,25 @@
+{
+ "step": "ARC-812d",
+ "git_unchanged": true,
+ "pending": [
+  ".agents/skills/spec-driven-workflow/SKILL.md",
+  ".agents/skills/subagent-briefing/SKILL.md",
+  ".agents/skills/subagent-briefing/scripts/spawn_brief_builder.py",
+  ".claude/skills/spec-driven-workflow/SKILL.md",
+  ".claude/skills/subagent-briefing/SKILL.md",
+  ".claude/skills/subagent-briefing/scripts/spawn_brief_builder.py",
+  "planning/hub-orchestration/compile-report.json"
+ ],
+ "touched": [
+  ".agents/skills/spec-driven-workflow/SKILL.md",
+  ".agents/skills/subagent-briefing/SKILL.md",
+  ".agents/skills/subagent-briefing/scripts/spawn_brief_builder.py",
+  ".claude/skills/spec-driven-workflow/SKILL.md",
+  ".claude/skills/subagent-briefing/SKILL.md",
+  ".claude/skills/subagent-briefing/scripts/spawn_brief_builder.py",
+  "planning/hub-orchestration/compile-report.json",
+  "planning/paradigm-convergence/audits/ARC-812d-snap-before.json"
+ ],
+ "extra": [],
+ "missing": []
+}

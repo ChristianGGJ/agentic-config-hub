@@ -1,0 +1,38 @@
+# W1 integration addendum (parent) 2026-11-08T23:45Z - HUB-SEC-813 I1 and K1
+
+## sha256 of the checks edited after the 23:26Z run
+cacb574e2724df0f751db937f45a7b4c36c6c484832d8c58ec0134d40df52980  planning/paradigm-convergence/checks/HUB-TLG-811.py
+3f8e17348acc6d7b8104ef69c3127931af947c1a0c53ee5c758a4f82c53738a2  planning/paradigm-convergence/checks/HUB-TLG-812.py
+
+## script contract --strict
+======================================================================
+Files: 9   Errors: 0   Warnings: 0
+RESULT: PASS
+
+## full-mode re-runs
+A1 PASS - config lists '0. Original request'
+A2 PASS - spec with section 0: built (0), quoted byte for byte (True), strict audit PASS (0)
+A3 PASS - spec without section 0 refused, naming it (exit 2)
+A4 PASS - altered owner quote fires SB15 (exit 1)
+A10 PASS - a path named only in section 0 is refused (exit 2); section-1 grants still build (0)
+A11 PASS - non-ASCII owner quote byte for byte via --out (0), strict audit (0)
+A12 PASS - a heading inside section 0 is refused (exit 2)
+A5 PASS - briefing suite green (0) with >= 8 new tests (42 -> 50)
+A6 PASS - script contract --strict, zero errors AND zero warnings (0, 0 findings)
+A7 PASS - full suite green (0)
+A8 PASS - validate_repo.py exit 0 (0)
+A9 PASS - SKILL.md subsection: verbatim, refused, --out channel, migration note; no new templates/ path
+RESULT: PASS
+HUB-TLG-811 exit=0
+A1 PASS - tests/test_stale_rules.py exists
+A2 PASS - module exposes scan(root) and its docstring says it proves text, not compliance
+A3 PASS - scan(repo root) finds nothing on the current tree
+A4 PASS - clean mirror scans clean; each injected forbidden / removed required literal is named in the findings (K1)
+A5 PASS - module green (0); script contract --strict (0)
+A6 PASS - full suite green (0)
+A7 PASS - validate_repo.py exit 0 (0)
+RESULT: PASS
+HUB-TLG-812 exit=0
+
+## K1 negative probe: A4 with a scan() that reports nothing
+A4 FAIL (recorded in the session; the probe swaps scan for lambda root: [] and A4 fails)

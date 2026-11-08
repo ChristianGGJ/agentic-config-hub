@@ -1,0 +1,52 @@
+# W1 integration run (parent) 2026-11-08T23:26Z
+
+## validate_repo.py
+OVERALL RESULT: PASS
+SCRIPT CONTRACT (stdlib / --help / --json / ASCII output)
+REGISTRATION (agent_compiler.py --check, no drift)
+SPAWN TOOL (only the orchestrator holds agent_spawn)
+OVERALL (incl. script contract): PASS
+validate_repo exit=0
+
+## unittest discover
+Ran 849 tests in 68.743s
+
+OK
+
+## loop_auditor --min-score 90 (every agent)
+agents/cs-agent-designer.md exit=0
+agents/cs-agent-security-auditor.md exit=0
+agents/cs-agentic-system-architect.md exit=0
+agents/cs-project-planner.md exit=0
+agents/cs-prompt-engineer.md exit=0
+agents/cs-tooling-engineer.md exit=0
+
+## hitl_gate_validator (every workflow)
+workflows/README.md exit=0
+workflows/design-ecosystem.md exit=0
+workflows/diagnose-runaway.md exit=0
+workflows/gate-multiagent-workflow.md exit=0
+workflows/harden-agent.md exit=0
+workflows/project-planning-pipeline.md exit=0
+workflows/team-development.md exit=0
+
+## registration --check (every agent)
+agents/cs-agent-designer.md exit=0
+agents/cs-agent-security-auditor.md exit=0
+agents/cs-agentic-system-architect.md exit=0
+agents/cs-project-planner.md exit=0
+agents/cs-prompt-engineer.md exit=0
+agents/cs-tooling-engineer.md exit=0
+
+## script contract --strict (W1 Python)
+Files: 12   Errors: 0   Warnings: 1 (planning/paradigm-convergence/checks/HUB-TLG-811.py:114, C7; fixed after this run with chr(), re-lint: 0 warnings)
+By rule: C7=1
+RESULT: PASS
+
+## acceptance re-runs (full mode)
+HUB-AGT-811 exit=0
+HUB-TLG-811 exit=0
+HUB-ARC-811 exit=0
+HUB-AGT-812 exit=0
+HUB-TLG-812 exit=0
+owner_quotes exit=0
