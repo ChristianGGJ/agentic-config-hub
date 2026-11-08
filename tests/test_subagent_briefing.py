@@ -58,6 +58,10 @@ SPEC = """# {wi} - test item
 | Gated files | {gated} |
 | Budget | 40 tool calls; `max_iterations` 3 |
 
+## 0. Original request
+
+> 2026-11-08, chat: "test request"
+
 ## 1. Scope
 
 **Files written by the owner:** {scope}.
@@ -609,6 +613,94 @@ class EnvelopeTests(unittest.TestCase):
     def test_list_rules_refuses_run_arguments(self):
         code, out, err = self.validate("--list-rules", "--root", "elsewhere")
         self.assertEqual(code, 2)
+
+
+ORIGINAL_SPEC = os.path.join(FIXTURES, "original-request-spec.md")
+
+
+class OriginalRequestTests(Base):
+    def brief(self, spec, paths=("scripts/model_map.json",)):
+        argv = ["--config", CONFIG, "--root", ROOT, "--parent", ORCH, "--role", TOOLING,
+                "--work-item", "HUB-TLG-921", "--spec", spec, "--phase", "4", "--json"]
+        for path in paths:
+            argv += ["--paths", path]
+        code, out, err = run(builder, argv)
+        return code, json.loads(out) if out.strip() else {}, err + out
+
+    def fixture_text(self):
+        with open(ORIGINAL_SPEC, encoding="utf-8", newline="") as handle:
+            return handle.read().replace("\r\n", "\n")
+
+    def test_section_zero_is_quoted_byte_for_byte(self):
+        code, result, err = self.brief(ORIGINAL_SPEC)
+        self.assertEqual(code, 0, err)
+        quote = lib.find_section(self.fixture_text(), "0. Original request")
+        self.assertIn(lib.demote_headings(quote), result["briefing"])
+        self.assertEqual(self.audit(result["briefing"], TOOLING, spec=ORIGINAL_SPEC), set())
+
+    def test_a_spec_without_section_zero_is_refused(self):
+        stripped = re.sub(r"^## 0\. Original request\n.*?(?=^## 1\. Scope)", "", self.fixture_text(),
+                          flags=re.M | re.S)
+        path = os.path.join(self.tmp, "no-section-zero.md")
+        with open(path, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(stripped)
+        code, result, err = self.brief(path)
+        self.assertEqual(code, 2)
+        self.assertIn("Original request", err)
+
+    def test_an_altered_owner_quote_fires_sb15(self):
+        code, result, err = self.brief(ORIGINAL_SPEC)
+        altered = result["briefing"].replace("sin parafrasear", "con parafrasis", 1)
+        self.assertNotEqual(altered, result["briefing"])
+        self.assertIn("SB15", self.audit(altered, TOOLING, spec=ORIGINAL_SPEC))
+
+    def test_granted_paths_still_parse_from_scope_with_section_zero_first(self):
+        code, result, err = self.brief(ORIGINAL_SPEC)
+        self.assertEqual(code, 0, err)
+        self.assertIn("- `scripts/model_map.json`", result["briefing"])
+        self.assertEqual(lib.load_config(CONFIG)["spec_sections"][0], "0. Original request")
+
+    def test_paths_outside_the_scope_line_are_still_refused(self):
+        code, result, err = self.brief(ORIGINAL_SPEC, paths=("scripts/other.py",))
+        self.assertEqual(code, 2)
+        self.assertIn("is not on the spec's", err)
+
+    def write_spec(self, name, text):
+        path = os.path.join(self.tmp, name)
+        with open(path, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
+        return path
+
+    def test_scope_is_taken_from_the_scope_section_only(self):
+        inj = "immutable after issue.\n"
+        text = self.fixture_text().replace(
+            inj, inj + "\n**Files written by the owner:** `scripts/only_in_zero.py`.\n", 1)
+        path = self.write_spec("scope-in-zero.md", text)
+        code, result, err = self.brief(path, paths=("scripts/only_in_zero.py",))
+        self.assertEqual(code, 2)
+        self.assertIn("is not on the spec's", err)
+
+    def test_a_heading_inside_section_zero_is_refused(self):
+        inj = "immutable after issue.\n"
+        text = self.fixture_text().replace(inj, inj + "\n# pasted heading\n", 1)
+        code, result, err = self.brief(self.write_spec("heading-in-zero.md", text))
+        self.assertEqual(code, 2)
+        self.assertIn("Original request", err)
+
+    def test_a_non_ascii_owner_quote_is_byte_for_byte_through_out(self):
+        text = self.fixture_text().replace("sin parafrasear", "sin parafrasear " + chr(0xF1) + " revisi" + chr(0xF3) + "n", 1)
+        spec = self.write_spec("non-ascii.md", text)
+        out = os.path.join(self.tmp, "non-ascii-brief.md")
+        argv = ["--config", CONFIG, "--root", ROOT, "--parent", ORCH, "--role", TOOLING,
+                "--work-item", "HUB-TLG-921", "--spec", spec, "--phase", "4",
+                "--paths", "scripts/model_map.json", "--out", out]
+        code, stdout, err = run(builder, argv)
+        self.assertEqual(code, 0, err)
+        with open(out, encoding="utf-8", newline="") as handle:
+            brief = handle.read()
+        quote = lib.find_section(text, "0. Original request")
+        self.assertIn(lib.demote_headings(quote), brief)
+        self.assertEqual(self.audit(brief, TOOLING, spec=spec), set())
 
 
 if __name__ == "__main__":

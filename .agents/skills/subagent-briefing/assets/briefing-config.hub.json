@@ -77,6 +77,7 @@
   "git_rule_id": "S1",
   "work_item_pattern": "^HUB-[A-Z]{2,4}-[0-9]{3}$",
   "spec_sections": [
+    "0. Original request",
     "1. Scope",
     "2. Content",
     "3. Acceptance"

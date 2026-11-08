@@ -103,6 +103,23 @@ levels so it nests under the section that quotes it, and every quote is listed w
 the `--json` output. Parent remarks (`--remarks`) and tool output for a child without a shell
 (`--attach`) go under headings that say they are not ground truth.
 
+### The owner's original request
+
+A briefing quotes the owner's own words, not a summary of them. Section `0. Original request` of
+the work-item spec holds the request verbatim, and the builder quotes it byte for byte ahead of the
+scope, as the first of the configured `spec_sections`. The builder takes the granted and excluded
+paths only from the section found by its heading (`1. Scope`, or the heading named by the optional
+config key `spec_scope_section`), never by its position in that list, so the order of the sections
+is free; a scope line pasted into section 0 grants nothing. A heading line inside section 0 is
+refused (exit 2, naming section 0), because a pasted heading would truncate the owner's words.
+A spec that lacks section 0 is refused (exit 2) with a message naming the missing heading; a spec
+written before section 0 existed is refused until section 0 is added. The owner's words stay byte
+for byte in the file written with `--out` (or in the `--json` output); stdout is ASCII-folded, so
+do not copy a briefing from the console. A briefing
+whose owner quote differs from the spec fails the auditor under SB15, which covers every configured
+section. The reason: each paraphrase between the owner and the worker loses requirements, and a
+worker that never reads the owner's words can satisfy the spec while missing the request.
+
 ## What the builder refuses (exit 2)
 
 | Refusal | Why |

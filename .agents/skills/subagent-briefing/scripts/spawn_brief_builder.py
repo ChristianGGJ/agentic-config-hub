@@ -138,7 +138,22 @@ def build(args):
         if part is None:
             raise lib.RefusalError("the spec has no section '%s'" % heading)
         spec_quotes.append(part)
-    own_rows, other_rows = lib.labeled_tokens(spec_quotes[0], config["spec_scope_label"])
+    original_heading = config.get("spec_original_section", "0. Original request")
+    if original_heading in config["spec_sections"]:
+        original_quote = spec_quotes[config["spec_sections"].index(original_heading)]
+        found = lib.headings(spec_text)
+        start = next((m for m in found if m.group(2).startswith(original_heading)), None)
+        following = next((m for m in found if start is not None and m.start() > start.start()), None)
+        inner = [m for m in lib.headings(original_quote)][1:]
+        if inner or (start is not None and following is not None and len(following.group(1)) < len(start.group(1))):
+            raise lib.RefusalError("section '%s' of the spec contains a heading line: a pasted heading "
+                                   "truncates the owner's words; remove it" % original_heading)
+    scope_heading = config.get("spec_scope_section", "1. Scope")
+    scope_quote = lib.find_section(spec_text, scope_heading)
+    if scope_quote is None or config["spec_scope_label"] not in scope_quote:
+        raise lib.RefusalError("the spec's section '%s' does not carry the scope line '%s'"
+                               % (scope_heading, config["spec_scope_label"]))
+    own_rows, other_rows = lib.labeled_tokens(scope_quote, config["spec_scope_label"])
     gated_rows = lib.row_tokens(lib.spec_field(spec_text, "Gated files"))
     gated = lib.gated_globs(quote("gated"))
     for path in args.paths:
