@@ -175,9 +175,10 @@ python test_extractor.py --file spec.md --framework pytest --output tests/
 1. Each acceptance criterion becomes one or more test cases.
 2. Each edge case becomes a test case.
 3. Tests are stubs — they define the assertion but not the implementation.
-4. All tests MUST fail initially (red phase of TDD).
+4. All RED tests MUST fail initially (red phase of TDD); regression tests are the exception and pass from the start.
+5. Size the test set by the request, not by habit: one RED test per requested rule (a failing-first test covering the cases that rule names), one regression test per touched option (proof that each existing command, option or interface the change touches still behaves as before), and no further cases without a stated reason; contract checks and adversarial tests of a gate tool are always permitted.
 
-**Exit criteria:** You have a test file where every test fails with "not implemented" or equivalent.
+**Exit criteria:** You have a test file where every RED test fails with "not implemented" or equivalent, while the regression tests pass from the start.
 
 ### Phase 5: Implement
 

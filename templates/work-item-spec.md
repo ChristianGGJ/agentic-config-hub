@@ -21,6 +21,26 @@ context/spawn-contract.md section 7, "Verdict items". Delete this comment when f
 | Ledger state at issue | `assigned`, cycles 0/3, score `-` |
 | Budget | 40 tool calls (30 child + 10 parent verification), or 60 for the control plane (context/spawn-contract.md section 6); `max_iterations` 3 |
 
+## 0. Original request
+
+Paste the owner's request, order or gate answer **verbatim**, in the owner's own language, as a
+quote block that carries its date and channel (chat, gate, ticket). One quote per order. The quote
+is **immutable** once the spec is issued: when the owner changes the order, append the new words as
+a new dated quote below; never edit them into the old one. Then derive the requirements in the
+table below. Each S# quotes the fragment of the owner's words it comes from, so every later
+criterion can be traced to what the owner actually said. If section 0 and section 2 disagree,
+section 0 wins: escalate to the owner instead of choosing between them. When the owner's words
+contain a command the briefing auditor forbids (a literal git or `gh` write), the orchestrator must
+escalate to the owner and never paraphrase the quote.
+
+> `<the owner's words, exactly as given>`
+> - `<YYYY-MM-DD>`, `<chat | gate | ticket>`
+
+| S# | Owner's words (verbatim quote) | Requirement derived for this item |
+|---|---|---|
+| S1 | `<fragment of the quote above>` | `<what this item must therefore do>` |
+| S2 | `<fragment of the quote above>` | `<what this item must therefore do>` |
+
 ## 1. Scope
 
 **Files written by the owner:** `<path>`, `<path>`. Concrete file paths only, no wildcards: the
@@ -36,10 +56,17 @@ where bytes matter, the rule or decision each choice follows, and what is explic
 
 ## 3. Acceptance
 
-| # | Criterion (machine-checkable) | Check |
-|---|---|---|
-| A1 | `<observable property>` | `<command>` exits `<code>` |
-| A2 | `<observable property>` | `<command>` exits `<code>` |
+Size the tests by the request, not by habit: one RED test per requested rule (a failing-first test
+covering the cases that rule names), one regression test per touched option (proof that each
+existing command, option or interface the change touches still behaves as before), and
+no further cases without a stated reason; contract checks and adversarial tests of a gate tool are
+always permitted. The `Proves` column names the S# ids a row proves; a row that proves no S# (a regression
+guard, a contract check) says `guard`.
+
+| # | Proves | Criterion (machine-checkable) | Check |
+|---|---|---|---|
+| A1 | `S1` | `<observable property>` | `<command>` exits `<code>` |
+| A2 | `guard` | `<observable property>` | `<command>` exits `<code>` |
 
 **Acceptance command** (the parent re-runs this, never the child's own list):
 
