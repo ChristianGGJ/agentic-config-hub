@@ -172,14 +172,17 @@ def spawners(spawn_table_section, name_pattern):
 def is_path_token(token):
     """A backticked token is a path only when it has no whitespace and is path-shaped: it contains a
     slash and does not end with one, or it is a plain file name with an extension. Prose such as
-    `npm install`, a bare `*.py` or a directory mention such as `skills/` is never a grant."""
+    `npm install`, a bare `*.py` or a directory mention such as `skills/` is never a grant. A
+    repository-root dotfile such as `.gitignore` or `.gitattributes` is a path; it is the
+    `gated_globs` dotfile rule without `*`."""
     if not token or re.search(r"\s", token) or token.endswith("/"):
         return False
     if token.startswith("*"):
         return False
     if "/" in token:
         return True
-    return re.match(r"^[A-Za-z0-9_.-]+\.[A-Za-z0-9]+$", token) is not None
+    return (re.match(r"^[A-Za-z0-9_.-]+\.[A-Za-z0-9]+$", token) is not None
+            or re.match(r"^\.[A-Za-z0-9][A-Za-z0-9_.-]*$", token) is not None)
 
 
 def glob_regex(pattern):

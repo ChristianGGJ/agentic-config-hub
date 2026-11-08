@@ -229,6 +229,43 @@ class BuilderTests(Base):
         for token in ("mkdocs.yml", "agents/*.md", "planning/<engagement>/**"):
             self.assertTrue(lib.is_path_token(token), token)
 
+    def test_dotfile_tokens_are_paths(self):
+        for token in (".gitignore", ".gitattributes"):
+            self.assertTrue(lib.is_path_token(token), token)
+        for token in (".", "..", ".*"):
+            self.assertFalse(lib.is_path_token(token), token)
+
+    def lanes_text_with_gitignore(self):
+        with open(os.path.join(ROOT, "context", "agent-lanes.md"), encoding="utf-8", newline="") as handle:
+            full = handle.read().replace("\r\n", "\n")
+        return full.replace("### %s\n" % TOOLING, "### %s\n- `.gitignore`\n" % TOOLING, 1)
+
+    def test_dotfile_lane_grant_uses_path_in_lane(self):
+        config = lib.load_config(CONFIG)
+        text = lib.find_section(self.lanes_text_with_gitignore(), config["sources"]["lanes"]["heading"])
+        lanes = lib.parse_lanes(text, config["agent_name_pattern"])
+        self.assertTrue(lib.path_in_lane(".gitignore", lanes[TOOLING], set()))
+        self.assertFalse(lib.path_in_lane(".gitignore", lanes["cs-agent-designer"], set()))
+        self.assertFalse(lib.path_in_lane(".gitattributes", lanes[TOOLING], set()))
+
+    def test_dotfile_grant_end_to_end(self):
+        config = lib.load_config(CONFIG)
+        lanes_path = os.path.join(self.tmp, "agent-lanes.md")
+        with open(lanes_path, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(self.lanes_text_with_gitignore())
+        for key in ("lanes", "ownership", "gated"):
+            config["sources"][key]["file"] = lanes_path
+        config_path = os.path.join(self.tmp, "config.json")
+        with open(config_path, "w", encoding="utf-8") as handle:
+            json.dump(config, handle)
+        code, result = self.build(TOOLING, "4", wi="HUB-TLG-916", paths=[".gitignore"], scope="`.gitignore`",
+                                  gated="`.gitignore`", config=config_path)
+        self.assertEqual(code, 0, result)
+        self.assertIn("- `.gitignore`", result["briefing"])
+        code, result = self.build("cs-agent-designer", "4", wi="HUB-AGT-904", paths=[".gitignore"],
+                                  scope="`.gitignore`", gated="`.gitignore`", config=config_path)
+        self.assertNotEqual(code, 0, result)
+
 
 class AuditorTests(Base):
     def test_negative_fixture_fires_every_finding(self):

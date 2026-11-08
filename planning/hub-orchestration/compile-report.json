@@ -1617,7 +1617,7 @@
         "assets/fixtures/envelope-valid.md": "4015ef621a458137fc7d46975003329f3822c9892eb94bebc04beff3f82f0840",
         "assets/handoff-envelope.schema.json": "f338d3e5eb08102e1ee5123c5a5bd175b007371fadd8a0f08d1ee8efa5781ebf",
         "references/spawn_contract_tooling.md": "99b1f9c90d08fa5ff6c6be1beacbd6b6ba487095ca9f0ee7ba7d6ce99d519080",
-        "scripts/briefing_lib.py": "6210d23a2f3b54079afd7e24d084069ed0112d15975968932639f61f52d47f7d",
+        "scripts/briefing_lib.py": "b763405c6de0ef964e437c21c9c360f2c576661e771da8ae39525fde3300410b",
         "scripts/handoff_envelope_validator.py": "c6264b4bad284fb25a9d31e4ee692367c522f8ebc7978c24c272a8be8c1ae83f",
         "scripts/spawn_brief_builder.py": "b59b11f80a3e165e5225cc43d14be53e64fc046da1f95f38a45884c4bc81fcd1",
         "scripts/spawn_prompt_auditor.py": "8bdcfe2c1143768fe98d4134fdcf6735023fb038da45ea7d2b7458661f23a7f5"
@@ -1637,7 +1637,7 @@
         "assets/fixtures/envelope-valid.md": "4015ef621a458137fc7d46975003329f3822c9892eb94bebc04beff3f82f0840",
         "assets/handoff-envelope.schema.json": "f338d3e5eb08102e1ee5123c5a5bd175b007371fadd8a0f08d1ee8efa5781ebf",
         "references/spawn_contract_tooling.md": "99b1f9c90d08fa5ff6c6be1beacbd6b6ba487095ca9f0ee7ba7d6ce99d519080",
-        "scripts/briefing_lib.py": "6210d23a2f3b54079afd7e24d084069ed0112d15975968932639f61f52d47f7d",
+        "scripts/briefing_lib.py": "b763405c6de0ef964e437c21c9c360f2c576661e771da8ae39525fde3300410b",
         "scripts/handoff_envelope_validator.py": "c6264b4bad284fb25a9d31e4ee692367c522f8ebc7978c24c272a8be8c1ae83f",
         "scripts/spawn_brief_builder.py": "b59b11f80a3e165e5225cc43d14be53e64fc046da1f95f38a45884c4bc81fcd1",
         "scripts/spawn_prompt_auditor.py": "8bdcfe2c1143768fe98d4134fdcf6735023fb038da45ea7d2b7458661f23a7f5"
