@@ -162,8 +162,14 @@ section 8), with `files_written` empty:
    NOT-FIXED, with evidence.
 2. **Findings** - id, severity (CRITICAL / HIGH / MEDIUM / LOW), file and line or a quote, the
    finding, a proposed fix, and the wave or role it is addressed to.
-3. **Verdict line** - `VERDICT: PASS | PASS_WITH_RISKS | FAIL` under the spec's verdict rule.
-4. **Open questions** - what the files could not settle.
+3. **Audited files** - a table with the path and `sha256` of every file the verdict rules on, as read
+   during the audit. The parent compares these hashes with the files' current sha256
+   (`context/spawn-contract.md` section 7 step 5); a mismatch makes the verdict stale and the artifact
+   is re-audited. A verdict without this table is malformed and rejected on sight. This agent writes
+   nothing and has no shell: it copies the hashes the parent attached for the files it read, and says
+   so when it does.
+4. **Verdict line** - `VERDICT: PASS | PASS_WITH_RISKS | FAIL` under the spec's verdict rule.
+5. **Open questions** - what the files could not settle.
 
 ```json
 {"envelope_version": "1.0", "work_item": "HUB-SEC-<NNN>", "producer": "cs-agent-security-auditor", "recipient": "cs-agentic-system-architect", "phase_reached": 1, "exit_condition_fired": "success_predicate", "files_written": [], "checks_run": [], "dod_rows": [], "deviations": [], "open_risks": [], "awaiting_human_order": []}
