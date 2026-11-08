@@ -1,0 +1,137 @@
+{
+ "envelope_version": "1.0",
+ "work_item": "HUB-SEC-961",
+ "producer": "cs-agent-security-auditor",
+ "recipient": "cs-agentic-system-architect",
+ "phase_reached": 1,
+ "exit_condition_fired": "success_predicate",
+ "files_written": [],
+ "checks_run": [
+  {
+   "command": "read planning/hub-briefing-dotfiles/specs/HUB-SEC-961.md",
+   "exit_code": 0,
+   "expected_exit_code": 0
+  },
+  {
+   "command": "read planning/hub-briefing-dotfiles/manifest.md",
+   "exit_code": 0,
+   "expected_exit_code": 0
+  },
+  {
+   "command": "read planning/hub-briefing-dotfiles/audits/HUB-TLG-961-report.md",
+   "exit_code": 0,
+   "expected_exit_code": 0
+  },
+  {
+   "command": "read planning/hub-briefing-dotfiles/audits/HUB-SEC-961-attach.txt",
+   "exit_code": 0,
+   "expected_exit_code": 0
+  },
+  {
+   "command": "read planning/godot-briefing-dotfiles/audits/HUB-SEC-951-report.md",
+   "exit_code": 0,
+   "expected_exit_code": 0
+  },
+  {
+   "command": "read skills/subagent-briefing/scripts/briefing_lib.py",
+   "exit_code": 0,
+   "expected_exit_code": 0
+  },
+  {
+   "command": "read planning/hub-briefing-dotfiles/baselines/briefing_lib.py",
+   "exit_code": 0,
+   "expected_exit_code": 0
+  },
+  {
+   "command": "read skills/subagent-briefing/scripts/spawn_brief_builder.py",
+   "exit_code": 0,
+   "expected_exit_code": 0
+  },
+  {
+   "command": "read skills/subagent-briefing/scripts/spawn_prompt_auditor.py",
+   "exit_code": 0,
+   "expected_exit_code": 0
+  },
+  {
+   "command": "read skills/subagent-briefing/scripts/handoff_envelope_validator.py",
+   "exit_code": 0,
+   "expected_exit_code": 0
+  },
+  {
+   "command": "read skills/subagent-briefing/assets/briefing-config.hub.json",
+   "exit_code": 0,
+   "expected_exit_code": 0
+  },
+  {
+   "command": "read planning/godot-briefing-dotfiles/briefing-config.product.json",
+   "exit_code": 0,
+   "expected_exit_code": 0
+  },
+  {
+   "command": "read context/agent-lanes.md",
+   "exit_code": 0,
+   "expected_exit_code": 0
+  },
+  {
+   "command": "read tests/test_subagent_briefing.py",
+   "exit_code": 0,
+   "expected_exit_code": 0
+  },
+  {
+   "command": "read planning/*/lanes-product.md (grep for backticked dot tokens)",
+   "exit_code": 0,
+   "expected_exit_code": 0
+  }
+ ],
+ "dod_rows": [
+  {
+   "row": "A1",
+   "result": "PASS",
+   "reason": "only read and search tools were used; the parent's snapshot diff confirms"
+  },
+  {
+   "row": "A2",
+   "result": "NOT_APPLICABLE",
+   "reason": "the parent runs the envelope validator for this item, phase 1"
+  },
+  {
+   "row": "A3",
+   "result": "PASS",
+   "reason": "verdict PASS_WITH_RISKS; findings SEC961-01..04 each with id, severity, file:line or quote, why and fix; SEC951-01..05 dispositioned"
+  }
+ ],
+ "deviations": [],
+ "open_risks": [
+  {
+   "risk": "SEC961-01: hub builder and SB11 never consult protected_paths; single-dot protected names and product lanes written by the parent rely on the lane alone, and ENV005 fires only after the write",
+   "severity": "LOW",
+   "owner": "cs-agentic-system-architect"
+  },
+  {
+   "risk": "SEC961-02: the end-to-end test locks in a grant of the hub-protected .gitignore, which the envelope validator would reject and the SEC951-01 fix would invert",
+   "severity": "LOW",
+   "owner": "cs-agentic-system-architect"
+  },
+  {
+   "risk": "SEC961-03: the designer refusal assertion does not check the refusal reason",
+   "severity": "LOW",
+   "owner": "cs-agentic-system-architect"
+  },
+  {
+   "risk": "SEC961-04: the is_path_token docstring calls the clause the gated_globs rule without *, but the clause is narrower",
+   "severity": "LOW",
+   "owner": "cs-agentic-system-architect"
+  },
+  {
+   "risk": "SEC951-02/-03/-05 and the negative half of SEC951-04 apply to the hub copy (backlog)",
+   "severity": "LOW",
+   "owner": "cs-agentic-system-architect"
+  },
+  {
+   "risk": "A12 cannot pass until the integration recompile regenerates the .claude/.agents copies of briefing_lib.py; the child's claim that the failure predates the change is disproved by attachment section 4",
+   "severity": "MEDIUM",
+   "owner": "cs-agentic-system-architect"
+  }
+ ],
+ "awaiting_human_order": []
+}

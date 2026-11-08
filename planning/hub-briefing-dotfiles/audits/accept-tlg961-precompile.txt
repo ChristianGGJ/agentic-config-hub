@@ -1,0 +1,30 @@
+PASS A1 the exact clause appears once in briefing_lib.py
+PASS A2 the clause is inside is_path_token
+PASS A3 the docstring documents root dotfiles
+PASS A4 only is_path_token changed in briefing_lib.py (changed: ['is_path_token'])
+PASS A5 is_path_token('.gitignore') is True
+PASS A5 is_path_token('.gitattributes') is True
+PASS A5 is_path_token('.') is False
+PASS A5 is_path_token('..') is False
+PASS A5 is_path_token('.*') is False
+PASS A5 is_path_token('npm install') is False
+PASS A5 is_path_token('skills/') is False
+PASS A5 is_path_token('*.py') is False
+PASS A5 is_path_token('mkdocs.yml') is True
+PASS A5 is_path_token('planning/<engagement>/**') is True
+PASS A6 the real hub lanes grant exactly what they granted before (F-3 latent)
+PASS A7 a lane bullet `.gitignore` grants it
+PASS A8 a lane without it refuses it
+PASS A9 the baseline still drops it (probe is live)
+PASS A10 every existing test method is unchanged
+PASS A11 the new test methods name ".gitignore"
+PASS A11 the new test methods name ".gitattributes"
+PASS A11 the new test methods name ".."
+PASS A11 the new test methods name ".*"
+PASS A11 the new test methods name path_in_lane
+FAIL A12 whole hub suite OK and grew (ran 837, exit 1)
+PASS A13 script contract --strict PASS (exit 0)
+PASS A14 hub git state unchanged (head, refs, stash, worktrees, config, hooks)
+PASS A15 touched exactly the 2 scope files (touched: ['skills/subagent-briefing/scripts/briefing_lib.py', 'tests/test_subagent_briefing.py'])
+FAIL 27/28
+exit 1

@@ -1,0 +1,128 @@
+# HUB-SEC-961 attachment (parent command outputs, 2026-11-07)
+
+## 1. diff baselines/briefing_lib.py -> skills/subagent-briefing/scripts/briefing_lib.py
+--- planning/hub-briefing-dotfiles/baselines/briefing_lib.py	2026-11-07 21:21:51.955174600 -0600
++++ skills/subagent-briefing/scripts/briefing_lib.py	2026-11-07 21:33:52.390853200 -0600
+@@ -172,14 +172,17 @@
+ def is_path_token(token):
+     """A backticked token is a path only when it has no whitespace and is path-shaped: it contains a
+     slash and does not end with one, or it is a plain file name with an extension. Prose such as
+-    `npm install`, a bare `*.py` or a directory mention such as `skills/` is never a grant."""
++    `npm install`, a bare `*.py` or a directory mention such as `skills/` is never a grant. A
++    repository-root dotfile such as `.gitignore` or `.gitattributes` is a path; it is the
++    `gated_globs` dotfile rule without `*`."""
+     if not token or re.search(r"\s", token) or token.endswith("/"):
+         return False
+     if token.startswith("*"):
+         return False
+     if "/" in token:
+         return True
+-    return re.match(r"^[A-Za-z0-9_.-]+\.[A-Za-z0-9]+$", token) is not None
++    return (re.match(r"^[A-Za-z0-9_.-]+\.[A-Za-z0-9]+$", token) is not None
++            or re.match(r"^\.[A-Za-z0-9][A-Za-z0-9_.-]*$", token) is not None)
+ 
+ 
+ def glob_regex(pattern):
+
+## 2. diff baselines/test_subagent_briefing.py -> tests/test_subagent_briefing.py
+--- planning/hub-briefing-dotfiles/baselines/test_subagent_briefing.py	2026-11-07 21:21:51.964384000 -0600
++++ tests/test_subagent_briefing.py	2026-11-07 21:33:57.011770500 -0600
+@@ -229,6 +229,43 @@
+         for token in ("mkdocs.yml", "agents/*.md", "planning/<engagement>/**"):
+             self.assertTrue(lib.is_path_token(token), token)
+ 
++    def test_dotfile_tokens_are_paths(self):
++        for token in (".gitignore", ".gitattributes"):
++            self.assertTrue(lib.is_path_token(token), token)
++        for token in (".", "..", ".*"):
++            self.assertFalse(lib.is_path_token(token), token)
++
++    def lanes_text_with_gitignore(self):
++        with open(os.path.join(ROOT, "context", "agent-lanes.md"), encoding="utf-8", newline="") as handle:
++            full = handle.read().replace("\r\n", "\n")
++        return full.replace("### %s\n" % TOOLING, "### %s\n- `.gitignore`\n" % TOOLING, 1)
++
++    def test_dotfile_lane_grant_uses_path_in_lane(self):
++        config = lib.load_config(CONFIG)
++        text = lib.find_section(self.lanes_text_with_gitignore(), config["sources"]["lanes"]["heading"])
++        lanes = lib.parse_lanes(text, config["agent_name_pattern"])
++        self.assertTrue(lib.path_in_lane(".gitignore", lanes[TOOLING], set()))
++        self.assertFalse(lib.path_in_lane(".gitignore", lanes["cs-agent-designer"], set()))
++        self.assertFalse(lib.path_in_lane(".gitattributes", lanes[TOOLING], set()))
++
++    def test_dotfile_grant_end_to_end(self):
++        config = lib.load_config(CONFIG)
++        lanes_path = os.path.join(self.tmp, "agent-lanes.md")
++        with open(lanes_path, "w", encoding="utf-8", newline="\n") as handle:
++            handle.write(self.lanes_text_with_gitignore())
++        for key in ("lanes", "ownership", "gated"):
++            config["sources"][key]["file"] = lanes_path
++        config_path = os.path.join(self.tmp, "config.json")
++        with open(config_path, "w", encoding="utf-8") as handle:
++            json.dump(config, handle)
++        code, result = self.build(TOOLING, "4", wi="HUB-TLG-916", paths=[".gitignore"], scope="`.gitignore`",
++                                  gated="`.gitignore`", config=config_path)
++        self.assertEqual(code, 0, result)
++        self.assertIn("- `.gitignore`", result["briefing"])
++        code, result = self.build("cs-agent-designer", "4", wi="HUB-AGT-904", paths=[".gitignore"],
++                                  scope="`.gitignore`", gated="`.gitignore`", config=config_path)
++        self.assertNotEqual(code, 0, result)
++
+ 
+ class AuditorTests(Base):
+     def test_negative_fixture_fires_every_finding(self):
+
+## 3. parent acceptance run (before the integration compile)
+PASS A1 the exact clause appears once in briefing_lib.py
+PASS A2 the clause is inside is_path_token
+PASS A3 the docstring documents root dotfiles
+PASS A4 only is_path_token changed in briefing_lib.py (changed: ['is_path_token'])
+PASS A5 is_path_token('.gitignore') is True
+PASS A5 is_path_token('.gitattributes') is True
+PASS A5 is_path_token('.') is False
+PASS A5 is_path_token('..') is False
+PASS A5 is_path_token('.*') is False
+PASS A5 is_path_token('npm install') is False
+PASS A5 is_path_token('skills/') is False
+PASS A5 is_path_token('*.py') is False
+PASS A5 is_path_token('mkdocs.yml') is True
+PASS A5 is_path_token('planning/<engagement>/**') is True
+PASS A6 the real hub lanes grant exactly what they granted before (F-3 latent)
+PASS A7 a lane bullet `.gitignore` grants it
+PASS A8 a lane without it refuses it
+PASS A9 the baseline still drops it (probe is live)
+PASS A10 every existing test method is unchanged
+PASS A11 the new test methods name ".gitignore"
+PASS A11 the new test methods name ".gitattributes"
+PASS A11 the new test methods name ".."
+PASS A11 the new test methods name ".*"
+PASS A11 the new test methods name path_in_lane
+FAIL A12 whole hub suite OK and grew (ran 837, exit 1)
+PASS A13 script contract --strict PASS (exit 0)
+PASS A14 hub git state unchanged (head, refs, stash, worktrees, config, hooks)
+PASS A15 touched exactly the 2 scope files (touched: ['skills/subagent-briefing/scripts/briefing_lib.py', 'tests/test_subagent_briefing.py'])
+FAIL 27/28
+exit 1
+
+## 4. why A12 fails before integration: per-agent compile --check drift (the 3 agents that list subagent-briefing)
+cs-tooling-engineer drift [{"path": ".claude/skills/subagent-briefing/scripts/briefing_lib.py", "state": "differs"}, {"path": ".agents/skills/subagent-briefing/scripts/briefing_lib.py", "state": "differs"}, {"path": "scripts/harness/compile-report.json", "state": "missing"}]
+cs-agent-security-auditor drift [{"path": ".claude/skills/subagent-briefing/scripts/briefing_lib.py", "state": "differs"}, {"path": ".agents/skills/subagent-briefing/scripts/briefing_lib.py", "state": "differs"}, {"path": "scripts/harness/compile-report.json", "state": "missing"}]
+cs-agentic-system-architect drift [{"path": ".claude/skills/subagent-briefing/scripts/briefing_lib.py", "state": "differs"}, {"path": ".agents/skills/subagent-briefing/scripts/briefing_lib.py", "state": "differs"}, {"path": "scripts/harness/compile-report.json", "state": "missing"}]
+(scripts/harness/compile-report.json missing is pre-existing and tolerated by validate_repo only_report_missing; the integration recompile writes planning/hub-orchestration/compile-report.json)
+
+## 5. callers of is_path_token
+skills/subagent-briefing/scripts/briefing_lib.py:172:def is_path_token(token):
+skills/subagent-briefing/scripts/briefing_lib.py:244:            if is_path_token(token):
+skills/subagent-briefing/scripts/briefing_lib.py:324:                         if is_path_token(t) or re.match(r"^\.[A-Za-z0-9_.*-]+$", t))
+skills/subagent-briefing/scripts/spawn_prompt_auditor.py:136:            found.extend(t for t in tokens if lib.is_path_token(t) or ".." in t)
+skills/subagent-briefing/scripts/spawn_prompt_auditor.py:152:            found.extend(t for t in tokens if lib.is_path_token(t) or ".." in t)
+Binary file skills/subagent-briefing/scripts/__pycache__/briefing_lib.cpython-312.pyc matches
+
+## 6. snapshot diff (hub git state, touched files outside planning/ and ecosystems/_local/)
+{
+ "git_unchanged": true,
+ "touched": [
+  "skills/subagent-briefing/scripts/briefing_lib.py",
+  "tests/test_subagent_briefing.py"
+ ]
+}

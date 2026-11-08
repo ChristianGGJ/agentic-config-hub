@@ -1,0 +1,61 @@
+{
+ "envelope_version": "1.0",
+ "work_item": "HUB-TLG-961",
+ "producer": "cs-tooling-engineer",
+ "recipient": "cs-agentic-system-architect",
+ "phase_reached": 4,
+ "exit_condition_fired": "escalation_trigger",
+ "files_written": [
+  {
+   "path": "skills/subagent-briefing/scripts/briefing_lib.py",
+   "sha256": "b763405c6de0ef964e437c21c9c360f2c576661e771da8ae39525fde3300410b"
+  },
+  {
+   "path": "tests/test_subagent_briefing.py",
+   "sha256": "ab8a6ddfb14b3f345a3921610040e0ca7d39f3f7faca20b98a9e6a0205863002"
+  }
+ ],
+ "checks_run": [
+  {
+   "command": "py -B -m unittest discover -s tests",
+   "exit_code": 1,
+   "expected_exit_code": 0
+  },
+  {
+   "command": "py -B scripts/script_contract_linter.py skills/subagent-briefing/scripts tests/test_subagent_briefing.py --strict",
+   "exit_code": 0,
+   "expected_exit_code": 0
+  },
+  {
+   "command": "py -B planning/hub-briefing-dotfiles/checks/accept.py tlg961",
+   "exit_code": 1,
+   "expected_exit_code": 0
+  }
+ ],
+ "dod_rows": [
+  {
+   "row": "A1",
+   "result": "FAIL",
+   "reason": "accept.py exits 1: only its A12 check fails, because the whole-suite run has 1 failure in test_validate_repo_registration.py (outside scope)"
+  },
+  {
+   "row": "A2",
+   "result": "PASS",
+   "reason": "accept.py A15: only the two scope files were touched"
+  },
+  {
+   "row": "A3",
+   "result": "NOT_APPLICABLE",
+   "reason": "the parent validates the envelope"
+  }
+ ],
+ "deviations": [],
+ "open_risks": [
+  {
+   "risk": "test_validate_repo_registration.py::test_real_tree_has_no_drift fails on antigravity compile warnings for 3 agents; it appears to predate this change but I did not measure a baseline",
+   "severity": "MEDIUM",
+   "owner": "cs-agentic-system-architect"
+  }
+ ],
+ "awaiting_human_order": []
+}

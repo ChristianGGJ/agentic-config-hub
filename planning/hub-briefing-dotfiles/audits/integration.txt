@@ -1,0 +1,25 @@
+Integration run 2026-11-08T03:46:41Z
+== agent_compiler (write)
+[COMPILER] report: planning/hub-orchestration/compile-report.json
+exit 0
+== agent_compiler --check
+[COMPILER] report: planning/hub-orchestration/compile-report.json
+exit 0
+== harness_parity_check
+[PARITY] PASS: 0 failure(s), 2 warning(s), agents_checked=6
+exit 0
+== compiled copies equal the source
+.claude equal
+.agents equal
+== validate_repo
+[PASS] spawn tool
+
+OVERALL (incl. script contract): PASS
+exit 0
+== accept tlg961 (includes the whole suite)
+PASS A14 hub git state unchanged (head, refs, stash, worktrees, config, hooks)
+FAIL A15 touched exactly the 2 scope files (touched: ['.agents/skills/subagent-briefing/scripts/briefing_lib.py', '.claude/skills/subagent-briefing/scripts/briefing_lib.py', 'skills/subagent-briefing/scripts/briefing_lib.py', 'tests/test_subagent_briefing.py'])
+FAIL 27/28
+exit 1
+== __pycache__ outside the pre-existing one
+scripts/__pycache__
