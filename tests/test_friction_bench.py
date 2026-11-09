@@ -127,8 +127,29 @@ class FrictionBenchTests(unittest.TestCase):
         m = self.metrics()
         self.assertEqual(sorted(m), sorted(["dispatches", "remediation_cycles", "child_turns", "cost_usd",
                                             "duration_s", "verdicts", "verdicts_unclassified",
-                                            "items_without_verdict", "decisions", "escalations"]))
+                                            "items_without_verdict", "decisions", "escalations",
+                                            "work_classes"]))
         self.assertTrue(all(v == "n/a" for v in m.values()))
+
+    def test_work_classes_count_each_declared_class(self):
+        def spec(name, cell):
+            row = "| Work class | %s |\n" % cell if cell else ""
+            write(os.path.join(self.eng, "specs", name), "# x\n\n| Field | Value |\n|---|---|\n" + row)
+        spec("a.md", "S (reversible)")
+        spec("b.md", "S")
+        spec("c.md", "M (one item)")
+        spec("d.md", "L (several)")
+        spec("e.md", "`IRREVERSIBLE` (1)")
+        spec("f.md", "")
+        spec("g.md", "XL")
+        wc = self.metrics()["work_classes"]
+        self.assertEqual(wc, {"S": 2, "M": 1, "L": 1, "IRREVERSIBLE": 1, "undeclared": 2})
+        spec("h.md", "M")
+        self.assertEqual(self.metrics()["work_classes"]["M"], 2)
+
+    def test_work_classes_is_na_without_a_specs_folder(self):
+        self.audit("A-brief.md", "x\n")
+        self.assertEqual(self.metrics()["work_classes"], "n/a")
 
     def test_malformed_input_is_skipped_and_reported(self):
         bad = os.path.join(self.eng, "audits", "A-run.jsonl")

@@ -19,6 +19,8 @@ Sources of each metric (all under <engagement>/):
                        spaces and any leading *, backtick and > characters, starts with VERDICT:;
                        it is classified by the first token after it (surrounding *, backticks and
                        trailing punctuation removed). Plain, bold and backtick forms all count.
+  work_classes         counts {S, M, L, IRREVERSIBLE, undeclared} of the specs/*.md files by the first
+                       token of their "| Work class |" header row; n/a when specs/ does not exist
                        Evidence, attachment, brief, remarks and prompt-audit files never count.
                        n/a when no item has a verdict line
   verdicts_unclassified  verdict items whose first token is none of the three kinds; n/a when the
@@ -49,6 +51,8 @@ CYCLE_RE = re.compile(r"-c\d+\.md$")
 ITEM_FILE_RE = re.compile(r"^(.*-SEC-\d+)(-c\d+)?-(verdict|report)\.md$")
 VERDICT_RE = re.compile(r"^VERDICT:\s*[*`]*\s*([A-Za-z0-9_]+)")
 LEAD_RE = re.compile(r"^[ *`>]+")
+CLASS_KEYS = ("S", "M", "L", "IRREVERSIBLE", "undeclared")
+CLASS_ROW_RE = re.compile(r"^\|\s*Work class\s*\|\s*`?(S|M|L|IRREVERSIBLE)\b", re.M)
 
 
 def read_text(path, skipped):
@@ -176,7 +180,23 @@ def measure(eng_dir, skipped):
     else:
         m["decisions"] = NA
         m["escalations"] = NA
+    m["work_classes"] = work_classes(eng_dir, skipped)
     return m
+
+
+def work_classes(eng_dir, skipped):
+    """Count specs per declared work class; NA when the engagement has no specs folder."""
+    specs = os.path.join(eng_dir, "specs")
+    if not os.path.isdir(specs):
+        return NA
+    counts = dict((k, 0) for k in CLASS_KEYS)
+    for path in sorted_glob(specs, "*.md"):
+        text = read_text(path, skipped)
+        if text is None:
+            continue
+        found = CLASS_ROW_RE.search(text)
+        counts[found.group(1) if found else "undeclared"] += 1
+    return counts
 
 
 def run(planning, names):
@@ -202,14 +222,15 @@ def run(planning, names):
 
 def fmt(value):
     if isinstance(value, dict):
-        return "/".join("%s=%s" % (k, value[k]) for k in VERDICT_KEYS)
+        keys = CLASS_KEYS if "undeclared" in value else VERDICT_KEYS
+        return "/".join("%s=%s" % (k, value[k]) for k in keys)
     return str(value)
 
 
 def render(report):
     cols = ["dispatches", "remediation_cycles", "child_turns", "cost_usd", "duration_s",
             "verdicts", "verdicts_unclassified", "items_without_verdict", "decisions",
-            "escalations"]
+            "escalations", "work_classes"]
     lines = ["engagement | " + " | ".join(cols)]
     for eng in report["engagements"]:
         lines.append(eng["name"] + " | " + " | ".join(fmt(eng["metrics"][c]) for c in cols))
