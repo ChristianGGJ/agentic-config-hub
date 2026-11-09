@@ -1,0 +1,84 @@
+# W2 integration run (parent) 2026-11-09T01:16Z
+
+## validate_repo.py
+OVERALL RESULT: PASS
+OVERALL (incl. script contract): PASS
+validate_repo exit=0
+
+## unittest discover
+Ran 877 tests in 79.898s
+
+OK
+
+## loop_auditor --min-score 90
+agents/cs-agent-designer.md exit=0
+agents/cs-agent-security-auditor.md exit=0
+agents/cs-agentic-system-architect.md exit=0
+agents/cs-project-planner.md exit=0
+agents/cs-prompt-engineer.md exit=0
+agents/cs-tooling-engineer.md exit=0
+
+## hitl_gate_validator
+workflows/README.md exit=0
+workflows/design-ecosystem.md exit=0
+workflows/diagnose-runaway.md exit=0
+workflows/gate-multiagent-workflow.md exit=0
+workflows/harden-agent.md exit=0
+workflows/project-planning-pipeline.md exit=0
+workflows/team-development.md exit=0
+
+## registration --check
+agents/cs-agent-designer.md exit=0
+agents/cs-agent-security-auditor.md exit=0
+agents/cs-agentic-system-architect.md exit=0
+agents/cs-project-planner.md exit=0
+agents/cs-prompt-engineer.md exit=0
+agents/cs-tooling-engineer.md exit=0
+
+## script contract --strict (W2 Python and all checks)
+Files: 24   Errors: 0   Warnings: 2
+By rule: C8=2
+RESULT: PASS
+
+## acceptance re-runs (full mode)
+HUB-TLG-821 exit=0
+HUB-AGT-821 exit=0
+HUB-ARC-822 exit=0
+HUB-AGT-822 exit=0
+HUB-TLG-823 exit=0
+HUB-TLG-822 exit=0
+HUB-AGT-811 exit=0
+HUB-TLG-811 exit=0
+HUB-ARC-811 exit=0
+HUB-AGT-812 exit=0
+HUB-TLG-812 exit=0
+owner_quotes exit=0
+
+## owner_words_check (skill tool) on this engagement
+exit=0
+
+## sha256 of the W2 deliverables
+27b784c40d7eb921f112fd8774759bf181ce8bb7d3124ae77daeb46a3f44e031  scripts/friction_bench.py
+e4bb3415209546fa67f0bf9fcd781df6809d27800a041a00af5da8ac8fa2ed2c  tests/test_friction_bench.py
+b751b0f0d655a15e3c4c17e33b8fd5066e81ce15a08da8619aea67fbc6c48c6f  tests/test_stale_rules.py
+ec306bc102498457b2297d01c5505e74d59e82c924c64dd7957b20255249a16c  tests/test_subagent_briefing.py
+4838cfaef722bfa3919d1af716ef504c9e832750ae2f18d0e17369cfaaef3c63  skills/subagent-briefing/scripts/spawn_brief_builder.py
+3308624f45e74518bc2cbd5d4bdc4a49cbb5a15cc7ce7f5fb670e8e1dd7ebebb  skills/subagent-briefing/scripts/briefing_lib.py
+c0d1a63dd8e6d0c2c58160ac42c4146afcba002b836d363b2628129a38678fdc  skills/subagent-briefing/scripts/owner_words_check.py
+77c91b0589d5c505e1a1393f9a89b8556b590005c33f78de2abe16174a51cf55  skills/subagent-briefing/SKILL.md
+f7cf13f6deafbb322ac7a096885cb9763d04bb9507ec417acfbd92ec15600413  templates/work-item-spec.md
+58c57e1e5fef9dd9d913731a40dda75d6c58ccf1bdeda1a1865a824a64f1bff5  skills/spec-driven-workflow/SKILL.md
+d1eb8e02339b26aa73e54143868c8a5980f68aa425c30fb9870fc202f3f075fa  context/spawn-contract.md
+a78268c7f781931a092f9858fbeff7aaed10c1282fa49a17469f4e78f27a66e7  standards/spec-lifecycle.md
+2282026345b0a7c5cd84c867be9c586aa112e33e7890f1f47413d84e62bd229c  standards/CLAUDE.md
+4bcefc5029035e62580c4245ac0b48d79dae2d90b861a84cc80976f397915a86  agents/cs-agentic-system-architect.md
+a20cff4cdba3585b4dd3478ba84ecf37ded8ee0e99c7112f99d286493165b142  agents/cs-agent-security-auditor.md
+89e768f9c698f27fcf59264302f03e1cc613575ef8b1cd6646437a94fded23c6  agents/cs-tooling-engineer.md
+
+## Addendum 2026-11-09T01:28Z
+The two C8 warnings were in planning/paradigm-convergence/checks/HUB-TLG-823.py (Spanish owner words as literals); the check now reads the record from manifest.md section 0a. Re-lint:
+Files: 15   Errors: 0   Warnings: 0
+RESULT: PASS
+HUB-TLG-823 full re-run:
+RESULT: PASS
+8b3acc008e24edbaf53685e9fb1a2dcc4f809fcbe72813111322f6a310e67881  planning/paradigm-convergence/checks/HUB-TLG-823.py

@@ -1,0 +1,6 @@
+A1 FAIL - step 4 names both runners, the default, D-OBS-1 and the parent-run dispatch (missing: ['names the child as its runner', 'names the parent as its runner', 'does not wait for it', 'a script or tool'])
+A2 FAIL - frontmatter and Change Log at 1.4.1
+A3 PASS - no new non-ASCII line; tests.test_stale_rules green (0)
+A4 PASS - validate_repo.py exit 0 (0)
+RESULT: FAIL
+exit=1

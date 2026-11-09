@@ -1,0 +1,27 @@
+{
+ "step": "ARC-825a",
+ "git_unchanged": true,
+ "pending": [
+  ".agents/agents/cs-agent-security-auditor.md",
+  ".agents/agents/cs-tooling-engineer.md",
+  ".claude/agents/cs-agent-security-auditor.md",
+  ".claude/agents/cs-tooling-engineer.md",
+  "planning/hub-orchestration/compile-report.json"
+ ],
+ "touched": [
+  ".agents/agents/cs-agent-security-auditor.md",
+  ".agents/agents/cs-tooling-engineer.md",
+  ".claude/agents/cs-agent-security-auditor.md",
+  ".claude/agents/cs-tooling-engineer.md",
+  "planning/hub-orchestration/compile-report.json",
+  "planning/paradigm-convergence/audits/ARC-825a-dry-run.txt",
+  "planning/paradigm-convergence/audits/ARC-825a-snap-before.json",
+  "planning/paradigm-convergence/baseline/ARC-825a/.agents/agents/cs-agent-security-auditor.md",
+  "planning/paradigm-convergence/baseline/ARC-825a/.agents/agents/cs-tooling-engineer.md",
+  "planning/paradigm-convergence/baseline/ARC-825a/.claude/agents/cs-agent-security-auditor.md",
+  "planning/paradigm-convergence/baseline/ARC-825a/.claude/agents/cs-tooling-engineer.md",
+  "planning/paradigm-convergence/baseline/ARC-825a/planning/hub-orchestration/compile-report.json"
+ ],
+ "extra": [],
+ "missing": []
+}

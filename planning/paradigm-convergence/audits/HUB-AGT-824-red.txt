@@ -1,0 +1,7 @@
+A1 FAIL - template: only the Observation row changed, and it names its runner (child / parent (dispatch))
+A2 FAIL - tooling engineer: only the success_predicate row changed; it applies D-OBS-1 when the spec assigns the observation to the child
+A3 PASS - loop_auditor >= 90 (0); frontmatter unchanged; no new non-ASCII line
+A4 PASS - earlier checks still pass: HUB-AGT-821/822/823 --child [0, 0, 0]
+A5 PASS - skipped in --child mode
+RESULT: FAIL
+exit=1

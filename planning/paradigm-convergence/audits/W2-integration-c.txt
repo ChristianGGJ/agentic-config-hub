@@ -1,0 +1,29 @@
+# W2 integration run after A-W2-3 (parent) 2026-11-09T03:40Z
+OVERALL RESULT: PASS
+OVERALL (incl. script contract): PASS
+validate_repo exit=0
+Ran 881 tests in 83.631s
+
+OK
+loop agents/cs-agent-designer.md exit=0
+loop agents/cs-agent-security-auditor.md exit=0
+loop agents/cs-agentic-system-architect.md exit=0
+loop agents/cs-project-planner.md exit=0
+loop agents/cs-prompt-engineer.md exit=0
+loop agents/cs-tooling-engineer.md exit=0
+check agents/cs-agent-designer.md exit=0
+check agents/cs-agent-security-auditor.md exit=0
+check agents/cs-agentic-system-architect.md exit=0
+check agents/cs-project-planner.md exit=0
+check agents/cs-prompt-engineer.md exit=0
+check agents/cs-tooling-engineer.md exit=0
+HUB-ARC-826 exit=0
+HUB-AGT-824 exit=0
+HUB-AGT-823 exit=0
+HUB-ARC-824 exit=1
+owner_quotes exit=0
+RESULT: PASS
+
+## Addendum 03:44Z
+HUB-ARC-824 A3 pinned version 1.4.0; A-W2-3 (approved) raised the contract to 1.4.1. The check now requires a 1.4.x frontmatter equal to the newest Change Log row and a 1.4.0 row (parent check fix, disclosed). Re-run:
+RESULT: PASS

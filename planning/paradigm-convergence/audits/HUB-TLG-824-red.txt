@@ -1,0 +1,11 @@
+A1 FAIL - a section 0 with no owner quote, or only a placeholder quote, is refused naming section 0 (0, 0)
+A2 FAIL - an S# cell without straight double quotes is a quote claim: bare and typographic refused naming S1; a <...> placeholder is not (0 0 0)
+A3 PASS - a valid spec still builds (0) and passes the strict audit (0)
+A4 FAIL - a REQUIRED clause kept only in a Change Log table row is reported (SEC822-03)
+A5 FAIL - REQUIRED guards the A-W2-2 decision ids; FORBIDDEN the old template sentence; the real tree scans clean (missing: [('context/spawn-contract.md', 'D-OBS-1'), ('context/spawn-contract.md', 'D-HASH-1'), ('standards/spec-lifecycle.md', 'D-CLOSE-1'), ('agents/cs-agent-security-auditor.md', 'D-HASH-1'), ('agents/cs-agent-security-auditor.md', 'D-CLOSE-1'), ('agents/cs-tooling-engineer.md', 'D-OBS-1')])
+A6 FAIL - linter zero findings (0, 0); both modules green (0); no test removed; new tests: briefing 0, stale 0
+A7 PASS - observation: the builder briefs the real spec HUB-AGT-823 (exit 0)
+A8 PASS - full suite green except registration drift (failures outside it: 0)
+A9 PASS - skipped in --child mode
+RESULT: FAIL
+exit=1

@@ -1,0 +1,12 @@
+# RED run of checks/HUB-ARC-822.py against the pre-W2 baseline (parent, 2026-11-09T00:40Z)
+# spawn-contract from baseline-w2 (sha256 a47222fbdb028d97...), standard absent
+A1 FAIL - success_predicate row: an observation of a runnable artifact on real input, recorded in the ledger; exempt classes; D-3
+A2 FAIL - section 8: a non-empty deviations list or a FAIL row never declares success_predicate (IMP-24)
+A3 FAIL - C1 wording: the threshold that fires first; a deliverable for which success_predicate fired
+A4 FAIL - Change Log 1.3.0 and 1.3.1
+A8 FAIL - r2 (A-W2-1): section 8 names the condition that stopped the work; that case is on the closed list; section 7 step 4 records the observation
+A5 FAIL - standards/spec-lifecycle.md: open -> approved -> closed -> exited, section 7, the D-5 purge rule
+A6 FAIL - both files ASCII
+A7 PASS - briefing and stale-rule suites green (0); W1 contract check still passes (0)
+RESULT: FAIL
+exit=1

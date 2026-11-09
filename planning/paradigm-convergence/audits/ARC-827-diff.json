@@ -1,0 +1,21 @@
+{
+ "step": "ARC-827",
+ "git_unchanged": true,
+ "pending": [
+  ".agents/agents/cs-tooling-engineer.md",
+  ".claude/agents/cs-tooling-engineer.md",
+  "planning/hub-orchestration/compile-report.json"
+ ],
+ "touched": [
+  ".agents/agents/cs-tooling-engineer.md",
+  ".claude/agents/cs-tooling-engineer.md",
+  "planning/hub-orchestration/compile-report.json",
+  "planning/paradigm-convergence/audits/ARC-827-dry-run.txt",
+  "planning/paradigm-convergence/audits/ARC-827-snap-before.json",
+  "planning/paradigm-convergence/baseline/ARC-827/.agents/agents/cs-tooling-engineer.md",
+  "planning/paradigm-convergence/baseline/ARC-827/.claude/agents/cs-tooling-engineer.md",
+  "planning/paradigm-convergence/baseline/ARC-827/planning/hub-orchestration/compile-report.json"
+ ],
+ "extra": [],
+ "missing": []
+}

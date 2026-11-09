@@ -31,6 +31,17 @@ Every quote in a section 0 of a spec of this engagement must appear here verbati
 | 2026-11-08 | escalation D-ESC-2 | "a" |
 | 2026-11-08 | disposition D-SEC812 | "ok procede con las recomendaciones" |
 | 2026-11-08 | final gate W1 | "ok procede" |
+| 2026-11-08 | commits W1 | "sí, los 7" |
+| 2026-11-08 | start W2 | "ok procede con W2" |
+| 2026-11-08 | gate 2 (W2) | "ok aprobado, procede con W2" |
+| 2026-11-08 | amendment A-W2-1 | "ok aprobado, procede con la enmienda" |
+| 2026-11-08 | final gate W2, option B (remediate the five MEDIUM findings of HUB-SEC-822 in W2 under an amendment A-W2-2, dispatch cap about 18) | "B" |
+| 2026-11-08 | amendment A-W2-2 gate (defaults D-OBS-1, D-HASH-1, D-CLOSE-1; Q-W2-2-1 no; Q-W2-2-2 cap 16) | "Ok aprovao con las recomendaciones" |
+| 2026-11-08 | deviation DV-W2-3, option A (add `templates/work-item-spec.md` to the scope of HUB-AGT-823) | "A" |
+| 2026-11-08 | final gate W2 (second presentation), option B (amendment A-W2-3: contract and template say who runs the observation, SEC823-01; one re-audit; 2 dispatches; past the 480 warning, near the 600 cap) | "B" |
+| 2026-11-08 | escalation D-ESC-3, option A (accept HUB-AGT-824 as parent-verified despite its unfenced envelope; dispatch HUB-SEC-824) | "A" |
+| 2026-11-08 | final gate W2 (third presentation), option A (close W2; LOW findings to the W3 backlog; the unsupported closure rows of SEC823-03 accepted) | "A" |
+| 2026-11-08 | order: the 8 W2 commits of `handoff-w2.md` section 9, and start W3 | "Ok haz los comits y comienza W3" |
 
 ## 1. Objective and exit condition
 

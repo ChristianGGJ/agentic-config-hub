@@ -1,0 +1,10 @@
+# HUB-TLG-824 observation, parent re-run (D-OBS-1) 2026-11-09T02:54Z
+
+## 1. builder on the real spec HUB-AGT-823.md
+exit=0 ; brief lines=333; first line: # Briefing - HUB-AGT-823 - cs-agent-designer
+
+## 2. guard on the real tree
+Ran 10 tests in 13.163s
+
+OK
+exit=0

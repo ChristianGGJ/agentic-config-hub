@@ -1,0 +1,27 @@
+{
+ "step": "ARC-825b",
+ "git_unchanged": true,
+ "pending": [
+  ".agents/skills/subagent-briefing/scripts/briefing_lib.py",
+  ".agents/skills/subagent-briefing/scripts/spawn_brief_builder.py",
+  ".claude/skills/subagent-briefing/scripts/briefing_lib.py",
+  ".claude/skills/subagent-briefing/scripts/spawn_brief_builder.py",
+  "planning/hub-orchestration/compile-report.json"
+ ],
+ "touched": [
+  ".agents/skills/subagent-briefing/scripts/briefing_lib.py",
+  ".agents/skills/subagent-briefing/scripts/spawn_brief_builder.py",
+  ".claude/skills/subagent-briefing/scripts/briefing_lib.py",
+  ".claude/skills/subagent-briefing/scripts/spawn_brief_builder.py",
+  "planning/hub-orchestration/compile-report.json",
+  "planning/paradigm-convergence/audits/ARC-825b-dry-run.txt",
+  "planning/paradigm-convergence/audits/ARC-825b-snap-before.json",
+  "planning/paradigm-convergence/baseline/ARC-825b/.agents/skills/subagent-briefing/scripts/briefing_lib.py",
+  "planning/paradigm-convergence/baseline/ARC-825b/.agents/skills/subagent-briefing/scripts/spawn_brief_builder.py",
+  "planning/paradigm-convergence/baseline/ARC-825b/.claude/skills/subagent-briefing/scripts/briefing_lib.py",
+  "planning/paradigm-convergence/baseline/ARC-825b/.claude/skills/subagent-briefing/scripts/spawn_brief_builder.py",
+  "planning/paradigm-convergence/baseline/ARC-825b/planning/hub-orchestration/compile-report.json"
+ ],
+ "extra": [],
+ "missing": []
+}

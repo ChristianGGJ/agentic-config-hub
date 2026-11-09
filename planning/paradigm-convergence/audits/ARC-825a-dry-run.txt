@@ -1,0 +1,23 @@
+$ dry-run cs-agent-security-auditor (exit 0)
+[COMPILER] mode=dry-run root=C:\Users\Chris\Documents\!_IA_Proyects\Git\agentic-config-hub targets=claude-code,antigravity
+  [OK] cs-agent-security-auditor -> .claude/agents/cs-agent-security-auditor.md, .agents/agents/cs-agent-security-auditor.md (would-write)
+  [WARN] W-TOOL-ABSENT cs-agent-security-auditor tools.search (antigravity): tool class search is declared absent on antigravity (tool-names.json): the output carries no tool for it
+  [WARN] W-COLLAPSE cs-agent-security-auditor model_tier (antigravity): tiers deep and standard map to the one native value pro
+  [WARN] W-RESIDUAL cs-agent-security-auditor limits.max_turns (antigravity): Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)
+  [WOULD-WRITE] .claude/agents/cs-agent-security-auditor.md: differs (first difference at line 10)
+  [WOULD-WRITE] .agents/agents/cs-agent-security-auditor.md: differs (first difference at line 9)
+  [WOULD-WRITE] planning/hub-orchestration/compile-report.json: differs (first difference at line 134)
+[COMPILER] 1 agent(s), 0 error(s), 3 warning(s), 0 drift, 3 pending write(s)
+[COMPILER] report: planning/hub-orchestration/compile-report.json
+
+$ dry-run cs-tooling-engineer (exit 0)
+[COMPILER] mode=dry-run root=C:\Users\Chris\Documents\!_IA_Proyects\Git\agentic-config-hub targets=claude-code,antigravity
+  [OK] cs-tooling-engineer -> .claude/agents/cs-tooling-engineer.md, .agents/agents/cs-tooling-engineer.md (would-write)
+  [WARN] W-TOOL-ABSENT cs-tooling-engineer tools.search (antigravity): tool class search is declared absent on antigravity (tool-names.json): the output carries no tool for it
+  [WARN] W-COLLAPSE cs-tooling-engineer model_tier (antigravity): tiers standard and deep map to the one native value pro
+  [WARN] W-RESIDUAL cs-tooling-engineer limits.max_turns (antigravity): Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)
+  [WOULD-WRITE] .claude/agents/cs-tooling-engineer.md: differs (first difference at line 9)
+  [WOULD-WRITE] .agents/agents/cs-tooling-engineer.md: differs (first difference at line 9)
+  [WOULD-WRITE] planning/hub-orchestration/compile-report.json: differs (first difference at line 621)
+[COMPILER] 1 agent(s), 0 error(s), 3 warning(s), 0 drift, 3 pending write(s)
+[COMPILER] report: planning/hub-orchestration/compile-report.json

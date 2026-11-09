@@ -1,0 +1,21 @@
+{
+ "step": "ARC-823b",
+ "git_unchanged": true,
+ "pending": [
+  ".agents/skills/spec-driven-workflow/SKILL.md",
+  ".claude/skills/spec-driven-workflow/SKILL.md",
+  "planning/hub-orchestration/compile-report.json"
+ ],
+ "touched": [
+  ".agents/skills/spec-driven-workflow/SKILL.md",
+  ".claude/skills/spec-driven-workflow/SKILL.md",
+  "planning/hub-orchestration/compile-report.json",
+  "planning/paradigm-convergence/audits/ARC-823b-dry-run.txt",
+  "planning/paradigm-convergence/audits/ARC-823b-snap-before.json",
+  "planning/paradigm-convergence/baseline/ARC-823b/.agents/skills/spec-driven-workflow/SKILL.md",
+  "planning/paradigm-convergence/baseline/ARC-823b/.claude/skills/spec-driven-workflow/SKILL.md",
+  "planning/paradigm-convergence/baseline/ARC-823b/planning/hub-orchestration/compile-report.json"
+ ],
+ "extra": [],
+ "missing": []
+}

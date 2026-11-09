@@ -1,0 +1,61 @@
+# W2 integration run after A-W2-2 (parent) 2026-11-09T02:58Z
+
+## validate_repo.py
+OVERALL RESULT: PASS
+OVERALL (incl. script contract): PASS
+validate_repo exit=0
+
+## unittest discover
+Ran 881 tests in 75.746s
+
+OK
+
+## loop_auditor --min-score 90
+agents/cs-agent-designer.md exit=0
+agents/cs-agent-security-auditor.md exit=0
+agents/cs-agentic-system-architect.md exit=0
+agents/cs-project-planner.md exit=0
+agents/cs-prompt-engineer.md exit=0
+agents/cs-tooling-engineer.md exit=0
+
+## hitl_gate_validator
+workflows/README.md exit=0
+workflows/design-ecosystem.md exit=0
+workflows/diagnose-runaway.md exit=0
+workflows/gate-multiagent-workflow.md exit=0
+workflows/harden-agent.md exit=0
+workflows/project-planning-pipeline.md exit=0
+workflows/team-development.md exit=0
+
+## registration --check
+agents/cs-agent-designer.md exit=0
+agents/cs-agent-security-auditor.md exit=0
+agents/cs-agentic-system-architect.md exit=0
+agents/cs-project-planner.md exit=0
+agents/cs-prompt-engineer.md exit=0
+agents/cs-tooling-engineer.md exit=0
+
+## script contract --strict (W2 Python and all checks)
+======================================================================
+Files: 27   Errors: 0   Warnings: 0
+RESULT: PASS
+
+## acceptance re-runs (full mode)
+HUB-TLG-821 exit=0
+HUB-AGT-821 exit=0
+HUB-ARC-822 exit=0
+HUB-AGT-822 exit=0
+HUB-TLG-823 exit=0
+HUB-TLG-822 exit=0
+HUB-ARC-824 exit=0
+HUB-AGT-823 exit=0
+HUB-TLG-824 exit=0
+HUB-AGT-811 exit=0
+HUB-TLG-811 exit=0
+HUB-ARC-811 exit=0
+HUB-AGT-812 exit=0
+HUB-TLG-812 exit=0
+owner_quotes exit=0
+
+## owner_words_check (skill tool) on this engagement
+exit=0

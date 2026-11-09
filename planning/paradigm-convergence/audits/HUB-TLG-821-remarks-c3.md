@@ -1,0 +1,5 @@
+Cycle 3 of HUB-TLG-821, its last allowed cycle, after verdict HUB-SEC-821 FAIL (stored verbatim at planning/paradigm-convergence/audits/HUB-SEC-821-verdict.md; read SEC821-01, 03 and 11). The owner approved the remediation as amendment A-W2-1.
+
+The r2 definition was the parent's error again: the corpus writes 62 of 123 verdict lines in bold and 2 in backticks, and r2 read only lines starting exactly with VERDICT:. Spec r3 defines the reading; the acceptance check now recomputes every engagement's verdicts with its own independent oracle and compares them with your output, so match the r3 definition exactly.
+
+Change only what r3 changes (verdict reading and fallback, the two new metrics, the skipped rules, the --engagement exit code) with one RED test per rule, using fixtures copied from the corpus forms (plain, bold, backtick, quoted). Keep every other metric and test. Exit conditions per the contract: success_predicate only if the full acceptance command exits 0 and deviations is empty; otherwise escalation_trigger or max_iterations, with the reason. This is the last cycle: if a row cannot pass, stop and escalate rather than bend the definition.

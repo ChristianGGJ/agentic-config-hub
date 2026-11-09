@@ -1,0 +1,37 @@
+{
+ "step": "ARC-823d",
+ "git_unchanged": true,
+ "pending": [
+  ".agents/skills/subagent-briefing/SKILL.md",
+  ".agents/skills/subagent-briefing/scripts/briefing_lib.py",
+  ".agents/skills/subagent-briefing/scripts/owner_words_check.py",
+  ".agents/skills/subagent-briefing/scripts/spawn_brief_builder.py",
+  ".claude/skills/subagent-briefing/SKILL.md",
+  ".claude/skills/subagent-briefing/scripts/briefing_lib.py",
+  ".claude/skills/subagent-briefing/scripts/owner_words_check.py",
+  ".claude/skills/subagent-briefing/scripts/spawn_brief_builder.py",
+  "planning/hub-orchestration/compile-report.json"
+ ],
+ "touched": [
+  ".agents/skills/subagent-briefing/SKILL.md",
+  ".agents/skills/subagent-briefing/scripts/briefing_lib.py",
+  ".agents/skills/subagent-briefing/scripts/owner_words_check.py",
+  ".agents/skills/subagent-briefing/scripts/spawn_brief_builder.py",
+  ".claude/skills/subagent-briefing/SKILL.md",
+  ".claude/skills/subagent-briefing/scripts/briefing_lib.py",
+  ".claude/skills/subagent-briefing/scripts/owner_words_check.py",
+  ".claude/skills/subagent-briefing/scripts/spawn_brief_builder.py",
+  "planning/hub-orchestration/compile-report.json",
+  "planning/paradigm-convergence/audits/ARC-823d-dry-run.txt",
+  "planning/paradigm-convergence/audits/ARC-823d-snap-before.json",
+  "planning/paradigm-convergence/baseline/ARC-823d/.agents/skills/subagent-briefing/SKILL.md",
+  "planning/paradigm-convergence/baseline/ARC-823d/.agents/skills/subagent-briefing/scripts/briefing_lib.py",
+  "planning/paradigm-convergence/baseline/ARC-823d/.agents/skills/subagent-briefing/scripts/spawn_brief_builder.py",
+  "planning/paradigm-convergence/baseline/ARC-823d/.claude/skills/subagent-briefing/SKILL.md",
+  "planning/paradigm-convergence/baseline/ARC-823d/.claude/skills/subagent-briefing/scripts/briefing_lib.py",
+  "planning/paradigm-convergence/baseline/ARC-823d/.claude/skills/subagent-briefing/scripts/spawn_brief_builder.py",
+  "planning/paradigm-convergence/baseline/ARC-823d/planning/hub-orchestration/compile-report.json"
+ ],
+ "extra": [],
+ "missing": []
+}

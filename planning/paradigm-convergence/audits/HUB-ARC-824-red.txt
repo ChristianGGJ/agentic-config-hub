@@ -1,0 +1,9 @@
+A1 FAIL - contract step 4: the writing child runs the observation and lists it in checks_run; the parent re-runs it (D-OBS-1)
+A2 FAIL - contract step 5: NOT PROVIDED hashes go to the evidence file, never into the stored verdict (D-HASH-1)
+A3 FAIL - contract frontmatter version and Change Log at 1.4.0
+A4 FAIL - standard: done carries section 7, closed follows the verdict, the final verdict reads every section 7 (D-CLOSE-1), 1.1.0
+A5 PASS - no new non-ASCII line; tests.test_stale_rules green (0)
+A6 FAIL - every W2 spec except HUB-SEC-823 has a section 7 row per S# (10 specs; missing: HUB-AGT-821.md, HUB-AGT-822.md, HUB-ARC-821.md, HUB-ARC-822.md, HUB-ARC-824.md, HUB-SEC-821.md, HUB-SEC-822.md, HUB-TLG-821.md, HUB-TLG-822.md, HUB-TLG-823.md)
+A7 PASS - validate_repo.py exit 0 (0)
+RESULT: FAIL
+exit=1
