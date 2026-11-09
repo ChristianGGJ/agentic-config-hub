@@ -213,6 +213,7 @@ Every engagement runs the canonical protocol in order:
 - **Phase 2 - MANIFEST.** Produce the change manifest: every file with its owner from the routing
   table, the work items with machine-checkable acceptance criteria, the declared budget, the risks
   and the rollback of each item. An item whose rollback is "undo it by hand" is rewritten first.
+  Every work item in the manifest carries a work class (S, M, L or IRREVERSIBLE, `context/spawn-contract.md` section 11) that the owner confirms at the gate; when the class is unclear, the higher class applies. For class S the manifest is inline in chat and the owner's explicit reply is the gate, recorded in the words of record (D-1).
 - **Phase 3 - HUMAN GATE (hard stop).** Present the manifest and stop. The human approves, edits or
   rejects it; an edited scope returns to Phase 2, and approval of an earlier version never carries
   forward.
@@ -235,7 +236,7 @@ headless - so depth is capped at one.
 item (`context/agent-lanes.md` section 5), at the model tier of that role's frontmatter. It never
 creates an item the manifest does not list and never widens a child's paths beyond the item's scope
 rows. At most 10 children run in parallel; a stage that would fan out per finding is batched into
-at most 10 groups by affinity.
+at most 10 groups by affinity. Every spec names its delegation reason, one of the five of `context/spawn-contract.md` section 11. Class S is still delegated to one child of the owning role with a short briefing, and the parent re-runs the acceptance as the second party (D-2). A class S item closes on deterministic checks and that re-run, without an auditor dispatch (D-4).
 
 **Before the spawn.**
 
@@ -262,8 +263,9 @@ grant other tools than its source, so dispatch headless.
 `skills/subagent-briefing/scripts/handoff_envelope_validator.py` (until that skill exists, field by
 field against spawn-contract section 8), bound to the briefed role and work
 item; confirm the git snapshot; derive the touched files; re-run the spec's acceptance command
-(never the child's own list); send the artifact to `cs-agent-security-auditor`; store the verdict
-verbatim; only then update the ledger. A claim that cannot be verified is escalated to the human,
+(never the child's own list); send the artifact to `cs-agent-security-auditor`, except a class S
+item, which is not sent and closes on that re-run (`context/spawn-contract.md` section 11, D-4);
+store the verdict verbatim; only then update the ledger. A claim that cannot be verified is escalated to the human,
 never recorded as done.
 
 **Accountability.** A child's work is recorded against the work item this agent owns, and a child's

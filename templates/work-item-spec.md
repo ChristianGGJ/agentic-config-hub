@@ -14,6 +14,8 @@ context/spawn-contract.md section 7, "Verdict items". Delete this comment when f
 | Work item | `HUB-<AREA>-<NNN>` (area codes: context/agent-lanes.md section 1) |
 | Engagement / wave | `<engagement>` / `<wave>` |
 | Single owner | `<cs-* role>` (routing: context/agent-lanes.md section 5) |
+| Work class | `<S, M, L or IRREVERSIBLE>` per context/spawn-contract.md section 11, with the high-risk item that decided it; class S needs sections 0 to 3 and never applies to an item the orchestrator owns |
+| Delegation reason | `<one of the five named reasons of context/spawn-contract.md section 11>` |
 | Issued by | `cs-agentic-system-architect`, from the manifest approved at the gate on `<YYYY-MM-DD>` |
 | Phase authorized | `<1-5>` (context/spawn-contract.md section 4; only phase 4 grants paths) |
 | Gated files | `<path>`: needs a manifest row naming the file, approved at a human gate (context/agent-lanes.md section 3), or `none` |

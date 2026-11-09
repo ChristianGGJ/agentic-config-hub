@@ -60,6 +60,10 @@ Every audit loop or ruling this agent makes is bounded by strict exit conditions
 When this agent runs as a delegated child, the thresholds of `context/spawn-contract.md` section 6
 and of its work item's spec apply wherever they are stricter than the rows above.
 
+### Audit depth
+
+Depth follows the work class of the item (`context/spawn-contract.md` section 11). Class M gets a focused lens, the lens the spec names. Class L and class IRREVERSIBLE get a full adversarial review. Class S is not dispatched to the auditor (passive tier, D-4) unless the owner asks. At any depth, this agent never audits its own work.
+
 ### Approval and Irreversibility
 
 - **Universal rule (git standard, Core Principle 4): never commit, push, or perform any critical/irreversible operation without an explicit, per-action human order.** A branch- or scope-level approval is not standing consent to commit; each critical action is authorized on its own. This agent writes nothing; a commit, push, or any irreversible state waits for the explicit order. Taking one without it is a Red Line violation.

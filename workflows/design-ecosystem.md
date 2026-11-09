@@ -4,7 +4,7 @@ Flagship 5-phase gated workflow for planning, scaffolding, authoring, and valida
 
 ## Purpose
 
-Enforces the canonical 5-phase protocol (Discovery, Manifest, Gate, Implementation, Review) when creating new agent ecosystems. Ensures that no directories are created, no files are modified, and no configurations are deployed without explicit human-in-the-loop (HITL) approval, and that all produced artifacts satisfy the repository's strict quality and loop safety gates.
+Enforces the canonical 5-phase protocol (Discovery, Manifest, Gate, Implementation, Review) when creating new agent ecosystems. The Change Manifest assigns every component a work class (S, M, L or IRREVERSIBLE, `context/spawn-contract.md` section 11), which the human confirms at the gate. Ensures that no directories are created, no files are modified, and no configurations are deployed without explicit human-in-the-loop (HITL) approval, and that all produced artifacts satisfy the repository's strict quality and loop safety gates.
 
 ## Actors
 
@@ -67,7 +67,7 @@ The following JSON block defines the gated steps, safety parameters, and error h
     {
       "id": "manifest",
       "type": "action",
-      "description": "MANIFEST: Generate a Change Manifest detailing the new skills to create, agents to configure, workflows to write, files to modify, security risks, and rollback plan.",
+      "description": "MANIFEST: Generate a Change Manifest detailing the new skills to create, agents to configure, workflows to write, files to modify, security risks, and rollback plan. Every component gets a work class (S, M, L or IRREVERSIBLE, context/spawn-contract.md section 11).",
       "irreversible": false,
       "requires_approval": false,
       "rollback": null,
