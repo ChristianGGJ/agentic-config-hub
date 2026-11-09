@@ -45,6 +45,12 @@ REQUIRED = [
     ("agents/cs-agent-security-auditor.md", "D-HASH-1"),
     ("agents/cs-agent-security-auditor.md", "D-CLOSE-1"),
     ("agents/cs-tooling-engineer.md", "D-OBS-1"),
+    # clause text, not labels (Q-4, SEC823-02)
+    ("context/spawn-contract.md", "names the child as its runner"),
+    ("context/spawn-contract.md", "never into the stored verdict"),
+    ("context/spawn-contract.md", "When unclear, the higher class"),
+    ("context/spawn-contract.md", "An S item never closes without the second party"),
+    ("standards/spec-lifecycle.md", "before the wave's final verdict, so that verdict can read it"),
 ]
 
 FORBIDDEN = [

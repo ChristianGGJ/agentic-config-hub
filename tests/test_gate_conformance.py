@@ -430,5 +430,45 @@ class TestC6ApprovalIsBoundToContent(unittest.TestCase):
         )
 
 
+class TestWorkClassNeverLowersAGate(unittest.TestCase):
+    """An irreversible step carrying any work class (S, M, L, IRREVERSIBLE) keeps its gate."""
+
+    HITL = os.path.join(REPO_ROOT, "skills", "agentic-system-architect", "scripts",
+                        "hitl_gate_validator.py")
+
+    def verdict(self, text):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        path = os.path.join(tmp, "wf.md")
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(text)
+        proc = subprocess.run([sys.executable, "-B", "-I", self.HITL, path, "--json"],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        return json.loads(proc.stdout.decode("utf-8")).get("result")
+
+    def source(self):
+        with open(os.path.join(WORKFLOWS_DIR, "design-ecosystem.md"), encoding="utf-8") as fh:
+            return fh.read()
+
+    def test_real_workflow_passes(self):
+        self.assertEqual(self.verdict(self.source()), "PASS")
+
+    def test_class_on_an_ungated_irreversible_step_fails_r1(self):
+        for klass in ("S", "M", "L", "IRREVERSIBLE"):
+            text = self.source().replace('"type": "gate"', '"type": "action"').replace(
+                '"requires_approval": true', '"requires_approval": false').replace(
+                '"id": "scaffold",', '"id": "scaffold",\n      "work_class": "%s",' % klass)
+            self.assertEqual(self.verdict(text), "FAIL", klass)
+
+    def test_class_in_the_description_does_not_lower_the_gate(self):
+        text = self.source().replace('"type": "gate"', '"type": "action"').replace(
+            '"requires_approval": true', '"requires_approval": false')
+        self.assertEqual(self.verdict(text), "FAIL")
+
+    def test_class_on_a_gated_step_still_passes(self):
+        text = self.source().replace('"id": "scaffold",', '"id": "scaffold",\n      "work_class": "S",')
+        self.assertEqual(self.verdict(text), "PASS")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
