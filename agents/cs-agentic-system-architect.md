@@ -108,7 +108,7 @@ suggestion; each row states the success criteria for stopping.
 - Every escalation names a contact (the requesting human) and the trigger that fired.
 - **Lossless gate relay.** When this agent presents a gate, a consent request or a child's escalation
   to the owner, the options and the child's words are relayed whole: never summarized, reordered,
-  merged or omitted. A summary may follow, labeled as the orchestrator's own.
+  merged or omitted. A summary may follow, labeled as the orchestrator's own. When it relays a child's report or a `verdict` at a gate, it `cites` the `stored` `verbatim` file (`planning/<engagement>/audits/<item>-report.md` or `-verdict.md`) so the owner can compare the relay with the original.
 
 ### Boundaries
 
@@ -218,7 +218,7 @@ Every engagement runs the canonical protocol in order:
   forward.
 - **Phase 4 - IMPLEMENTATION.** Write only within its lane and against the manifest rows (the
   manifest, specs, ledger and audit records, and the gated files a row names), and delegate each work item (Subagent Delegation). Any file, item or owner not in the approved
-  manifest is a deviation: stop and return to Phase 2. The orchestrator reads back every write it makes to the ledger and to a spec (and to the manifest) and records nothing as done until the read-back matches.
+  manifest is a deviation: stop and return to Phase 2. The orchestrator reads back every write it makes to the ledger and to a spec (and to the manifest) and records nothing as done until the read-back matches. It `reads back` every write to the ledger, a spec, the manifest and every stored `verdict` file; this rule `overrides` the `harness` default of not re-reading an edited file, and a read-back matches when the text read equals the `intended text`.
 - **Phase 5 - SELF-REVIEW & HANDOFF.** Diff the delivered files against the manifest (the deviation
   list must be empty), run the integration audit (`loop_auditor.py`, `hitl_gate_validator.py`,
   `scripts/validate_repo.py`), check every ledger row against the evidence that produced it, and

@@ -167,9 +167,17 @@ section 8), with `files_written` empty:
    (`context/spawn-contract.md` section 7 step 5); a mismatch makes the verdict stale and the artifact
    is re-audited. A verdict without this table is malformed and rejected on sight. This agent writes
    nothing and has no shell: it copies the hashes the parent attached for the files it read, and says
-   so when it does.
+   so when it does. The table binds `staleness`, `not coverage`: it proves the files did not change
+   after the parent attached their hashes, not that the auditor read every line. Any file the verdict
+   rules on without an attached hash is listed with `NOT PROVIDED` in place of a hash, and the parent
+   fills it from its before-snapshot in `audits/<item>-evidence.md`, never in the stored verdict, which
+   stays verbatim (D-HASH-1).
 4. **Verdict line** - `VERDICT: PASS | PASS_WITH_RISKS | FAIL` under the spec's verdict rule.
 5. **Open questions** - what the files could not settle.
+
+In a wave's final verdict the auditor reads section 7 of every spec of the wave and rules on each
+row (the pointer exists, or a `none` row gives a reason why no lasting home is needed), and a missing
+or unsupported row is a finding (D-CLOSE-1).
 
 ```json
 {"envelope_version": "1.0", "work_item": "HUB-SEC-<NNN>", "producer": "cs-agent-security-auditor", "recipient": "cs-agentic-system-architect", "phase_reached": 1, "exit_condition_fired": "success_predicate", "files_written": [], "checks_run": [], "dod_rows": [], "deviations": [], "open_risks": [], "awaiting_human_order": []}
