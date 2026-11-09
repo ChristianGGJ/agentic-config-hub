@@ -1,6 +1,6 @@
 ---
 name: "agentic-config-hub-spawn-contract"
-version: "1.4.1"
+version: "1.5.1"
 description: "Who may spawn a subagent in agentic-config-hub, how deep, with which briefing, and what the parent verifies when the child returns"
 type: "context"
 ---
@@ -150,7 +150,9 @@ after steps 2 and 3, so its own files never read as the child's.
    the artifact is re-audited, never recorded on the old verdict. A file the verdict rules on
    without an attached hash is listed `NOT PROVIDED`; the parent writes its sha256, taken from the
    before-snapshot, into `planning/<engagement>/audits/<item>-evidence.md` under "Hashes for NOT
-   PROVIDED rows", never into the stored verdict, which stays verbatim (decision D-HASH-1).
+   PROVIDED rows", never into the stored verdict, which stays verbatim (decision D-HASH-1). A class S
+   item is the one exception: it is not sent to the auditor and closes on the parent's re-run of
+   step 4 (section 11, D-4).
 
 **Checking order.** Generators and formatters (the agent compiler, the docs generator, any
 formatter) run before verification, never after it, and any check that runs after verification
@@ -225,10 +227,42 @@ Al-Tiket's reference says the honest fallback is not to delegate. The read-only 
 because an independent audit is worth more than waiting for the tooling, and a read-only child
 cannot damage what it reads.
 
+## 11. Work classes
+
+The protocol's cost follows the work's risk, not its size. Every work item carries one class. The
+orchestrator proposes it in the manifest; the owner confirms it at the gate. When unclear, the
+higher class applies. Discovery may raise a class; it never lowers one without the owner.
+
+| Class | Test | Artifacts | Gate | Executor | Audit depth | Done |
+|---|---|---|---|---|---|---|
+| **S** | Passes the resume test (below), is reversible, stays inside one lane and names no high-risk item | An inline manifest in chat: the owner's request verbatim, the files, the acceptance check; a spec with sections 0 to 3, whose short briefing is the one the builder generates from it | The owner's explicit reply to the inline manifest, recorded in the words of record (D-1 a) | One delegated child of the owning role with a short briefing; the parent re-runs the acceptance as the second party (D-2 b) | Passive: deterministic checks and the parent's re-run, no auditor dispatch (D-4) | The acceptance re-run by the second party and every gate green |
+| **M** | Fails the resume test, or names one high-risk item | A spec with section 0, S# and A# rows | A hard gate on the manifest | One child per item | The auditor, with a focused lens | Conformance and a verdict bound to sha256 |
+| **L** | Several items, or several high-risk items | A manifest and a spec per item | A hard gate on the manifest | One child per item, each for a named reason | The auditor, full adversarial review | As M, plus the observation of section 6 where the artifact runs |
+| **IRREVERSIBLE** | Any irreversible effect | As L, plus a rollback per action | A hard gate before each irreversible action, per action | As L | The auditor, full adversarial review | As L, plus proof that the effect happened as intended |
+
+**The resume test.** Someone who was not in the session could finish the item from the owner's
+request and the `git diff` alone. Work that needs the session's reasoning to finish fails it.
+
+**High-risk items.** (1) data or irreversible effects; (2) security; (3) contracts others consume;
+(4) concurrency; (5) delivery or environment; (6) no test would catch a regression. File count,
+command count and the length of a todo list never decide a class.
+
+**For every class.** Every irreversible action is gated per action, whatever the class (I8). An S
+item never closes without the second party's re-run of its acceptance (I2). An item the
+orchestrator owns is never class S: it has no child to be its second party. No class changes S1-S9.
+
+**Delegation for a named reason.** A child is spawned only for one of these reasons, named in its
+spec: lane ownership (the work belongs to another role's lane), auditor independence, parallel
+writers on disjoint files, exploration beyond the parent's evidence budget, or the long-session
+context backstop. A read-only explorer returns a bounded summary with `path:line` references, and
+the parent spot-checks those references instead of re-reading everything.
+
 ## Change Log
 
 | Version | Date | Change | Author |
 |---|---|---|---|
+| 1.5.1 | 2026-11-08 | Section 7 step 5: a class S item is not sent to the auditor and closes on the parent's re-run (D-4). Section 11: a class S spec carries sections 0 to 3 and its short briefing is the builder's output; an item the orchestrator owns is never class S (HUB-SEC-831 SEC831-01, 02, 03; amendment A-W3-1, HUB-ARC-833). | ChristianGGJ |
+| 1.5.0 | 2026-11-08 | Section 11: work classes S, M, L and IRREVERSIBLE (resume test, six high-risk items, when unclear the higher class); gate, executor, audit depth and done per class from the owner's decisions D-1 (a), D-2 (b) and D-4 at gate 3; delegation only for a named reason (paradigm-convergence W3, HUB-ARC-831; IMP-15, 16, 17). | ChristianGGJ |
 | 1.4.1 | 2026-11-08 | Section 7 step 4: the spec's Observation row names its runner; D-OBS-1 binds a child only when it is the runner; an observation that is a dispatch is the parent's, run after the return; a default when no runner is named (HUB-SEC-823 SEC823-01; amendment A-W2-3, HUB-ARC-826). | ChristianGGJ |
 | 1.4.0 | 2026-11-08 | Section 7 step 4: a writing child runs the spec's observation and lists it in `checks_run`, the parent re-runs it (D-OBS-1). Step 5: `NOT PROVIDED` hashes are filled by the parent in its evidence file, never in the stored verdict (D-HASH-1). Frontmatter version aligned with this log (it still read 1.1.0) (HUB-SEC-822 SEC822-02, 08; amendment A-W2-2, HUB-ARC-824). | ChristianGGJ |
 | 1.3.1 | 2026-11-08 | Section 7 step 4: the parent runs or reads the spec's observation and records it in the ledger. Section 8: declare the condition that stopped the work, or `escalation_trigger` when the work is complete with a FAIL row or a deviation; that case joins the closed list (HUB-SEC-821 SEC821-05, 06; amendment A-W2-1). | ChristianGGJ |

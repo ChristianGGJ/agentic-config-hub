@@ -20,8 +20,9 @@ only the rules every harness must see.
   is (`context/spawn-contract.md` section 10).
 - The parent snapshots git state before the spawn, validates the envelope, checks that git state
   is unchanged, derives the touched files itself, re-runs the acceptance command and sends the
-  artifact to `cs-agent-security-auditor`. Nobody audits their own work (`context/spawn-contract.md`
-  section 7).
+  artifact to `cs-agent-security-auditor`, except a class S item, which closes on that re-run
+  (`context/spawn-contract.md` section 11, D-4). Nobody audits their own work
+  (`context/spawn-contract.md` section 7).
 - The engagement's ledger has one writer, the orchestrator (`context/spawn-contract.md` section 9).
 
 ## Registration
