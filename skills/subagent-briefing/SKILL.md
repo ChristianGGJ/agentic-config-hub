@@ -111,7 +111,13 @@ scope, as the first of the configured `spec_sections`. The builder takes the gra
 paths only from the section found by its heading (`1. Scope`, or the heading named by the optional
 config key `spec_scope_section`), never by its position in that list, so the order of the sections
 is free; a scope line pasted into section 0 grants nothing. A heading line inside section 0 is
-refused (exit 2, naming section 0), because a pasted heading would truncate the owner's words.
+refused (exit 2, naming section 0), because a pasted heading would truncate the owner's words. The
+refusal covers the same-level case too: any heading line, of any level, between the `0. Original
+request` heading and the `1. Scope` heading is refused, so a `## x` pasted into section 0 cannot
+silently cut the quote. The `S#` case is refused as well: an `S#` row whose owner-quote cell (the
+second column, the text inside its double quotes) is not a substring of any owner quote of section 0
+exits 2 and names the `S#` id. Owner quotes are read in the one-line form `> <date>, <channel>:
+"<words>"` and in the template form `> <words>` followed by `> - <date>, <channel>`.
 A spec that lacks section 0 is refused (exit 2) with a message naming the missing heading; a spec
 written before section 0 existed is refused until section 0 is added. The owner's words stay byte
 for byte in the file written with `--out` (or in the `--json` output); stdout is ASCII-folded, so
@@ -119,6 +125,22 @@ do not copy a briefing from the console. A briefing
 whose owner quote differs from the spec fails the auditor under SB15, which covers every configured
 section. The reason: each paraphrase between the owner and the worker loses requirements, and a
 worker that never reads the owner's words can satisfy the spec while missing the request.
+
+### Checking an engagement against the owner's words of record
+
+`scripts/owner_words_check.py` generalizes the section 0 check to a whole directory of specs. The
+record is the table of the section whose heading contains `words of record` in a file (for example an
+engagement manifest); the last cell of each row holds the owner's words in double quotes.
+
+```bash
+python skills/subagent-briefing/scripts/owner_words_check.py \
+    --record planning/<engagement>/manifest.md --specs planning/<engagement>/specs --json
+```
+
+For every `*.md` in the directory, section 0 must yield at least one owner quote and every quote must
+equal an entry on record. Exit 0 when all hold, 1 when a quote is missing from the record or a spec
+has no quote, 2 on a usage error. Stdlib only, `--help`, `--json`, ASCII output; it shares its quote
+parser with the builder through `briefing_lib.py`.
 
 ## What the builder refuses (exit 2)
 
@@ -132,6 +154,7 @@ worker that never reads the owner's words can satisfy the spec while missing the
 | A path not on the spec's `Files written by the owner:` line, or also on its out-of-scope or written-by-someone-else line | A briefing never widens a spec, and never grants what the spec excludes |
 | A gated path (the gated-paths table of the lanes source), or a directory that contains one, that the spec's `Gated files` row does not name | A gate tool or gated file is written only on a row a human approved |
 | The spec's Work item or Single owner row does not name the argument as its first backticked token, or its Phase authorized row names another phase | The briefing quotes the approved spec, not the caller's wishes |
+| Any heading line between the `0. Original request` and `1. Scope` headings (the same-level case included), or an `S#` quote cell that is in no owner quote of section 0 | The owner's words are never cut or claimed falsely |
 | A required source, the git rule or every red-line id cannot be read | A briefing without them is not a briefing |
 
 ## The auditor's findings

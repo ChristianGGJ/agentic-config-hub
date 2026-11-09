@@ -687,6 +687,61 @@ class OriginalRequestTests(Base):
         self.assertEqual(code, 2)
         self.assertIn("Original request", err)
 
+    def test_a_same_level_heading_inside_section_zero_is_refused(self):
+        inj = "immutable after issue.\n"
+        text = self.fixture_text().replace(inj, inj + "\n## pasted same-level heading\n", 1)
+        code, result, err = self.brief(self.write_spec("same-level.md", text))
+        self.assertEqual(code, 2)
+        self.assertIn("0. Original request", err)
+
+    def test_an_s_quote_not_in_section_zero_is_refused(self):
+        text = self.fixture_text().replace('| S1 | "mis palabras sin parafrasear" |',
+                                           '| S1 | "palabras nunca dichas" |', 1)
+        code, result, err = self.brief(self.write_spec("bad-s.md", text))
+        self.assertEqual(code, 2)
+        self.assertIn("S1", err)
+
+    def quote_line(self):
+        match = re.search(r"^> 2026-11-08, chat: .*\n", self.fixture_text(), re.M)
+        return match.group(0)
+
+    def test_a_section_zero_without_an_owner_quote_is_refused(self):
+        quote = self.quote_line()
+        self.assertIn(quote, self.fixture_text())
+        text = self.fixture_text().replace(quote, "", 1)
+        code, result, err = self.brief(self.write_spec("no-quote.md", text))
+        self.assertEqual(code, 2)
+        self.assertIn("0. Original request", err)
+
+    def test_a_placeholder_only_owner_quote_is_refused(self):
+        quote = self.quote_line()
+        for holder in ("> `<the owner's words, exactly as given>`\n> - `<YYYY-MM-DD>`, `<chat>`\n",
+                       '> 2026-11-08, chat: "<the owner words>"\n'):
+            text = self.fixture_text().replace(quote, holder, 1)
+            code, result, err = self.brief(self.write_spec("holder.md", text))
+            self.assertEqual(code, 2, holder)
+            self.assertIn("0. Original request", err)
+
+    def test_a_bare_or_typographic_s_cell_is_refused_and_a_placeholder_is_not(self):
+        cell = '| S1 | "mis palabras sin parafrasear" |'
+        self.assertIn(cell, self.fixture_text())
+        bare = "| S1 | mis palabras sin parafrasear |"
+        curly = "| S1 | " + chr(0x201C) + "mis palabras" + chr(0x201D) + " |"
+        for name, repl in (("bare", bare), ("curly", curly)):
+            text = self.fixture_text().replace(cell, repl, 1)
+            code, result, err = self.brief(self.write_spec(name + "-s.md", text))
+            self.assertEqual(code, 2, name)
+            self.assertIn("S1", err)
+        for holder in ("`<fragment of the quote above>`", "<fragment>"):
+            text = self.fixture_text().replace(cell, "| S1 | " + holder + " |", 1)
+            code, result, err = self.brief(self.write_spec("holder-s.md", text))
+            self.assertEqual(code, 0, err)
+
+    def test_a_valid_spec_still_builds_and_audits_clean(self):
+        code, result, err = self.brief(ORIGINAL_SPEC)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.audit(result["briefing"], TOOLING, spec=ORIGINAL_SPEC), set())
+
     def test_a_non_ascii_owner_quote_is_byte_for_byte_through_out(self):
         text = self.fixture_text().replace("sin parafrasear", "sin parafrasear " + chr(0xF1) + " revisi" + chr(0xF3) + "n", 1)
         spec = self.write_spec("non-ascii.md", text)
@@ -701,6 +756,52 @@ class OriginalRequestTests(Base):
         quote = lib.find_section(text, "0. Original request")
         self.assertIn(lib.demote_headings(quote), brief)
         self.assertEqual(self.audit(brief, TOOLING, spec=spec), set())
+
+
+owner_words = load("owner_words_check")
+
+
+class OwnerWordsCheckTests(Base):
+    RECORD = ("## 0a. Owner's words of record\n\n| Date | Channel | Words |\n|---|---|---|\n"
+              "| 2026-11-08 | chat | \"words one\" |\n| 2026-11-08 | gate | \"words two\" |\n\n## 1. Next\n")
+
+    def setUp(self):
+        Base.setUp(self)
+        self.record = self.put("manifest.md", self.RECORD)
+        self.specs = os.path.join(self.tmp, "specs")
+        os.makedirs(self.specs)
+
+    def put(self, name, text):
+        path = os.path.join(self.tmp, name)
+        with open(path, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
+        return path
+
+    def spec_with(self, name, body):
+        self.put(os.path.join("specs", name), "# S\n\n## 0. Original request\n\n%s\n\n## 1. Scope\n" % body)
+
+    def check(self):
+        return run(owner_words, ["--record", self.record, "--specs", self.specs, "--json"])[0]
+
+    def test_quotes_on_record_pass(self):
+        self.spec_with("A.md", '> 2026-11-08, chat: "words one"')
+        self.assertEqual(self.check(), 0)
+
+    def test_a_quote_missing_from_the_record_fails(self):
+        self.spec_with("A.md", '> 2026-11-08, chat: "never said"')
+        self.assertEqual(self.check(), 1)
+
+    def test_a_section_zero_without_quotes_fails(self):
+        self.spec_with("A.md", "The owner wants it.")
+        self.assertEqual(self.check(), 1)
+
+    def test_the_template_form_is_read(self):
+        self.spec_with("A.md", "> words two\n> - 2026-11-08, gate\n>")
+        self.assertEqual(self.check(), 0)
+
+    def test_a_usage_error_exits_2(self):
+        code = run(owner_words, ["--record", self.record, "--specs", os.path.join(self.tmp, "nope")])[0]
+        self.assertEqual(code, 2)
 
 
 if __name__ == "__main__":

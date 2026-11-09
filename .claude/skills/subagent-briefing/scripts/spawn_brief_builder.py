@@ -145,9 +145,23 @@ def build(args):
         start = next((m for m in found if m.group(2).startswith(original_heading)), None)
         following = next((m for m in found if start is not None and m.start() > start.start()), None)
         inner = [m for m in lib.headings(original_quote)][1:]
-        if inner or (start is not None and following is not None and len(following.group(1)) < len(start.group(1))):
+        between = lib.headings_between(spec_text, original_heading,
+                                       config.get("spec_scope_section", "1. Scope"))
+        if inner or between or (start is not None and following is not None
+                                and len(following.group(1)) < len(start.group(1))):
             raise lib.RefusalError("section '%s' of the spec contains a heading line: a pasted heading "
                                    "truncates the owner's words; remove it" % original_heading)
+        spoken = lib.owner_quotes(original_quote)
+        if not spoken:
+            raise lib.RefusalError("section '%s' of the spec holds no owner quote: a briefing quotes "
+                                   "the owner's own words" % original_heading)
+        for sid, words in lib.quote_cells(original_quote):
+            if words is None:
+                raise lib.RefusalError("%s is not a quote of the owner's words in section '%s': put a "
+                                       "fragment in straight double quotes" % (sid, original_heading))
+            if not words or not any(words in quote for quote in spoken):
+                raise lib.RefusalError("%s quotes words that are not in any owner quote of section '%s': "
+                                       "%s" % (sid, original_heading, lib.ascii_safe(words[:60])))
     scope_heading = config.get("spec_scope_section", "1. Scope")
     scope_quote = lib.find_section(spec_text, scope_heading)
     if scope_quote is None or config["spec_scope_label"] not in scope_quote:

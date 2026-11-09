@@ -90,6 +90,65 @@ def find_section(text, heading_prefix):
     return text[match.start():end].rstrip()
 
 
+def headings_between(text, first_prefix, last_prefix):
+    """Heading matches (outside fences) that lie strictly between the heading starting with
+    first_prefix and the heading starting with last_prefix, whatever their level. None when either
+    heading is absent or ambiguous."""
+    found = headings(text)
+    firsts = [m for m in found if m.group(2).startswith(first_prefix)]
+    lasts = [m for m in found if m.group(2).startswith(last_prefix)]
+    if len(firsts) != 1 or len(lasts) != 1 or lasts[0].start() < firsts[0].start():
+        return None
+    return [m for m in found if firsts[0].start() < m.start() < lasts[0].start()]
+
+
+def is_placeholder(text):
+    """True when text, ignoring backticks and surrounding space, is an angle-bracket template
+    placeholder such as `<the owner's words>`."""
+    body = text.replace("`", "").strip()
+    return len(body) > 1 and body.startswith("<") and body.endswith(">")
+
+
+def owner_quotes(section_zero):
+    """Owner quotes of a section 0, in both forms: the one-line form `> <date>, <channel>: "<words>"`
+    and the template form `> <words>` followed by `> - <date>, <channel>`. Attribution lines
+    (`> - ...`), empty `>` lines and quotes whose words are only an angle-bracket placeholder
+    (with or without backticks) are not quotes."""
+    found = []
+    for line in section_zero.splitlines():
+        if not (line.startswith("> ") or line.strip() == ">"):
+            continue
+        body = line[1:].strip()
+        if not body or body.startswith("- "):
+            continue
+        match = re.match(r'^[^"]*: "(.*)"$', body)
+        words = match.group(1) if match else body.strip('"')
+        if not is_placeholder(words):
+            found.append(words)
+    return found
+
+
+def quote_cells(section_zero):
+    """(id, words) for each row of an S# table in a section 0, one per quote claim. A second cell
+    that is an angle-bracket placeholder (with or without backticks) is no claim and is skipped.
+    Any other second cell is a claim: words is the text between its first and last straight double
+    quote, or None when the cell has no straight double quotes (bare text, or typographic quotes),
+    which the caller must refuse."""
+    cells = []
+    for line in section_zero.splitlines():
+        parts = [p.strip() for p in line.strip().strip("|").split("|")]
+        if not line.lstrip().startswith("|") or len(parts) < 2 or not re.match(r"^S\d+$", parts[0]):
+            continue
+        if is_placeholder(parts[1]):
+            continue
+        first, last = parts[1].find('"'), parts[1].rfind('"')
+        if first != -1 and last > first:
+            cells.append((parts[0], parts[1][first + 1:last]))
+        else:
+            cells.append((parts[0], None))
+    return cells
+
+
 def section_from_source(root, source):
     """Quote a configured source; returns (text or None, path)."""
     path = os.path.join(root, source["file"])
