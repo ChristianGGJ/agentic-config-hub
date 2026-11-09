@@ -131,7 +131,7 @@
       ]
     },
     {
-      "body_sha256": "c53d01d4eef14283e5cdd5867b9f29bb77955084c667d3caa9b0e611e5f31841",
+      "body_sha256": "faffffb96b83311dcb00b82a3461b4cfaa63325d5ebd9d55459ad8bd849dd1f4",
       "domain": "agentic-systems",
       "extras": {},
       "fields": {
@@ -204,11 +204,11 @@
       "outputs": {
         "antigravity": {
           "path": ".agents/agents/cs-agent-security-auditor.md",
-          "sha256": "25d5d84a2983d9704c8b1a2bd6bb8770886c571d153d81946a5a481ecef8182d"
+          "sha256": "13485fae1605e0daa2a0b184d900fa2c5d26cd589a19a6a2ddb5e44405dad0aa"
         },
         "claude-code": {
           "path": ".claude/agents/cs-agent-security-auditor.md",
-          "sha256": "753c6c4e05a32d52245f1c26f5a8bc5d5afd6bc230419c8452b8c34e63c2ba05"
+          "sha256": "504c326a77a66af22b482e508e16100a2081e7f437f510ef20f499ec5fcdd22c"
         }
       },
       "role": "audit",
@@ -225,7 +225,7 @@
         "skills/subagent-briefing"
       ],
       "source": "agents/cs-agent-security-auditor.md",
-      "source_sha256": "5a3b36e22adb7fdbb9aaf0233cd26f9c1fff690d4bf8a24b5db46799ccdedebb",
+      "source_sha256": "888afb02bbdc97b33774ce69a35ffa8f9dcbd9ba23603ad44ffbf39dd1f420be",
       "tools": [
         "read",
         "search"
@@ -252,7 +252,7 @@
       ]
     },
     {
-      "body_sha256": "a4bea61a13992d3f51ee0ec4dff2359c258dfde1e0dfb01c1be57cf810eebcc7",
+      "body_sha256": "e66171ee330ac93c4e7653cffac5e99e6aabdb15ecb5a9e2e0505ebf2c9312a7",
       "domain": "agentic-systems",
       "extras": {},
       "fields": {
@@ -325,11 +325,11 @@
       "outputs": {
         "antigravity": {
           "path": ".agents/agents/cs-agentic-system-architect.md",
-          "sha256": "0a1219055e04e316df6fd1b5e86ce299a3850bd641e9a2320d3072ebd47c8526"
+          "sha256": "92bff27965b6cc14fd6521afb451f76289bccc213390fe7366918184f04174c2"
         },
         "claude-code": {
           "path": ".claude/agents/cs-agentic-system-architect.md",
-          "sha256": "11c2236ce1e419864a45e6141de79059238275a289ce668c0ef1131bf213b692"
+          "sha256": "ff5e025533797d95e4e052453b41f5a939aff227fef34b72336eb75b24358fd3"
         }
       },
       "role": "orchestrator",
@@ -346,7 +346,7 @@
         "skills/self-improving-agent"
       ],
       "source": "agents/cs-agentic-system-architect.md",
-      "source_sha256": "1014061e103db4b37793c31784af59fafb1b4fc0f6a8d6d2dcc3275c4d13ac49",
+      "source_sha256": "627e3af7d29978dce897b89da170ec79ac5d5350a370258a5ae4b926cd0a0e94",
       "tools": [
         "read",
         "search",
@@ -1621,7 +1621,7 @@
         "scripts/briefing_lib.py": "8d4bf7948cc52e36d988d251294659fe6ff084648999eecce283960229fabd24",
         "scripts/handoff_envelope_validator.py": "c6264b4bad284fb25a9d31e4ee692367c522f8ebc7978c24c272a8be8c1ae83f",
         "scripts/owner_words_check.py": "c0d1a63dd8e6d0c2c58160ac42c4146afcba002b836d363b2628129a38678fdc",
-        "scripts/spawn_brief_builder.py": "e4a1e62d9d0ac15875eb6140995d81dc0da527e8b957051bc50eb3e061cef7e4",
+        "scripts/spawn_brief_builder.py": "c4f7773dc8c59e4848c26edaeb69dfe063523d4cad0ece28166358531ea0018d",
         "scripts/spawn_prompt_auditor.py": "8bdcfe2c1143768fe98d4134fdcf6735023fb038da45ea7d2b7458661f23a7f5"
       },
       "claude-code": {
@@ -1643,7 +1643,7 @@
         "scripts/briefing_lib.py": "8d4bf7948cc52e36d988d251294659fe6ff084648999eecce283960229fabd24",
         "scripts/handoff_envelope_validator.py": "c6264b4bad284fb25a9d31e4ee692367c522f8ebc7978c24c272a8be8c1ae83f",
         "scripts/owner_words_check.py": "c0d1a63dd8e6d0c2c58160ac42c4146afcba002b836d363b2628129a38678fdc",
-        "scripts/spawn_brief_builder.py": "e4a1e62d9d0ac15875eb6140995d81dc0da527e8b957051bc50eb3e061cef7e4",
+        "scripts/spawn_brief_builder.py": "c4f7773dc8c59e4848c26edaeb69dfe063523d4cad0ece28166358531ea0018d",
         "scripts/spawn_prompt_auditor.py": "8bdcfe2c1143768fe98d4134fdcf6735023fb038da45ea7d2b7458661f23a7f5"
       }
     },
