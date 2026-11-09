@@ -131,7 +131,7 @@
       ]
     },
     {
-      "body_sha256": "5e3730abcfd7fdad9b38019500d4d7d3cc052e691f6fe90fd787092aba0083d0",
+      "body_sha256": "c53d01d4eef14283e5cdd5867b9f29bb77955084c667d3caa9b0e611e5f31841",
       "domain": "agentic-systems",
       "extras": {},
       "fields": {
@@ -204,11 +204,11 @@
       "outputs": {
         "antigravity": {
           "path": ".agents/agents/cs-agent-security-auditor.md",
-          "sha256": "b5ad38d3786f3370c29481739a56d7a468e8ee7dd6b1c3562ed7c97bc690cc73"
+          "sha256": "25d5d84a2983d9704c8b1a2bd6bb8770886c571d153d81946a5a481ecef8182d"
         },
         "claude-code": {
           "path": ".claude/agents/cs-agent-security-auditor.md",
-          "sha256": "feca1c62c5ec3f2fdb7bd51e1ce41d55d41bb36f3891a4efb4cfb16f7d2ee0ac"
+          "sha256": "753c6c4e05a32d52245f1c26f5a8bc5d5afd6bc230419c8452b8c34e63c2ba05"
         }
       },
       "role": "audit",
@@ -225,7 +225,7 @@
         "skills/subagent-briefing"
       ],
       "source": "agents/cs-agent-security-auditor.md",
-      "source_sha256": "6fcf204ee05f2b527db5f3429c9d922d4e19dad138fb4904e8453846c91e26d9",
+      "source_sha256": "5a3b36e22adb7fdbb9aaf0233cd26f9c1fff690d4bf8a24b5db46799ccdedebb",
       "tools": [
         "read",
         "search"
@@ -252,7 +252,7 @@
       ]
     },
     {
-      "body_sha256": "c1fed3d5d4233d2a4dc97e0e064dd46f22b34882cafa3fa50daf777c107b2183",
+      "body_sha256": "a4bea61a13992d3f51ee0ec4dff2359c258dfde1e0dfb01c1be57cf810eebcc7",
       "domain": "agentic-systems",
       "extras": {},
       "fields": {
@@ -325,11 +325,11 @@
       "outputs": {
         "antigravity": {
           "path": ".agents/agents/cs-agentic-system-architect.md",
-          "sha256": "f78f24ab711e703ef861755e6b52c8cfcaf7acea52b11b137805a891086bd14a"
+          "sha256": "0a1219055e04e316df6fd1b5e86ce299a3850bd641e9a2320d3072ebd47c8526"
         },
         "claude-code": {
           "path": ".claude/agents/cs-agentic-system-architect.md",
-          "sha256": "28028d2fa04a37dd32e1623356606de453b0cff7a283652a467e42707433bc30"
+          "sha256": "11c2236ce1e419864a45e6141de79059238275a289ce668c0ef1131bf213b692"
         }
       },
       "role": "orchestrator",
@@ -346,7 +346,7 @@
         "skills/self-improving-agent"
       ],
       "source": "agents/cs-agentic-system-architect.md",
-      "source_sha256": "17a0fb09b0a6555db24421fa9524937b637f90257167a920f0cc91ddbb9f0d05",
+      "source_sha256": "1014061e103db4b37793c31784af59fafb1b4fc0f6a8d6d2dcc3275c4d13ac49",
       "tools": [
         "read",
         "search",
@@ -618,7 +618,7 @@
       ]
     },
     {
-      "body_sha256": "707c244198295955ea16291bed4d83a8d37e3f549b31e7294535941547aeda5c",
+      "body_sha256": "afd307d6a4117d16b411ce2118c4c1434f69243d46d1d3eb1a349d76080409fb",
       "domain": "agentic-systems",
       "extras": {},
       "fields": {
@@ -685,11 +685,11 @@
       "outputs": {
         "antigravity": {
           "path": ".agents/agents/cs-tooling-engineer.md",
-          "sha256": "2f96a1cb199532da21b9974d8d49abb195fc7fe353cab45a543588e57fa2973a"
+          "sha256": "445cd4458e928bdc75f8a2fd347c22f7fe5dd5f3c94aeeeaee3d8fa741d0a225"
         },
         "claude-code": {
           "path": ".claude/agents/cs-tooling-engineer.md",
-          "sha256": "b0f3137376b8755d95e414cd583f23fd859dffc58f6db344ea62157855f418b7"
+          "sha256": "498f70b27af6ebe5bfed0e2a2346df381b5b33246bc18b0cb1bab1a3d611c8c6"
         }
       },
       "role": "implementation",
@@ -706,7 +706,7 @@
         "skills/subagent-briefing"
       ],
       "source": "agents/cs-tooling-engineer.md",
-      "source_sha256": "10325c2155172a375fbb1e384a24c359755462aa094808a48b8c17d9dbb6a030",
+      "source_sha256": "f4baecea06c03e0271f357b0ac4caa6b2563b46c93742bec373cd153eca7abab",
       "tools": [
         "read",
         "search",
@@ -1557,7 +1557,7 @@
     },
     "spec-driven-workflow": {
       "antigravity": {
-        "SKILL.md": "23d79470c01919edc3172b51b0802d31f8e0911b0107e46b057ada779be0c92f",
+        "SKILL.md": "58c57e1e5fef9dd9d913731a40dda75d6c58ccf1bdeda1a1865a824a64f1bff5",
         "references/acceptance_criteria_patterns.md": "63c7f023c2138558b2b135bbd2c3a454bff0ac0347cee31de10b631cc110660e",
         "references/bounded_autonomy_rules.md": "f590fd8d685ef9dace4dd1a72808815b4cca25163b0cbf340e42f923f2f001c0",
         "references/spec_format_guide.md": "6625e272fe216dbf7e673c0da925c77bf6a55bb366321126a0829dfc0f52ed19",
@@ -1566,7 +1566,7 @@
         "scripts/test_extractor.py": "df459a7528dd4787f8b3111fce789620331aa42c690c6de9258667f4b7ca4fc7"
       },
       "claude-code": {
-        "SKILL.md": "23d79470c01919edc3172b51b0802d31f8e0911b0107e46b057ada779be0c92f",
+        "SKILL.md": "58c57e1e5fef9dd9d913731a40dda75d6c58ccf1bdeda1a1865a824a64f1bff5",
         "references/acceptance_criteria_patterns.md": "63c7f023c2138558b2b135bbd2c3a454bff0ac0347cee31de10b631cc110660e",
         "references/bounded_autonomy_rules.md": "f590fd8d685ef9dace4dd1a72808815b4cca25163b0cbf340e42f923f2f001c0",
         "references/spec_format_guide.md": "6625e272fe216dbf7e673c0da925c77bf6a55bb366321126a0829dfc0f52ed19",
@@ -1603,7 +1603,7 @@
     },
     "subagent-briefing": {
       "antigravity": {
-        "SKILL.md": "f3c50928517501686c2410128f5ad54ca701e11ae3bc8911bfb30c22f5a56435",
+        "SKILL.md": "77c91b0589d5c505e1a1393f9a89b8556b590005c33f78de2abe16174a51cf55",
         "assets/bad-prompt.example.md": "9b6b4bf017b1adb123a3dd878e7f7ac58d36ddf2c2e28b1129c492b5080f6b99",
         "assets/briefing-config.hub.json": "327bebcce7ef1d9d2bd8aa0bdf5fc4c8e1dfd64c4af244072b54df2366e4a52d",
         "assets/fixtures/envelope-broken.expected.json": "b34f96bb7d48dd5787e010a3839e1696c87c7d8571a47fcf5824fcf28f1a0cc7",
@@ -1618,13 +1618,14 @@
         "assets/fixtures/original-request-spec.md": "841988221fe0b84fbf56aba18b9a3dd4e8b03195641e24f785fbe70bd90e0721",
         "assets/handoff-envelope.schema.json": "f338d3e5eb08102e1ee5123c5a5bd175b007371fadd8a0f08d1ee8efa5781ebf",
         "references/spawn_contract_tooling.md": "99b1f9c90d08fa5ff6c6be1beacbd6b6ba487095ca9f0ee7ba7d6ce99d519080",
-        "scripts/briefing_lib.py": "b763405c6de0ef964e437c21c9c360f2c576661e771da8ae39525fde3300410b",
+        "scripts/briefing_lib.py": "8d4bf7948cc52e36d988d251294659fe6ff084648999eecce283960229fabd24",
         "scripts/handoff_envelope_validator.py": "c6264b4bad284fb25a9d31e4ee692367c522f8ebc7978c24c272a8be8c1ae83f",
-        "scripts/spawn_brief_builder.py": "634dca4076e41988bf9711a89752a6e22489dc51201db9f04459bc08ca86314d",
+        "scripts/owner_words_check.py": "c0d1a63dd8e6d0c2c58160ac42c4146afcba002b836d363b2628129a38678fdc",
+        "scripts/spawn_brief_builder.py": "e4a1e62d9d0ac15875eb6140995d81dc0da527e8b957051bc50eb3e061cef7e4",
         "scripts/spawn_prompt_auditor.py": "8bdcfe2c1143768fe98d4134fdcf6735023fb038da45ea7d2b7458661f23a7f5"
       },
       "claude-code": {
-        "SKILL.md": "f3c50928517501686c2410128f5ad54ca701e11ae3bc8911bfb30c22f5a56435",
+        "SKILL.md": "77c91b0589d5c505e1a1393f9a89b8556b590005c33f78de2abe16174a51cf55",
         "assets/bad-prompt.example.md": "9b6b4bf017b1adb123a3dd878e7f7ac58d36ddf2c2e28b1129c492b5080f6b99",
         "assets/briefing-config.hub.json": "327bebcce7ef1d9d2bd8aa0bdf5fc4c8e1dfd64c4af244072b54df2366e4a52d",
         "assets/fixtures/envelope-broken.expected.json": "b34f96bb7d48dd5787e010a3839e1696c87c7d8571a47fcf5824fcf28f1a0cc7",
@@ -1639,9 +1640,10 @@
         "assets/fixtures/original-request-spec.md": "841988221fe0b84fbf56aba18b9a3dd4e8b03195641e24f785fbe70bd90e0721",
         "assets/handoff-envelope.schema.json": "f338d3e5eb08102e1ee5123c5a5bd175b007371fadd8a0f08d1ee8efa5781ebf",
         "references/spawn_contract_tooling.md": "99b1f9c90d08fa5ff6c6be1beacbd6b6ba487095ca9f0ee7ba7d6ce99d519080",
-        "scripts/briefing_lib.py": "b763405c6de0ef964e437c21c9c360f2c576661e771da8ae39525fde3300410b",
+        "scripts/briefing_lib.py": "8d4bf7948cc52e36d988d251294659fe6ff084648999eecce283960229fabd24",
         "scripts/handoff_envelope_validator.py": "c6264b4bad284fb25a9d31e4ee692367c522f8ebc7978c24c272a8be8c1ae83f",
-        "scripts/spawn_brief_builder.py": "634dca4076e41988bf9711a89752a6e22489dc51201db9f04459bc08ca86314d",
+        "scripts/owner_words_check.py": "c0d1a63dd8e6d0c2c58160ac42c4146afcba002b836d363b2628129a38678fdc",
+        "scripts/spawn_brief_builder.py": "e4a1e62d9d0ac15875eb6140995d81dc0da527e8b957051bc50eb3e061cef7e4",
         "scripts/spawn_prompt_auditor.py": "8bdcfe2c1143768fe98d4134fdcf6735023fb038da45ea7d2b7458661f23a7f5"
       }
     },
