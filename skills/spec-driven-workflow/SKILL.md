@@ -221,6 +221,22 @@ Before marking any implementation as done, verify ALL of the following:
 
 ---
 
+## Closure Step
+
+**Goal:** A finished spec can be archived without losing anything the requirements taught you.
+
+A spec is a working document; once the work is done it rots if nobody says where its knowledge lives now. When the spec is done, record for each requirement where its `durable knowledge` now lives:
+
+- a **test** (the acceptance criterion became an executable check),
+- a **validator rule** (a tool now enforces it),
+- a **ground-truth document** (a standing project doc states it as a rule),
+- a **decision record** (an ADR explains why it was chosen),
+- or **none**, with the reason it needs no lasting home.
+
+Write one row per requirement: its id, then the pointer. A requirement with no pointer and no stated reason is not closed; either give it a home or write why it has none. Two conditions guard any purge. First, the spec has `exited`: its work is closed and nothing further will be written against it. Second, every row has a real `lasting home`: a `none` row counts only when its reason says why that requirement needs no lasting home (a bare "none" or "see notes" is not a reason). Once both hold, the spec may be archived or purged under your team's own retention policy; until then it stays as the only record.
+
+---
+
 ## Integration with TDD Guide
 
 Spec-driven workflow and TDD are complementary, not competing:

@@ -68,6 +68,10 @@ guard, a contract check) says `guard`.
 | A1 | `S1` | `<observable property>` | `<command>` exits `<code>` |
 | A2 | `guard` | `<observable property>` | `<command>` exits `<code>` |
 
+| Observation | Value |
+|---|---|
+| Observation | runner `child` (the writing child runs it on real input and lists it in `checks_run`) or `parent (dispatch)` (an agent or a workflow, observed by a dispatch after the return), next to `<command, input and the path where its output is stored>`; or `exempt: <class>` (template, standard or `context/`, per decision D-3) |
+
 **Acceptance command** (the parent re-runs this, never the child's own list):
 
 ```bash
@@ -89,3 +93,19 @@ How to undo this item exactly. "Undo by hand" is not a rollback; rewrite the ite
 | Rev | Date | Change |
 |---|---|---|
 | r1 | `<YYYY-MM-DD>` | Issued |
+
+## 7. Closure
+
+Filled at `done` (acceptance passed on the parent's re-run), before the wave's final verdict, which reads it; not at issue. One row per S# of section 0: the S# id and where its
+durable knowledge now lives. The pointer is one of: a `test` (path), a `validator` rule (tool and
+rule id), a `context/` row (file and section), an `ADR` (path), or `none` with the reason.
+
+| S# | Durable knowledge lives in | Pointer |
+|---|---|---|
+| S1 | `<test, validator, context/, ADR or none>` | `<path, tool and rule id, file and section, or the reason for none>` |
+| S2 | `<test, validator, context/, ADR or none>` | `<path, tool and rule id, file and section, or the reason for none>` |
+
+Retention rule: in the hub the closed spec stays under `planning/<engagement>/specs/` as a record;
+a product ecosystem may git-ignore and purge closed specs under its own manifest, only once the
+item is `exited` and every row of this section points somewhere durable. A `none` row counts only
+with a reason that says why the requirement needs no `lasting home`.
