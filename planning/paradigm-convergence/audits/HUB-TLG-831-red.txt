@@ -1,0 +1,9 @@
+A1 FAIL - builder class and reason rules (wrong: ['bad_class', 's_gated', 's_risk', 's_no_accept', 'irr_ungated', 'bad_reason']); a spec without a class builds and says so (0)
+A2 FAIL - an irreversible class-S step with no gate is FAIL (FAIL), the real workflow PASS (PASS); conformance test covers work_class
+A3 FAIL - REQUIRED carries the clause rows; the real tree scans clean (missing: [('context/spawn-contract.md', 'names the child as its runner'), ('context/spawn-contract.md', 'never into the stored verdict'), ('context/spawn-contract.md', 'When unclear, the higher class'), ('context/spawn-contract.md', 'An S item never closes without the second party'), ('standards/spec-lifecycle.md', "before the wave's final verdict, so that verdict can read it")])
+A4 FAIL - bench reports work_classes for this engagement: {}
+A5 FAIL - linter zero findings (0, 0); no test removed; 0 new tests
+A6 PASS - full suite green except registration drift (failures outside it: 0)
+A7 PASS - skipped in --child mode
+RESULT: FAIL
+exit=1

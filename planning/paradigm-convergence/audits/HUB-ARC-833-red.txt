@@ -1,0 +1,7 @@
+A1 FAIL - step 5 and AGENTS.md carry the class S exception (D-4)
+A2 FAIL - section 11: an item the orchestrator owns is never class S
+A3 FAIL - S row: sections 0 to 3 and the builder's briefing; the old wording is gone
+A4 FAIL - HUB-ARC-832 has a Work class row; the success_predicate no longer claims tests prove closure
+A5 FAIL - version >= 1.5.1 equals the newest log row; no new non-ASCII; stale rules 0; validate_repo 0
+RESULT: FAIL
+exit=1

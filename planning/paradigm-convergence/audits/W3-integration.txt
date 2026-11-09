@@ -1,0 +1,48 @@
+# W3 integration run (parent) 2026-11-09T04:16Z
+OVERALL RESULT: PASS
+OVERALL (incl. script contract): PASS
+validate_repo exit=0
+Ran 897 tests in 83.834s
+
+OK
+loop agents/cs-agent-designer.md exit=0
+loop agents/cs-agent-security-auditor.md exit=0
+loop agents/cs-agentic-system-architect.md exit=0
+loop agents/cs-project-planner.md exit=0
+loop agents/cs-prompt-engineer.md exit=0
+loop agents/cs-tooling-engineer.md exit=0
+hitl workflows/README.md PASS
+hitl workflows/design-ecosystem.md PASS
+hitl workflows/diagnose-runaway.md PASS
+hitl workflows/gate-multiagent-workflow.md PASS
+hitl workflows/harden-agent.md PASS
+hitl workflows/project-planning-pipeline.md PASS
+hitl workflows/team-development.md PASS
+check agents/cs-agent-designer.md exit=0
+check agents/cs-agent-security-auditor.md exit=0
+check agents/cs-agentic-system-architect.md exit=0
+check agents/cs-project-planner.md exit=0
+check agents/cs-prompt-engineer.md exit=0
+check agents/cs-tooling-engineer.md exit=0
+Files: 33   Errors: 0   Warnings: 0
+RESULT: PASS
+HUB-ARC-831 exit=0
+HUB-AGT-831 exit=0
+HUB-TLG-831 exit=0
+HUB-ARC-824 exit=1
+HUB-ARC-826 exit=1
+HUB-AGT-821 exit=0
+HUB-AGT-822 exit=0
+HUB-AGT-823 exit=0
+HUB-AGT-824 exit=0
+HUB-TLG-821 exit=0
+HUB-TLG-822 exit=0
+HUB-TLG-823 exit=0
+HUB-TLG-824 exit=0
+owner_quotes exit=0
+owner_words_check exit=0
+
+## Addendum 04:29Z
+HUB-ARC-824 A3 and HUB-ARC-826 A2 pinned contract versions 1.4.x and 1.4.1; W3 (gate 3) raised the contract to 1.5.0. Both checks were copied to baseline-w3/checks/ first; they now require the frontmatter to equal the newest Change Log row, at or above their pinned version, with the pinned row present (parent check fixes, disclosed). Re-runs:
+HUB-ARC-824 RESULT: PASS
+HUB-ARC-826 RESULT: PASS

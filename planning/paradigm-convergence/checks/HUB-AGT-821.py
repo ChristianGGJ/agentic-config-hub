@@ -51,6 +51,9 @@ def main():
     nl, cr = chr(10), chr(13)
     base_t = open(os.path.join(BASE, "templates", "work-item-spec.md"), encoding="utf-8").read().replace(cr + nl, nl)
     cur_t = raw_t.decode("utf-8").replace(cr + nl, nl)
+    # W3 (gate 3, HUB-AGT-831) adds the Work class and Delegation reason header rows; dropped from both sides
+    w3_rows = re.compile(r"^\| (Work class|Delegation reason) \|.*\n", re.M)
+    base_t, cur_t = w3_rows.sub("", base_t), w3_rows.sub("", cur_t)
 
     def part(text, start, end):
         a = text.find(nl + start)

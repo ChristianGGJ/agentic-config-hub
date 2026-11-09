@@ -1,0 +1,21 @@
+{
+ "step": "ARC-834b",
+ "git_unchanged": true,
+ "pending": [
+  ".agents/skills/subagent-briefing/scripts/spawn_brief_builder.py",
+  ".claude/skills/subagent-briefing/scripts/spawn_brief_builder.py",
+  "planning/hub-orchestration/compile-report.json"
+ ],
+ "touched": [
+  ".agents/skills/subagent-briefing/scripts/spawn_brief_builder.py",
+  ".claude/skills/subagent-briefing/scripts/spawn_brief_builder.py",
+  "planning/hub-orchestration/compile-report.json",
+  "planning/paradigm-convergence/audits/ARC-834b-dry-run.txt",
+  "planning/paradigm-convergence/audits/ARC-834b-snap-before.json",
+  "planning/paradigm-convergence/baseline/ARC-834b/.agents/skills/subagent-briefing/scripts/spawn_brief_builder.py",
+  "planning/paradigm-convergence/baseline/ARC-834b/.claude/skills/subagent-briefing/scripts/spawn_brief_builder.py",
+  "planning/paradigm-convergence/baseline/ARC-834b/planning/hub-orchestration/compile-report.json"
+ ],
+ "extra": [],
+ "missing": []
+}

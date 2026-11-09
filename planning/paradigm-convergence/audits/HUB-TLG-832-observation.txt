@@ -1,0 +1,2 @@
+# HUB-TLG-832 observation, parent re-run (D-OBS-1) 2026-11-09T04:55Z
+builder on specs/HUB-AGT-832.md: exit=0; lines=333; Work class: M

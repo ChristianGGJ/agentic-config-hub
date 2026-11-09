@@ -1,0 +1,10 @@
+334b01c427aa151b7c2eca5514eb01c66bb60e63f22a9222006d43cb01d40127 *./AGENTS.md
+5213d44895cc3a71c1c79f4845b38cdf6faf5a6b24aca76178f43703e7fa0b97 *./agents/cs-agentic-system-architect.md
+fc2ba53fbd2a35f7b295e49dbf1506279cfb87cecd8a1c3e33420be010ffa90e *./context/spawn-contract.md
+67fd6b7387d267f85ee7b18b7fff7a37cd9a3f983493369fdbed102121af29a0 *./planning/paradigm-convergence/checks/HUB-AGT-831.py
+5599ccc844f61fb60f71a2d3578ab23a75414f0131f0c92a6e434b641d37611c *./planning/paradigm-convergence/checks/HUB-ARC-831.py
+4b926adff94701d3996e22551226a58db018f0718c1de0396eab991efb078f2d *./planning/paradigm-convergence/manifest-w3.md
+bd23ea1afb5b5bb1c22f6e7d15ce195232f76b8016b887a14db4cd64ae6365d8 *./planning/paradigm-convergence/specs/HUB-ARC-832.md
+8348ce3cd26de10a8c72124eb97823b35feb384522c0a7830f605ca41b116d7e *./skills/subagent-briefing/scripts/spawn_brief_builder.py
+c5d0a4b054376da0af9bc17a9d6acab61346868c470f3601c10d9f5943a01f5c *./templates/work-item-spec.md
+c6ad22f16fb0e7627a511271b2eb5f0c04fba296512d32689772924813ee6118 *./tests/test_subagent_briefing.py

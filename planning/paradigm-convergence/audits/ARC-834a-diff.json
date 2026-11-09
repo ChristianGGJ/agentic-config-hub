@@ -1,0 +1,21 @@
+{
+ "step": "ARC-834a",
+ "git_unchanged": true,
+ "pending": [
+  ".agents/agents/cs-agentic-system-architect.md",
+  ".claude/agents/cs-agentic-system-architect.md",
+  "planning/hub-orchestration/compile-report.json"
+ ],
+ "touched": [
+  ".agents/agents/cs-agentic-system-architect.md",
+  ".claude/agents/cs-agentic-system-architect.md",
+  "planning/hub-orchestration/compile-report.json",
+  "planning/paradigm-convergence/audits/ARC-834a-dry-run.txt",
+  "planning/paradigm-convergence/audits/ARC-834a-snap-before.json",
+  "planning/paradigm-convergence/baseline/ARC-834a/.agents/agents/cs-agentic-system-architect.md",
+  "planning/paradigm-convergence/baseline/ARC-834a/.claude/agents/cs-agentic-system-architect.md",
+  "planning/paradigm-convergence/baseline/ARC-834a/planning/hub-orchestration/compile-report.json"
+ ],
+ "extra": [],
+ "missing": []
+}

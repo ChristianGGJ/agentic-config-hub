@@ -70,7 +70,9 @@ def drop_observation_row(text):
     # the section 3 Observation row was changed later by HUB-AGT-824 (amendment A-W2-3, approved);
     # every other byte of sections 0-6 stays pinned to baseline-w2b
     return "\n".join(ln for ln in (text or "").split("\n")
-                     if not (ln.startswith("| Observation | ") and not ln.startswith("| Observation | Value |")))
+                     if not (ln.startswith("| Observation | ") and not ln.startswith("| Observation | Value |"))
+                     # W3 (gate 3, HUB-AGT-831) adds two header rows; dropped from both sides
+                     and not ln.startswith(("| Work class | ", "| Delegation reason | ")))
 
 
 def part(text, start, end):

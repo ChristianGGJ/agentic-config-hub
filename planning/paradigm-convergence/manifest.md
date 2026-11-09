@@ -42,6 +42,9 @@ Every quote in a section 0 of a spec of this engagement must appear here verbati
 | 2026-11-08 | escalation D-ESC-3, option A (accept HUB-AGT-824 as parent-verified despite its unfenced envelope; dispatch HUB-SEC-824) | "A" |
 | 2026-11-08 | final gate W2 (third presentation), option A (close W2; LOW findings to the W3 backlog; the unsupported closure rows of SEC823-03 accepted) | "A" |
 | 2026-11-08 | order: the 8 W2 commits of `handoff-w2.md` section 9, and start W3 | "Ok haz los comits y comienza W3" |
+| 2026-11-08 | gate 3 (W3), defaults D-1 (a), D-2 (b), D-4 yes, Q-4 yes, Q-5 yes, Q-6 8 dispatches / 650 calls | "Ok procede con las recomendaciones" |
+| 2026-11-08 | W3 final gate, option A (amendment A-W3-1: fix SEC831-01..05; SEC831-04 resolved by accepting backward compatibility for specs without a class and giving HUB-ARC-832 its class) | "A" |
+| 2026-11-08 | W3 final gate (second presentation), option A (close W3; LOW findings to the backlog), and the order for the 7 W3 commits of `handoff-w3.md` section 9 | "A y realiza los comits" |
 
 ## 1. Objective and exit condition
 

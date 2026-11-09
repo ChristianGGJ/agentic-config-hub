@@ -1,0 +1,108 @@
+{
+  "config_version": "1.0",
+  "description": "Where the agentic-config-hub ground truth lives. Copy and edit for another repository: every path is relative to --root.",
+  "agents_dir": "agents",
+  "agent_name_pattern": "^cs-[a-z0-9-]+$",
+  "agent_sections": {
+    "identity": "Role & Expertise",
+    "protocol": "The 5-Phase Protocol",
+    "output_contract": "Output Contract"
+  },
+  "phase_names": {
+    "1": "DISCOVERY",
+    "2": "MANIFEST",
+    "3": "HUMAN GATE",
+    "4": "IMPLEMENTATION",
+    "5": "SELF-REVIEW & HANDOFF"
+  },
+  "sources": {
+    "spawn_table": {
+      "file": "context/spawn-contract.md",
+      "heading": "1. Who may spawn",
+      "required": true
+    },
+    "depth": {
+      "file": "context/spawn-contract.md",
+      "heading": "2. Depth is capped at one",
+      "required": true
+    },
+    "phase_model": {
+      "file": "context/spawn-contract.md",
+      "heading": "4. The phase write model",
+      "required": false
+    },
+    "child_rules": {
+      "file": "context/spawn-contract.md",
+      "heading": "5. Rules every child obeys",
+      "required": true
+    },
+    "exit_conditions": {
+      "file": "context/spawn-contract.md",
+      "heading": "6. A child's exit conditions",
+      "required": true
+    },
+    "verification": {
+      "file": "context/spawn-contract.md",
+      "heading": "7. The parent verifies",
+      "required": false
+    },
+    "envelope": {
+      "file": "context/spawn-contract.md",
+      "heading": "8. The return envelope",
+      "required": true
+    },
+    "red_lines": {
+      "file": "context/boundaries.md",
+      "heading": "Forbidden",
+      "required": true
+    },
+    "lanes": {
+      "file": "context/agent-lanes.md",
+      "heading": "2. Write lanes",
+      "required": true
+    },
+    "ownership": {
+      "file": "context/agent-lanes.md",
+      "heading": "4. Skill ownership",
+      "required": false
+    },
+    "gated": {
+      "file": "context/agent-lanes.md",
+      "heading": "3. Gated and generated paths",
+      "required": true
+    }
+  },
+  "red_line_id_pattern": "^F[0-9]+$",
+  "child_rule_id_pattern": "^S[0-9]+$",
+  "git_rule_id": "S1",
+  "work_item_pattern": "^HUB-[A-Z]{2,4}-[0-9]{3}$",
+  "spec_sections": [
+    "0. Original request",
+    "1. Scope",
+    "2. Content",
+    "3. Acceptance"
+  ],
+  "recipients": [
+    "cs-agentic-system-architect",
+    "human-reviewer"
+  ],
+  "dod_row_pattern": "^[A-Z][A-Z0-9-]{0,15}$",
+  "protected_paths": [
+    ".git",
+    ".claude",
+    ".agents",
+    ".gemini",
+    ".github",
+    ".husky",
+    ".githooks",
+    ".gitmodules",
+    ".mcp.json",
+    "context",
+    "deliverables",
+    "AGENTS.md",
+    "CLAUDE.md",
+    ".gitignore",
+    ".gitattributes"
+  ],
+  "spec_scope_label": "Files written by the owner:"
+}

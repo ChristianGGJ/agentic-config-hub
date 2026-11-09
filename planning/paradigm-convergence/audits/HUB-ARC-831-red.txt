@@ -1,0 +1,7 @@
+A1 FAIL - section 11 follows section 10; sections 1-10 keep their headings and order
+A2 FAIL - classes, resume test, six high-risk items, when unclear (missing: ['**S**', '**M**', '**L**', '**IRREVERSIBLE**', 'resume test', 'when unclear', 'higher class', 'irreversible effects', 'security', 'contracts others consume', 'concurrency', 'delivery or environment', 'no test would catch a regression'])
+A3 FAIL - D-1 (a), D-2 (b), D-4, second party, per-action gate (missing: ['D-1', 'D-2', 'D-4', 'second party', 'inline manifest', 'explicit reply', 'per action'])
+A4 FAIL - named delegation reasons (missing: ['named reason', 'lane ownership', 'auditor independence', 'disjoint files', 'evidence budget', 'context backstop'])
+A5 FAIL - version 1.5.0 = newest log row; no new non-ASCII; stale rules 0; validate_repo 0
+RESULT: FAIL
+exit=1

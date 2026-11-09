@@ -1,0 +1,10 @@
+# HUB-TLG-831 observation, parent re-run (D-OBS-1) 2026-11-09T04:14Z
+
+## 1. builder on the real spec HUB-AGT-831.md
+exit=0 ; lines=337; work class line: Work class: L
+
+## 2. bench on the real corpus
+exit=0
+consede-erp-adoption n/a
+hub-backlog-1 {'IRREVERSIBLE': 0, 'L': 0, 'M': 0, 'S': 0, 'undeclared': 7}
+paradigm-convergence {'IRREVERSIBLE': 0, 'L': 3, 'M': 0, 'S': 0, 'undeclared': 26}

@@ -21,7 +21,9 @@ OLD = "when the spec names an observation, the child runs it on the real input i
 
 def lines(rel, base=False):
     path = os.path.join(PC, "baseline-w2c", rel) if base else os.path.join(ROOT, rel)
-    return open(path, encoding="utf-8").read().replace("\r\n", "\n").split("\n")
+    # W3 (gate 3, HUB-AGT-831) adds the Work class and Delegation reason header rows; dropped from both sides
+    return [ln for ln in open(path, encoding="utf-8").read().replace("\r\n", "\n").split("\n")
+            if not ln.startswith(("| Work class | ", "| Delegation reason | "))]
 
 
 def changed(rel):

@@ -1,0 +1,27 @@
+{
+ "step": "ARC-832a",
+ "git_unchanged": true,
+ "pending": [
+  ".agents/agents/cs-agent-security-auditor.md",
+  ".agents/agents/cs-agentic-system-architect.md",
+  ".claude/agents/cs-agent-security-auditor.md",
+  ".claude/agents/cs-agentic-system-architect.md",
+  "planning/hub-orchestration/compile-report.json"
+ ],
+ "touched": [
+  ".agents/agents/cs-agent-security-auditor.md",
+  ".agents/agents/cs-agentic-system-architect.md",
+  ".claude/agents/cs-agent-security-auditor.md",
+  ".claude/agents/cs-agentic-system-architect.md",
+  "planning/hub-orchestration/compile-report.json",
+  "planning/paradigm-convergence/audits/ARC-832a-dry-run.txt",
+  "planning/paradigm-convergence/audits/ARC-832a-snap-before.json",
+  "planning/paradigm-convergence/baseline/ARC-832a/.agents/agents/cs-agent-security-auditor.md",
+  "planning/paradigm-convergence/baseline/ARC-832a/.agents/agents/cs-agentic-system-architect.md",
+  "planning/paradigm-convergence/baseline/ARC-832a/.claude/agents/cs-agent-security-auditor.md",
+  "planning/paradigm-convergence/baseline/ARC-832a/.claude/agents/cs-agentic-system-architect.md",
+  "planning/paradigm-convergence/baseline/ARC-832a/planning/hub-orchestration/compile-report.json"
+ ],
+ "extra": [],
+ "missing": []
+}

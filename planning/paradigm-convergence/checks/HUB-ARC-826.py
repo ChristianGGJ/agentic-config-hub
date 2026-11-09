@@ -39,8 +39,13 @@ def main():
     s4 = " ".join(m.group(1).split()) if m else ""
     miss = [n for n in NEEDED if n not in s4]
     res = [("A1", not miss, "step 4 names both runners, the default, D-OBS-1 and the parent-run dispatch (missing: %s)" % (miss or "none"))]
-    res.append(("A2", re.search(r'^version: "1\.4\.1"$', c, re.M) is not None and re.search(r"^\| 1\.4\.1 \| ", c, re.M) is not None,
-                "frontmatter and Change Log at 1.4.1"))
+    # 1.4.1 or later (W3 raised it to 1.5.0): the 1.4.1 row exists and the frontmatter equals the newest log row
+    fm = re.search(r'^version: "(\d+\.\d+\.\d+)"$', c, re.M)
+    top = re.search(r"^\| (\d+\.\d+\.\d+) \| \d{4}-", c, re.M)
+    res.append(("A2", fm is not None and top is not None and fm.group(1) == top.group(1)
+                and tuple(int(x) for x in fm.group(1).split(".")) >= (1, 4, 1)
+                and re.search(r"^\| 1\.4\.1 \| ", c, re.M) is not None,
+                "frontmatter equals the newest Change Log row, at 1.4.1 or later; the 1.4.1 row exists"))
     t = run([sys.executable, "-B", "-m", "unittest", "tests.test_stale_rules"])
     res.append(("A3", non_ascii(CONTRACT) <= non_ascii(BASE) and t == 0, "no new non-ASCII line; tests.test_stale_rules green (%d)" % t))
     v = run([sys.executable, "-I", os.path.join(ROOT, "scripts", "validate_repo.py")])

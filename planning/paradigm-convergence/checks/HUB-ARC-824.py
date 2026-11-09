@@ -65,8 +65,8 @@ def main():
     s5 = step(c, 5)
     res.append(("A2", "NOT PROVIDED" in s5 and "-evidence.md" in s5 and "D-HASH-1" in s5 and "never into the stored verdict" in s5,
                 "contract step 5: NOT PROVIDED hashes go to the evidence file, never into the stored verdict (D-HASH-1)"))
-    # 1.4.0 or a later 1.4.x (A-W2-3 raised it to 1.4.1); the frontmatter equals the newest log row
-    fm = re.search(r'^version: "(1\.4\.\d+)"$', c, re.M)
+    # 1.4.0 or later (A-W2-3 raised it to 1.4.1, W3 to 1.5.0); the frontmatter equals the newest log row
+    fm = re.search(r'^version: "(1\.(?:4|[5-9])\.\d+)"$', c, re.M)
     top = re.search(r"^\| (\d+\.\d+\.\d+) \| \d{4}-", c, re.M)
     res.append(("A3", fm is not None and top is not None and fm.group(1) == top.group(1)
                 and re.search(r"^\| 1\.4\.0 \| ", c, re.M) is not None,

@@ -1,0 +1,6 @@
+A1 FAIL - architect On return: class S exception with D-4; nothing else changed
+A2 FAIL - template Work class row: sections 0 to 3, the orchestrator's items excluded; nothing else changed
+A3 PASS - loop_auditor 0; frontmatter unchanged; no new non-ASCII; earlier checks [0, 0, 0, 0, 0]
+A4 PASS - skipped in --child mode
+RESULT: FAIL
+exit=1

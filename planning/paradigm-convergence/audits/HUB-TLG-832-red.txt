@@ -1,0 +1,6 @@
+A1 FAIL - class S acceptance rules on fixtures (wrong: ['label_only', 'empty_block', 'placeholder']; codes {'label_only': 0, 'empty_block': 0, 'placeholder': 0, 'real': 0, 'l_unchanged': 0})
+A2 FAIL - 0 new tests; none removed: True; linter (0, 0)
+A3 PASS - full suite green except registration drift (failures outside it: 0)
+A4 PASS - skipped in --child mode
+RESULT: FAIL
+exit=1
