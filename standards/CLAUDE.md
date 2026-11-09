@@ -12,6 +12,7 @@ This guide explains how to use the standards library for consistent quality acro
 3. **git/** - Git workflow, conventional commits, branching strategy
 4. **documentation/** - Markdown quality, structure consistency, living docs
 5. **security/** - Secret detection, dependency security, input validation
+6. **spec-lifecycle.md** - How a work-item spec moves from open to exited, and when it may be purged
 
 ## When to Reference Standards
 
@@ -177,5 +178,5 @@ cat standards/git/git-workflow-standards.md
 ---
 
 **Last Updated:** November 5, 2025
-**Standards Count:** 5 comprehensive standards
+**Standards Count:** 6 standards (5 folders and `spec-lifecycle.md`)
 **Enforcement:** Required for all skills and agents

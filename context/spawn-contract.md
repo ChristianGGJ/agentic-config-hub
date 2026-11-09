@@ -1,6 +1,6 @@
 ---
 name: "agentic-config-hub-spawn-contract"
-version: "1.1.0"
+version: "1.4.1"
 description: "Who may spawn a subagent in agentic-config-hub, how deep, with which briefing, and what the parent verifies when the child returns"
 type: "context"
 ---
@@ -101,8 +101,8 @@ Defaults. A spec may set stricter numbers; it never sets looser ones without a h
 | `no_progress` | 2 consecutive attempts with the identical set of failing checks and no change to the touched files |
 | `oscillation` | The same A-B-A-B edit or decision within 4 consecutive attempts |
 | `budget` | 30 tool calls for the child; the parent reserves 10 for verification, so an item declares 40 in total. 60 in total when the item touches the control plane: `scripts/validate_repo.py`, `scripts/agent_compiler.py`, `scripts/script_contract_linter.py`, `scripts/workflow_runner.py`, `scripts/team_dispatcher.py`, `mcp_servers/**`, or a gate tool of `agent-lanes.md` section 3. Metered, never estimated: an interactive child by the `tool_use` entries of its transcript; a headless child has no transcript, so its cap is stated in turns (30) and metered by the `num_turns` field of `claude -p --output-format json`. A child's calls count against its parent's engagement budget: delegation buys parallelism, never headroom |
-| `success_predicate` | The spec's acceptance command exits with the declared code, and every scope row is delivered with no deviation |
-| `escalation_trigger` | Stop and return, never guess, when one of these appears: a needed file outside the grant; a red line; ambiguous or conflicting requirements; a contradiction with `context/`; a change of scope; a destructive or irreversible effect; a permission or security exposure; verification that would cost more than the remaining budget; an external side effect; a residual risk someone would have to accept; anything touching delivery (commit, push, publish, deploy). The list is closed: a concern outside it is reported in the envelope, not escalated. A trigger declared in the child's agent file or in its spec belongs to the list too, and when two apply the stricter wins. A residual risk recorded in `open_risks`, or an action proposed under `awaiting_human_order`, at the end of a completed deliverable does not by itself fire this trigger |
+| `success_predicate` | The spec's acceptance command exits with the declared code, and every scope row is delivered with no deviation. When the item delivers an artifact that runs - a script or tool, an agent or a workflow - the spec also names one observation of it running on real input (the command and where its output is stored), and the parent records that observation in the ledger next to the conformance result; templates, standards and `context/` files are exempt, having no run of their own (decision D-3) |
+| `escalation_trigger` | Stop and return, never guess, when one of these appears: a needed file outside the grant; a red line; ambiguous or conflicting requirements; a contradiction with `context/`; a change of scope; a destructive or irreversible effect; a permission or security exposure; verification that would cost more than the remaining budget; an external side effect; a residual risk someone would have to accept; anything touching delivery (commit, push, publish, deploy); work that is complete while a FAIL row or a deviation remains (section 8). The list is closed: a concern outside it is reported in the envelope, not escalated. A trigger declared in the child's agent file or in its spec belongs to the list too; any one of them fires, and when two set different thresholds for the same condition, the threshold that fires first wins. A residual risk recorded in `open_risks`, or an action proposed under `awaiting_human_order`, at the end of a deliverable for which `success_predicate` fired does not by itself fire this trigger |
 
 ## 7. The parent verifies; it does not trust
 
@@ -134,10 +134,23 @@ after steps 2 and 3, so its own files never read as the child's.
    plus listed paths whose sha256 (size and time for S2 paths) changed since the snapshot. Any touched file outside the spec's scope rows,
    or any mismatch with the envelope's `files_written`, is a deviation.
 4. Re-runs the acceptance command recorded in the spec, never the commands listed by the child.
+   When the spec's `Observation` row names a run (section 6, `success_predicate`), the parent
+   runs it, or reads the stored output it names, and records the command, the input and the output
+   path in the ledger's observation column; an `exempt: <class>` entry is checked against D-3.
+   The spec's Observation row names its runner. A writing child whose spec names the child as its
+   runner runs the observation on the real input itself and lists it in `checks_run`; the parent
+   re-runs it, and a child whose `checks_run` lacks it cannot declare `success_predicate` (decision
+   D-OBS-1). An observation that is a dispatch - of an agent or a workflow - names the parent as its
+   runner: the parent runs it after the return and records it, and the child's `success_predicate`
+   does not wait for it. A row that names no runner is the child's when the artifact is a script or
+   tool, and the parent's otherwise.
 5. Sends the artifact to `cs-agent-security-auditor` for a verdict. Nobody audits their own work.
    The verdict lists the sha256 of every file it audited. Before the ledger changes, the parent
    compares those hashes with the files' current sha256; a mismatch makes the verdict stale, and
-   the artifact is re-audited, never recorded on the old verdict.
+   the artifact is re-audited, never recorded on the old verdict. A file the verdict rules on
+   without an attached hash is listed `NOT PROVIDED`; the parent writes its sha256, taken from the
+   before-snapshot, into `planning/<engagement>/audits/<item>-evidence.md` under "Hashes for NOT
+   PROVIDED rows", never into the stored verdict, which stays verbatim (decision D-HASH-1).
 
 **Checking order.** Generators and formatters (the agent compiler, the docs generator, any
 formatter) run before verification, never after it, and any check that runs after verification
@@ -180,6 +193,13 @@ A child ends its report with one fenced `json` block carrying these fields (the 
 | `open_risks` | Residual risks, each with a severity and an owner |
 | `awaiting_human_order` | Irreversible actions proposed and not executed, each with its rollback consequence |
 
+**Which exit condition to declare.** A non-empty `deviations` list, or any `dod_rows` entry that is
+FAIL, means the child never declares `success_predicate`. It declares the exit condition that
+stopped the work (`max_iterations`, `no_progress`, `oscillation` or `budget`), or
+`escalation_trigger` when the work is complete but a FAIL row or a deviation remains, and says why
+in the report. A row marked NOT_APPLICABLE carries a reason the parent can check against the spec;
+"see open_risks" is not a reason.
+
 ## 9. The ledger has one writer
 
 The Shared Iteration Ledger of an engagement (`planning/<engagement>/manifest.md`, or an
@@ -209,6 +229,10 @@ cannot damage what it reads.
 
 | Version | Date | Change | Author |
 |---|---|---|---|
+| 1.4.1 | 2026-11-08 | Section 7 step 4: the spec's Observation row names its runner; D-OBS-1 binds a child only when it is the runner; an observation that is a dispatch is the parent's, run after the return; a default when no runner is named (HUB-SEC-823 SEC823-01; amendment A-W2-3, HUB-ARC-826). | ChristianGGJ |
+| 1.4.0 | 2026-11-08 | Section 7 step 4: a writing child runs the spec's observation and lists it in `checks_run`, the parent re-runs it (D-OBS-1). Step 5: `NOT PROVIDED` hashes are filled by the parent in its evidence file, never in the stored verdict (D-HASH-1). Frontmatter version aligned with this log (it still read 1.1.0) (HUB-SEC-822 SEC822-02, 08; amendment A-W2-2, HUB-ARC-824). | ChristianGGJ |
+| 1.3.1 | 2026-11-08 | Section 7 step 4: the parent runs or reads the spec's observation and records it in the ledger. Section 8: declare the condition that stopped the work, or `escalation_trigger` when the work is complete with a FAIL row or a deviation; that case joins the closed list (HUB-SEC-821 SEC821-05, 06; amendment A-W2-1). | ChristianGGJ |
+| 1.3.0 | 2026-11-08 | Section 6: `success_predicate` includes one observation of a runnable artifact on real input, recorded in the ledger (D-3); trigger wording made exact (the threshold that fires first; a deliverable for which `success_predicate` fired). Section 8: which exit condition to declare with a deviation or a FAIL row (paradigm-convergence W2, HUB-ARC-822; IMP-14, IMP-24; HUB-SEC-813 C1). | ChristianGGJ |
 | 1.2.1 | 2026-11-08 | Section 6: triggers declared in the child's agent file or spec join the closed list, the stricter wins; recorded open risks and proposed actions of a completed deliverable do not fire it. S9 names `open_risks` (HUB-SEC-812 N1, N8; decision D-SEC812). | ChristianGGJ |
 | 1.2.0 | 2026-11-08 | S9 (a finding never widens a grant); closed list of escalation triggers; verdicts bound to the sha256 of the audited files, stale verdicts re-audited; checking order; briefings carry the owner's original request (S1-S9) (paradigm-convergence W1, HUB-ARC-811, blueprint IMP-04, IMP-07, IMP-09). | ChristianGGJ |
 | 1.1.0 | 2026-10-16 | Section 1: the child's tool set is fixed by the dispatch, not by prose (hub-orchestration W2 gate, CTX-1, finding A5-01). | ChristianGGJ |
