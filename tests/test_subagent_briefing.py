@@ -804,5 +804,102 @@ class OwnerWordsCheckTests(Base):
         self.assertEqual(code, 2)
 
 
+class WorkClassTests(Base):
+    """Builder rules for the Work class and Delegation reason rows (contract section 11)."""
+
+    def classed(self, cell, reason=None, gated="none", accept=True, rollback=None, block="py check.py"):
+        wi = "HUB-AUD-901"
+        path = self.spec(wi, AUDITOR, "1", gated=gated)
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+        rows = "| Work class | %s |\n" % cell
+        if reason is not None:
+            rows += "| Delegation reason | %s |\n" % reason
+        text = text.replace("| Phase authorized", rows + "| Phase authorized", 1)
+        if accept:
+            fence = "" if block is None else "```bash\n%s\n```\n\n" % block
+            text = text.replace("| # | Criterion", "**Acceptance command**\n\n" + fence + "| # | Criterion", 1)
+        if rollback is not None:
+            text += "\n## 4. Rollback\n\n%s\n" % rollback
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(text)
+        argv = ["--config", CONFIG, "--root", ROOT, "--parent", ORCH, "--role", AUDITOR, "--work-item", wi,
+                "--spec", path, "--phase", "1", "--json"]
+        code, out, err = run(builder, argv)
+        return code, out + err
+
+    def test_unknown_class_is_refused(self):
+        code, out = self.classed("XL")
+        self.assertEqual(code, 2)
+        self.assertIn("Work class", out)
+
+    def test_class_s_with_gated_files_is_refused(self):
+        code, out = self.classed("S (reversible)", gated="`scripts/validate_repo.py`")
+        self.assertEqual(code, 2)
+        self.assertIn("Gated files", out)
+
+    def test_class_s_citing_a_high_risk_item_is_refused(self):
+        for cell in ("S (3) contracts others consume", "S security change", "S (1)"):
+            code, out = self.classed(cell)
+            self.assertEqual(code, 2, cell)
+            self.assertIn("high-risk", out)
+
+    def test_class_s_without_an_acceptance_command_is_refused(self):
+        code, out = self.classed("S (reversible)", accept=False)
+        self.assertEqual(code, 2)
+        self.assertIn("Acceptance command", out)
+
+    def test_class_s_label_without_a_block_is_refused(self):
+        code, out = self.classed("S (reversible)", block=None)
+        self.assertEqual(code, 2)
+        self.assertIn("Acceptance command", out)
+
+    def test_class_s_with_an_empty_block_is_refused(self):
+        code, out = self.classed("S (reversible)", block="")
+        self.assertEqual(code, 2)
+        self.assertIn("Acceptance command", out)
+
+    def test_class_s_with_a_placeholder_block_is_refused(self):
+        code, out = self.classed("S (reversible)", block="<one command, run from the repository root>")
+        self.assertEqual(code, 2)
+        self.assertIn("Acceptance command", out)
+
+    def test_irreversible_without_gated_files_is_refused(self):
+        code, out = self.classed("IRREVERSIBLE (1) data", rollback="Restore the copy.")
+        self.assertEqual(code, 2)
+        self.assertIn("Gated files", out)
+
+    def test_irreversible_without_a_rollback_is_refused(self):
+        for rollback in (None, "Nothing can be undone."):
+            code, out = self.classed("IRREVERSIBLE (1) data", gated="`x`", rollback=rollback)
+            self.assertEqual(code, 2, rollback)
+            self.assertIn("Rollback", out)
+
+    def test_irreversible_with_gate_and_rollback_builds(self):
+        code, out = self.classed("IRREVERSIBLE (1) data", gated="`x`", rollback="Restore the copy.")
+        self.assertEqual(code, 0, out)
+
+    def test_class_s_with_an_acceptance_command_builds(self):
+        code, out = self.classed("S (reversible, one lane, no high-risk item)")
+        self.assertEqual(code, 0, out)
+        self.assertIn("Work class: S", json.loads(out)["briefing"])
+
+    def test_class_l_builds_and_missing_class_says_not_declared(self):
+        code, out = self.classed("L (several items)", accept=False)
+        self.assertEqual(code, 0, out)
+        code, result = self.build(AUDITOR, "1")
+        self.assertEqual(code, 0)
+        self.assertIn("Work class: not declared", result["briefing"])
+
+    def test_delegation_reason_must_name_one_of_the_five(self):
+        code, out = self.classed("L", reason="because it is faster")
+        self.assertEqual(code, 2)
+        self.assertIn("Delegation reason", out)
+        for reason in ("lane ownership (agents lane)", "auditor independence", "parallel writers on disjoint files",
+                       "exploration beyond the evidence budget", "the long-session context backstop"):
+            code, out = self.classed("L", reason=reason)
+            self.assertEqual(code, 0, reason)
+
+
 if __name__ == "__main__":
     unittest.main()
