@@ -21,6 +21,14 @@ type: "agent"
 - **Owner:** [Team or person accountable for this agent's behavior]
 - **Risk tier:** [LOW | MEDIUM | HIGH — drives how strict the HITL gates in Section 7 must be]
 
+### Design Decisions and Rationale
+Every design decision (topology, tool set, boundary, exit-condition threshold) carries its reason.
+A decision without a rationale cannot be reviewed at the human gate.
+
+| Decision | Rationale | Alternative rejected |
+|---|---|---|
+| [e.g. the agent holds no spawn tool] | [why this choice, in one or two sentences] | [what else was considered and why not] |
+
 ## 2. Operating Modes
 
 ### GENERAL Mode
@@ -144,6 +152,13 @@ Irreversible-action confirmation rule: before ANY irreversible action, the agent
 must present (a) the exact operation, (b) the blast radius, and (c) the rollback
 plan — or the words "no rollback possible" — and then wait for explicit human
 approval. Approval is per-action: one approval never covers a later action.
+
+Lossless gate relay: when a gate's options, or a child's words, are relayed to the human, they are
+relayed whole. Never summarize, reorder, merge or omit an option or a sentence; the human decides
+on the original text, not on the relay's reading of it.
+
+Read-back rule: every write to the ledger, to a spec or to the manifest is read back before it
+counts as done. A write that was not read back is treated as not written.
 
 ## 8. Escalation
 
