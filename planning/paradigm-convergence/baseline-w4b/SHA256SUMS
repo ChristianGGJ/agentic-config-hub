@@ -1,0 +1,13 @@
+b12178e1be7ccc6b191c95e446906bf6e09ca6a9adeeb506d3fd3fa122eeaf53 *./assets/ecosystem-handoff-template.md
+87bb0de1825d26190134828af5186fa23f6cf951a3dbda6dc1ecc3274cadbc72 *./assets/operating-envelope-template.md
+55f825b608855df9d12ff5a13e8619eed097a4aa49e6f9e2faddb16d5d5afba7 *./assets/work-classes-pack-template.md
+b92fb499a811e8290202984f41d7838fd4f4eac2921654c75edd98a55115443f *./checks/HUB-AGT-841.py
+e0c22c3979d84468b8b4a65be43b6e45cdbb8505103f6bdaaa80972e254874ba *./checks/HUB-AGT-842.py
+634a1d35f3ae0b32cbbc8e1288fd413876f70167e888c529a9fef33578435fda *./checks/HUB-ARC-841.py
+a26761f4be3e7d3a0a01859e2616dea1599712c6710525ee827889fdb7bda047 *./checks/HUB-TLG-841.py
+da7bd3d074d7839cfdc003a8ddccfda3f6b1168ef57d0091c4d19ace2cbacd63 *./checks/verify_return.py
+2b267199095a2739d395a065c974dbbaeee21e4b8531f8b5fa795dfb5462511b *./commands/scaffold-ecosystem.md
+889bd0028c0f10383de63cc4d8c40cd44ed03b39bf3ec14f91aec17f3beedb9d *./scripts/ecosystem_scaffolder.py
+e3717248231f281cbf17022dcd5688322a0e1232981b6e9d5870cc7859269e9a *./standards/ecosystem-standard.md
+665d8e33d3e77c434e9902569187d27f890d806a6431ea52078c8b6e3495a31a *./tests/test_ecosystem_scaffolder.py
+0159422e95a0c45695cacf8ff0435e4908980604062902590ae1d962c7e20908 *./workflows/design-ecosystem.md

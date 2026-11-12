@@ -1,0 +1,5 @@
+A1 FAIL - the four files, four asset templates, intent chain, four classes, three layers of done
+A2 FAIL - both layouts; packs under context/; harness-native promotion is the next engagement, never the default
+A3 FAIL - ASCII False; Change Log 1.0.0; validate_repo.py exit 0
+RESULT: FAIL
+exit 1

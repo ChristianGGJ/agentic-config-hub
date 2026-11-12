@@ -1,0 +1,33 @@
+{
+ "step": "ARC-844a",
+ "git_unchanged": true,
+ "pending": [
+  ".agents/skills/agentic-system-architect/assets/ecosystem-handoff-template.md",
+  ".agents/skills/agentic-system-architect/assets/operating-envelope-template.md",
+  ".agents/skills/agentic-system-architect/assets/work-classes-pack-template.md",
+  ".claude/skills/agentic-system-architect/assets/ecosystem-handoff-template.md",
+  ".claude/skills/agentic-system-architect/assets/operating-envelope-template.md",
+  ".claude/skills/agentic-system-architect/assets/work-classes-pack-template.md",
+  "planning/hub-orchestration/compile-report.json"
+ ],
+ "touched": [
+  ".agents/skills/agentic-system-architect/assets/ecosystem-handoff-template.md",
+  ".agents/skills/agentic-system-architect/assets/operating-envelope-template.md",
+  ".agents/skills/agentic-system-architect/assets/work-classes-pack-template.md",
+  ".claude/skills/agentic-system-architect/assets/ecosystem-handoff-template.md",
+  ".claude/skills/agentic-system-architect/assets/operating-envelope-template.md",
+  ".claude/skills/agentic-system-architect/assets/work-classes-pack-template.md",
+  "planning/hub-orchestration/compile-report.json",
+  "planning/paradigm-convergence/audits/ARC-844a-dry-run.txt",
+  "planning/paradigm-convergence/audits/ARC-844a-snap-before.json",
+  "planning/paradigm-convergence/baseline/ARC-844a/.agents/skills/agentic-system-architect/assets/ecosystem-handoff-template.md",
+  "planning/paradigm-convergence/baseline/ARC-844a/.agents/skills/agentic-system-architect/assets/operating-envelope-template.md",
+  "planning/paradigm-convergence/baseline/ARC-844a/.agents/skills/agentic-system-architect/assets/work-classes-pack-template.md",
+  "planning/paradigm-convergence/baseline/ARC-844a/.claude/skills/agentic-system-architect/assets/ecosystem-handoff-template.md",
+  "planning/paradigm-convergence/baseline/ARC-844a/.claude/skills/agentic-system-architect/assets/operating-envelope-template.md",
+  "planning/paradigm-convergence/baseline/ARC-844a/.claude/skills/agentic-system-architect/assets/work-classes-pack-template.md",
+  "planning/paradigm-convergence/baseline/ARC-844a/planning/hub-orchestration/compile-report.json"
+ ],
+ "extra": [],
+ "missing": []
+}

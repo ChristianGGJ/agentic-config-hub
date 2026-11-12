@@ -1,0 +1,4 @@
+A1 FAIL - SEC842-01: only audits/<ITEM>-* is the parent's; manifests, other audits, checks, specs, baselines flagged (error: outside_scope() takes 2 positional arguments but 3 were given)
+A2 PASS - guard: HUB-ARC-843.py exit 0; linter --strict exit 0
+RESULT: FAIL
+exit 1

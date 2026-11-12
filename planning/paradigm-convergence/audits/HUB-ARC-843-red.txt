@@ -1,0 +1,6 @@
+A1 FAIL - standard section 4 has the three class guards; Change Log 1.0.1; ASCII; lines outside section 4 kept
+A2 FAIL - widened rows present False; detection: 841 exit 0, 842 exit 0 before HUB-AGT-843, or 843 hashes frozen False
+A3 FAIL - verify_return.outside_scope flags checks/, specs/, baseline*/ and exempts audits/ and manifests (module 'verify_return' has no attribute 'outside_scope')
+A4 FAIL - HUB-ARC-841.py exit 0 and its docstring names A1..A4
+RESULT: FAIL
+exit 1

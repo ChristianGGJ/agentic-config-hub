@@ -1,0 +1,9 @@
+A1 FAIL - SEC841-01: widened HUB-AGT-841.py --child exit 1 (contract resume test; templates complete, ASCII, only __NAME__)
+A2 FAIL - SEC841-03: work-classes template carries the section 11 guards (missing: ['never lowers', 'orchestrator owns is never class S', 'words of record', 'never decide a class'])
+A3 FAIL - SEC841-04: no discretionary escape ('clearly safe') from the minimal-risk condition
+A4 FAIL - SEC841-11: handoff ledger verdict column offers PASS_WITH_RISKS
+A5 FAIL - SEC841-02: widened HUB-AGT-842.py --child exit 1 (no git write verb anywhere; step flags frozen; hitl PASS)
+A6 FAIL - SEC841-13: command runs the validator with --json and says to read result; no new non-ASCII line ([])
+A7 PASS - validate_repo.py exit 0 (0)
+RESULT: FAIL
+exit 1

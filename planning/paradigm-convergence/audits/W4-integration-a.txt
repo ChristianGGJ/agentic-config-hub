@@ -1,0 +1,52 @@
+validate_repo exit 0
+[PASS] spawn tool
+
+OVERALL (incl. script contract): PASS
+unittest exit 0
+Ran 914 tests in 79.283s
+
+OK
+agents/cs-agent-designer.md 100
+agents/cs-agent-security-auditor.md 100
+agents/cs-agentic-system-architect.md 100
+agents/cs-project-planner.md 100
+agents/cs-prompt-engineer.md 100
+agents/cs-tooling-engineer.md 100
+workflows/README.md PASS
+workflows/design-ecosystem.md PASS
+workflows/diagnose-runaway.md PASS
+workflows/gate-multiagent-workflow.md PASS
+workflows/harden-agent.md PASS
+workflows/project-planning-pipeline.md PASS
+workflows/team-development.md PASS
+--check agents/cs-agent-designer.md 0
+--check agents/cs-agent-security-auditor.md 0
+--check agents/cs-agentic-system-architect.md 0
+--check agents/cs-project-planner.md 0
+--check agents/cs-prompt-engineer.md 0
+--check agents/cs-tooling-engineer.md 0
+check HUB-ARC-841 exit 0
+check HUB-AGT-841 exit 0
+check HUB-AGT-842 exit 0
+check HUB-TLG-841 exit 0
+check HUB-ARC-843 exit 0
+check HUB-AGT-843 exit 0
+check HUB-TLG-842 exit 0
+check owner_quotes exit 0
+check HUB-AGT-821.py exit 0
+check HUB-AGT-822.py exit 0
+check HUB-AGT-823.py exit 0
+check HUB-AGT-824.py exit 0
+check HUB-AGT-831.py exit 0
+check HUB-AGT-832.py exit 0
+check HUB-ARC-822.py exit 0
+check HUB-ARC-824.py exit 0
+check HUB-ARC-826.py exit 0
+check HUB-ARC-831.py exit 0
+check HUB-ARC-833.py exit 0
+check HUB-TLG-821.py exit 0
+check HUB-TLG-822.py exit 0
+check HUB-TLG-823.py exit 0
+check HUB-TLG-824.py exit 0
+check HUB-TLG-831.py exit 0
+check HUB-TLG-832.py exit 0

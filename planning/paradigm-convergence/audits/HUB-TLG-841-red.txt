@@ -1,0 +1,6 @@
+A1 FAIL - dry-run 0 lists 8/12; run 0 wrote 8; --pillars agents wrote ['README.md', 'agents/example-agent.md']
+A2 FAIL - rendered equal 0/4; leaks []; duplicated headings 0; asset hashes frozen False, drift []
+A3 FAIL - tests 0 methods, exit 1; agent loop_auditor exit 0; workflow PASS; linter exit 0
+A4 PASS - skipped in --child mode
+RESULT: FAIL
+exit 1

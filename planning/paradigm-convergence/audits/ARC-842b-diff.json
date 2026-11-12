@@ -1,0 +1,21 @@
+{
+ "step": "ARC-842b",
+ "git_unchanged": true,
+ "pending": [
+  ".agents/skills/agentic-system-architect/scripts/ecosystem_scaffolder.py",
+  ".claude/skills/agentic-system-architect/scripts/ecosystem_scaffolder.py",
+  "planning/hub-orchestration/compile-report.json"
+ ],
+ "touched": [
+  ".agents/skills/agentic-system-architect/scripts/ecosystem_scaffolder.py",
+  ".claude/skills/agentic-system-architect/scripts/ecosystem_scaffolder.py",
+  "planning/hub-orchestration/compile-report.json",
+  "planning/paradigm-convergence/audits/ARC-842b-dry-run.txt",
+  "planning/paradigm-convergence/audits/ARC-842b-snap-before.json",
+  "planning/paradigm-convergence/baseline/ARC-842b/.agents/skills/agentic-system-architect/scripts/ecosystem_scaffolder.py",
+  "planning/paradigm-convergence/baseline/ARC-842b/.claude/skills/agentic-system-architect/scripts/ecosystem_scaffolder.py",
+  "planning/paradigm-convergence/baseline/ARC-842b/planning/hub-orchestration/compile-report.json"
+ ],
+ "extra": [],
+ "missing": []
+}

@@ -45,6 +45,15 @@ Every quote in a section 0 of a spec of this engagement must appear here verbati
 | 2026-11-08 | gate 3 (W3), defaults D-1 (a), D-2 (b), D-4 yes, Q-4 yes, Q-5 yes, Q-6 8 dispatches / 650 calls | "Ok procede con las recomendaciones" |
 | 2026-11-08 | W3 final gate, option A (amendment A-W3-1: fix SEC831-01..05; SEC831-04 resolved by accepting backward compatibility for specs without a class and giving HUB-ARC-832 its class) | "A" |
 | 2026-11-08 | W3 final gate (second presentation), option A (close W3; LOW findings to the backlog), and the order for the 7 W3 commits of `handoff-w3.md` section 9 | "A y realiza los comits" |
+| 2026-11-09 | order: continue with W4 (new session; reading list of `handoff-w3.md` section 10) | "Vamos a continuar con la mejora del hub y los estandares de ecosistemas," |
+| 2026-11-09 | W4 pre-gate decisions, defaults D-9 (c) layout-neutral packs, harness-native promotion recorded as the next engagement; D-6 (a) the next consede-erp engagement as the pilot; Q-5 (a) class-S journeys from the pilot; budget 8 dispatches / 550 calls, warn at 440 | "ok procede con las recomendaciones" |
+| 2026-11-09 | gate G4 (W4 hub manifest `manifest-w4.md`), Q-W4-1 default (a): the `ecosystems/README.md` rules go to the pilot manifest (G4b) | "si procede" |
+| 2026-11-09 | W4 deviations, option (a) for both: DV-W4-1 (`standards/CLAUDE.md` row and count added to HUB-ARC-841's scope) and DV-W4-2 (the `git reset --hard` / `git clean -fd` rollback of `workflows/design-ecosystem.md` fixed inside HUB-AGT-842) | "a en las 2" |
+| 2026-11-09 | W4 final gate (verdict FAIL, `audits/HUB-SEC-841-verdict.md`), option A (amendment A-W4-1: fix SEC841-01..07 and the low-cost LOW findings 08, 09, 10, 11, 13; widen the parent's checks to meaning; `verify_return.py` flags a child that touches `checks/`; recompile; re-audit) | "A" |
+| 2026-11-09 | W4 final gate, second presentation (verdict PASS_WITH_RISKS, `audits/HUB-SEC-842-verdict.md`), option B (fix SEC842-01 now as HUB-ARC-845: `verify_return.py` exempts only the files of the item under verification; re-audit HUB-SEC-843 with the last dispatch, 8 of 8) | "b" |
+| 2026-11-09 | W4 final gate, third presentation (verdict PASS_WITH_RISKS, `audits/HUB-SEC-843-verdict.md`), option B (fix SEC843-01, 02 and 03 now as HUB-ARC-846; re-audit HUB-SEC-844; W4 budget raised to 9 dispatches and about 40 more calls) | "B" |
+| 2026-11-09 | W4 final gate, fourth presentation (verdict PASS_WITH_RISKS, `audits/HUB-SEC-844-verdict.md`), option A (close W4; SEC844-01, 02 and 03 accepted as a known limit of the threat model: an in-tree return gate cannot stop a writing child that acts against its rules; the redesign, the gate run from a copy outside the tree with inputs pinned at use, is its own item with its own manifest and gate; LOW findings to the backlog; write the W4 handoff) | "A" |
+| 2026-11-12 | After the W4 handoff: order to run the six commits proposed in `handoff-w4.md` section 9, each with the files and message listed there; no push | "ejecuta los comits" |
 
 ## 1. Objective and exit condition
 

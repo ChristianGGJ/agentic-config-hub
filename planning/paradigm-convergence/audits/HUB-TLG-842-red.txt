@@ -1,0 +1,8 @@
+A1 FAIL - SEC841-05: existing target without --force exit 1, nothing changed True; --force exit 0 keeps MANIFEST and HANDOFF False, rewrites the others True, does not list the two as created False
+A2 FAIL - SEC841-06: context index, example agent and example workflow name both packs (missing: [('context/README.md', 'work-classes.md'), ('context/README.md', 'operating-envelope.md'), ('agents/example-agent.md', 'work-classes.md'), ('agents/example-agent.md', 'operating-envelope.md'), ('workflows/example-workflow.md', 'work-classes.md'), ('workflows/example-workflow.md', 'operating-envelope.md')])
+A3 FAIL - SEC841-07: no git write verb in the generated agent or workflow (found: ['git revert']); agent loop_auditor exit 0; workflow PASS
+A4 FAIL - SEC841-05/10: tests name the forbidden strings and --force (missing: ['spawn-contract', 'ecosystems/', 'agentic/', '--force']); 7 test methods >= 10; exit 0
+A5 PASS - guard: HUB-TLG-841.py --child exit 0; linter --strict exit 0
+A6 PASS - validate_repo.py exit 0; full suite exit 0
+RESULT: FAIL
+exit 1

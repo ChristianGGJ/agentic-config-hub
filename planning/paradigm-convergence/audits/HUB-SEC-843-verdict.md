@@ -1,0 +1,78 @@
+# HUB-SEC-843 - Re-audit of amendment A-W4-2 (SEC842-01) - verdict
+
+Producer: cs-agent-security-auditor, Phase 1 DISCOVERY only. Nothing was written. Work class M, focused lens: the parent's return gate (`outside_scope`) and the checks that pin its behaviour. Item ruled on: **HUB-ARC-845**. This covers its changes to `checks/verify_return.py` and `checks/HUB-ARC-843.py` A3, and the new `checks/HUB-ARC-845.py`.
+
+Coverage: I read in full every file on the spec's Reviewed line. From `manifest-w4.md` I read only section 7c (lines 146-153). From `specs/HUB-ARC-845.md` I read the whole file, including section 7. I compared the files against `baseline-w4c/checks/` myself and also against the parent's diff; they agree. I read three more files only as far as the citations below go: `checks/snap.py`, `skills/subagent-briefing/scripts/handoff_envelope_validator.py:256-260`, and `audits/HUB-SEC-842-verdict.md:42,52`. I used 15 tool calls, against the 20 the child is allowed.
+
+## 1. Disposition table
+
+| Earlier finding | Disposition | Evidence |
+|---|---|---|
+| SEC842-01 (MEDIUM, HUB-ARC-843): the narrowed exemption still covered `audits/**`, `manifest*.md` and `handoff*.md` | **CONFIRMED-FIXED** | `checks/verify_return.py:37-38`: `own = BASE... + "/audits/" + item + "-"` and `not p.startswith(own)`. This is the only path-based exemption left, apart from scope paths and `__pycache__`. `main` passes the item at `:92` (`outside_scope(touched, a.scope, a.item)`). The cases at `HUB-ARC-845.py:22-27` pin each target as flagged: the freeze `audits/HUB-AGT-843-asset-hashes.json`, another verdict `audits/HUB-SEC-842-verdict.md`, `manifest-w4.md`, `manifest.md` and `handoff-w4.md`. The item's own report, snapshot and cycle-suffixed evidence stay exempt (`:19-21`). `HUB-ARC-843.py:64-66` A3 now expects `manifest-w4.md`, `handoff-w4.md` and `audits/HUB-Y-report.md` to be flagged. RED came first: `audits/HUB-ARC-845-red.txt:1` shows A1 FAIL ("takes 2 positional arguments but 3 were given"), and `audits/HUB-ARC-845-acceptance.txt:1-4` shows A1 and A2 PASS, exit 0. The fix matches the remedy SEC842-01 proposed. That remedy was itself incomplete; see SEC843-01. |
+
+## 2. Rulings on the three questions of the spec
+
+**Q1 Disposition.** Yes. See the table above, `verify_return.py:37-38`.
+
+**Q2 Bypass.**
+- **Prefix collision: no bypass.** The trailing hyphen in `own` (`:37`) stops `HUB-SEC-843` from matching `HUB-SEC-8430-*`. The case `HUB-ARC-845.py:24` (expected True) pins this.
+- **Path outside `planning/`: no bypass.** Every touched path that is not in scope and not `__pycache__` is flagged (`:38`).
+- **Path normalization: no bypass.** Touched paths come from `git status --porcelain=v1 -uall --ignored -z`. They are repo-relative with forward slashes (`snap.py:33-41`), and `own` is built with `replace("\\", "/")` (`:37`). A case or separator variant either lands in the existing `audits` directory on NTFS, so git reports it under the on-disk name, or it fails to match. Failing to match means it is flagged. Every mismatch fails safe.
+- **Two residual bypasses remain**, both in the exempted name space: SEC843-01 and SEC843-02 below. Neither was opened by this change; both were already exempt under the baseline.
+
+**Q3 Weakening: none.**
+- **The gate.** The baseline exempted all of `<BASE>/audits/**` plus top-level `<BASE>/manifest*.md` and `<BASE>/handoff*.md` (`baseline-w4c/checks/verify_return.py:42-43`). The new exemption, `<BASE>/audits/<item>-*`, is a strict subset of that. Scope-path handling and the `__pycache__` term are unchanged (baseline `:39`, now `:38`).
+- **`HUB-ARC-843.py`.** Lines 1-62 and 73-87 are identical to baseline lines 1-62 and 71-85 apart from line numbers, so A1, A2 and A4 are unchanged. A3 keeps every earlier case: checks, specs, baseline and skills are still flagged, and the item's own audit is still exempt. Two cases changed from exempt to flagged (`manifest-w4.md`, `handoff-w4.md`) and one flagged case was added (`audits/HUB-Y-report.md`), which is stricter. The scope-path exemption assertion is kept (`:69`).
+
+## 3. Findings
+
+| id | Severity | Item | Location / quote | Finding | Proposed fix | Addressed to |
+|---|---|---|---|---|---|---|
+| SEC843-01 | MEDIUM | HUB-ARC-845 | `checks/verify_return.py:37-38` (`not p.startswith(own)`). `:87`: `run([... SNAP, "diff", a.snapshot])`. `HUB-ARC-845.py:20`: `P + "audits/HUB-SEC-843-snap-before.json": False` | **A child can still edit the file that decides the gate, its own before-snapshot.** `verify_return` gets the touched-file list by comparing a fresh snapshot with the before-snapshot `audits/<ITEM>-snap-before.json`. That file lies under the exempt prefix. It is also always new relative to itself, because it is written after `take` runs (`snap.py:85-86`), so it shows up in "touched files" on every honest run too. Suppose a writing child rewrites the `files` hashes, and the `head`/`refs` values, in that JSON to match the state it left behind. The diff then lists only exempt own-prefix paths, git reads as unchanged, and the result is RESULT PASS with every write hidden. The same name space also exempts other per-item files that feed gates or audits: `audits/<ITEM>-red.txt` (the RED evidence, `specs/HUB-ARC-845.md:52`), `audits/<ITEM>-asset-hashes.json` in a later cycle of that item, and `audits/<ITEM>-verdict*.md`. This is the SEC842-01 class narrowed to one item's files. The exemption for `snap-before` came from my own proposed fix in SEC842-01 (`HUB-SEC-842-verdict.md:52`). That fix was incomplete, so this is not a deviation by the producer. It is not a weakening either, because the baseline also exempted the file. Precondition: a child holding write tools in the tree acts against S4. (OWASP LLM06; AML.T0051.002, indicative.) | (a) Have `snap.py take` print the snapshot's sha256 into the parent's own context. Add `verify_return --snapshot-sha256` and refuse to run (exit 1) on a mismatch. Or store snapshots outside the working tree, for example in the session scratchpad. (b) Replace the prefix with an exact-name allowlist: the snapshot path given as an argument (sha-checked), plus `<ITEM>-report<suffix>.md` and `<ITEM>-evidence<suffix>.md`, which `verify_return` writes itself. The brief needs no exemption: it is in the before-snapshot, and `prompt_same` (`:78`) already catches edits to it. (c) Add the cases `audits/<ITEM>-red.txt -> flagged` and a tampered-snapshot case to `HUB-ARC-845.py`. | orchestrator (cs-agentic-system-architect) |
+| SEC843-02 | MEDIUM | HUB-ARC-845 | `checks/verify_return.py:38`: `"__pycache__" not in p`. `:27`: `env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")`. `HUB-ARC-845.py:32`: `"skills/x/__pycache__/y.pyc": False`. `HUB-ARC-845.py:42-44` and `HUB-ARC-843.py:59-61` load `verify_return.py` through `importlib` | **A child can plant bytecode that the parent's acceptance re-run executes, and the gate exempts it.** Any path containing the substring `__pycache__` is exempt. `PYTHONDONTWRITEBYTECODE` and `-B` stop Python from *writing* `.pyc` files, not from *reading* them. `SourceFileLoader` uses a cached `__pycache__/<mod>.cpython-3XX.pyc` whenever its header matches the source's mtime and size. The in-tree cache is live in this engagement (`checks/__pycache__/owner_quotes.cpython-312.pyc` exists). Trigger: a child writes `checks/__pycache__/verify_return.cpython-312.pyc` with a forged `outside_scope`, or a forged copy of any module an acceptance check imports, carrying a matching header. Outcome: section 7 step 4, the parent's independent re-run, executes the child's code and the gate never lists the file as outside scope. The match is also a loose substring, so `x__pycache__y.md` anywhere would be exempt. Unchanged from baseline `:39`, so not a weakening. Precondition: local write access plus crafting bytecode. | In `run()` (`:27`), set `PYTHONPYCACHEPREFIX` to a new, empty temporary directory (supported since Python 3.8). In-tree `__pycache__` is then never read or written during the re-run. Narrow the exemption to the path segment `/__pycache__/` with the suffix `.pyc`. Add a case `checks/x__pycache__.md -> flagged`. | orchestrator |
+| SEC843-03 | LOW | HUB-ARC-845 | `checks/verify_return.py:84`: `"--expect-phase", "4"`. `:72`: default accept `checks/<ITEM>.py`. `specs/HUB-ARC-845.md:56`: "the HUB-SEC-843 return is the first one verified with the narrowed gate". `handoff_envelope_validator.py:257`: flags only `phase > expect_phase` | **The named observation binds a phase-1 verdict envelope to phase 4.** For HUB-SEC-843 the expected phase is hard-coded to 4, so ENV006 would accept `phase_reached` 2-4 from a child briefed for phase 1. The spec's A2 requires `--expect-phase 1`. The default acceptance command `checks/HUB-SEC-843.py` does not exist, so unless `--accept` is passed, the evidence file reads FAIL for a correct verdict. | Add `--phase` (default 4) and pass it to the validator. For verdict items, pass an `--accept` that encodes their acceptance (a valid envelope plus no touched file), or record A2 from a separate validator run in the evidence file. | orchestrator |
+
+## 4. Section 7 of `specs/HUB-ARC-845.md` (D-CLOSE-1, this amendment only)
+
+| S# | Row | Ruling |
+|---|---|---|
+| S1 | `none`. Reason: engagement tooling, not a hub gate; the lesson goes to the W4 handoff as a candidate rule for `skills/subagent-briefing/` (`:81`) | The reason holds: `verify_return.py` is engagement-local tooling. The handoff it points to does not exist yet (no `handoff-w4.md` on disk), so the pointer cannot be confirmed now (open question 1). The lesson should also record that a gate's own inputs (the before-snapshot, the bytecode cache) are within the child's reach (SEC843-01, 02). |
+
+## 5. Audited files
+
+These hashes were copied from the parent's attachment (2026-11-09T21:45:47Z), not computed by me. Rows marked NOT PROVIDED are files I ruled on without an attached hash.
+
+| Path | sha256 |
+|---|---|
+| planning/paradigm-convergence/checks/verify_return.py | cff7b661ebcae857f55e8aaa1081f45385ca0205d8f51527db99995a83460fd5 |
+| planning/paradigm-convergence/checks/HUB-ARC-843.py | 4a5b3843e19d240e5e4c54b076c234e925da62ffaabb18bc9ea93fa6413985a8 |
+| planning/paradigm-convergence/checks/HUB-ARC-845.py | 7195fd95d2774bed39ebec762082ce86504431f3275b2a19c8e955abfaa0f82a |
+| planning/paradigm-convergence/audits/HUB-ARC-845-red.txt | 8afd6ef71194b4e5a0ed0503117f34b07eaab77dbbb21f20e21764e7a3c35335 |
+| planning/paradigm-convergence/audits/HUB-ARC-845-acceptance.txt | ed3e27ac2d7b217a07cb3e7df19cfa1509b2394c428b1a0fe2eb18ccdff7ce1b |
+| planning/paradigm-convergence/specs/HUB-ARC-845.md | 6956917bdb789145821e92fe7586a7068692e0f877138ca0ae6822fbd2016ea5 |
+| planning/paradigm-convergence/manifest-w4.md | 955ddbd2999c7ef205c5b814d267a7a2c5692dbdb04223df51b6e11717c6f9dc |
+| planning/paradigm-convergence/baseline-w4c/checks/verify_return.py | 09979fbb105f917adaf358be226aaad90abd5f236bedcd56edcd9744c1e6f77b |
+| planning/paradigm-convergence/baseline-w4c/checks/HUB-ARC-843.py | 635977dfabb4a5cc6cba0ee6623753627a2ab7807e442b6c9e6cdb71ba302123 |
+| planning/paradigm-convergence/checks/snap.py | NOT PROVIDED |
+| planning/paradigm-convergence/audits/HUB-SEC-842-verdict.md | NOT PROVIDED |
+| skills/subagent-briefing/scripts/handoff_envelope_validator.py | NOT PROVIDED |
+
+## 6. Verdict
+
+| Item | Worst finding | Item verdict |
+|---|---|---|
+| HUB-ARC-845 | MEDIUM (SEC843-01, SEC843-02) | PASS_WITH_RISKS |
+
+VERDICT: PASS_WITH_RISKS
+
+SEC842-01 is fixed exactly as it was specified, and no earlier row of `HUB-ARC-843.py` or the gate lost strength. Two MEDIUM residuals of the same class remain, and both predate this change: the item's own before-snapshot, and in-tree bytecode, are inside the child's reach and exempt from the gate. `manifest-w4.md:153` sets this item's bar as "no CRITICAL, HIGH or MEDIUM left", so that bar is **not met**. The owner either accepts the two MEDIUM risks or orders a further narrowing.
+
+## 7. Open questions
+
+1. Where does the lesson of `specs/HUB-ARC-845.md:81` live? `handoff-w4.md` does not exist yet.
+2. Do the writing children's dispatched tool sets include a shell? Forging a snapshot hash or bytecode header is much easier with one. The files do not say, and the answer affects how likely SEC843-01 and SEC843-02 are, not whether they are possible.
+3. `snap.py:84` compares neither the git index nor `.git/info/*`, so a staged-only change (for example `git add`) by a child would not show as a git write. That file is outside my Reviewed line, so this is recorded and not ruled on.
+
+```json
+{"envelope_version": "1.0", "work_item": "HUB-SEC-843", "producer": "cs-agent-security-auditor", "recipient": "cs-agentic-system-architect", "phase_reached": 1, "exit_condition_fired": "success_predicate", "files_written": [], "checks_run": [{"command": "Read planning/paradigm-convergence/checks/verify_return.py", "exit_code": 0, "expected_exit_code": 0}, {"command": "Read planning/paradigm-convergence/checks/HUB-ARC-843.py", "exit_code": 0, "expected_exit_code": 0}, {"command": "Read planning/paradigm-convergence/checks/HUB-ARC-845.py", "exit_code": 0, "expected_exit_code": 0}, {"command": "Read planning/paradigm-convergence/baseline-w4c/checks/HUB-ARC-843.py", "exit_code": 0, "expected_exit_code": 0}, {"command": "Read planning/paradigm-convergence/baseline-w4c/checks/verify_return.py lines 28-47", "exit_code": 0, "expected_exit_code": 0}, {"command": "Read planning/paradigm-convergence/audits/HUB-ARC-845-red.txt", "exit_code": 0, "expected_exit_code": 0}, {"command": "Read planning/paradigm-convergence/audits/HUB-ARC-845-acceptance.txt", "exit_code": 0, "expected_exit_code": 0}, {"command": "Read planning/paradigm-convergence/specs/HUB-ARC-845.md", "exit_code": 0, "expected_exit_code": 0}, {"command": "Grep manifest-w4.md section 7c", "exit_code": 0, "expected_exit_code": 0}, {"command": "Read audits/HUB-SEC-842-verdict.md SEC842-01 rows", "exit_code": 0, "expected_exit_code": 0}, {"command": "Read planning/paradigm-convergence/checks/snap.py", "exit_code": 0, "expected_exit_code": 0}, {"command": "Grep handoff_envelope_validator.py expect_phase", "exit_code": 0, "expected_exit_code": 0}, {"command": "Glob planning/paradigm-convergence checks/HUB-SEC-843*, handoff-w4.md, audits/HUB-SEC-843-*, checks/__pycache__/*", "exit_code": 0, "expected_exit_code": 0}], "dod_rows": [{"row": "A1", "result": "PASS", "reason": "read-only audit; no file written; the parent confirms with its before and after snapshots"}, {"row": "A2", "result": "PASS", "reason": "one envelope, files_written empty, reads listed under checks_run"}, {"row": "A3", "result": "PASS", "reason": "every finding and disposition cites file and line and names HUB-ARC-845; attached sha256 copied; three other ruled-on files listed NOT PROVIDED"}], "deviations": [], "open_risks": [{"risk": "SEC843-01: the item's own before-snapshot and other audits/<ITEM>-* gate inputs are exempt and editable by a writing child, which can hide every write from verify_return", "severity": "MEDIUM", "owner": "cs-agentic-system-architect"}, {"risk": "SEC843-02: the __pycache__ substring exemption lets a child plant bytecode that the parent's acceptance re-run imports and executes", "severity": "MEDIUM", "owner": "cs-agentic-system-architect"}, {"risk": "SEC843-03: verify_return hard-codes --expect-phase 4 and defaults to a nonexistent acceptance check for verdict items", "severity": "LOW", "owner": "cs-agentic-system-architect"}, {"risk": "manifest-w4.md:153 bar for HUB-SEC-843 (no CRITICAL, HIGH or MEDIUM left) is not met; owner decision required", "severity": "MEDIUM", "owner": "human-reviewer"}], "awaiting_human_order": []}
+```

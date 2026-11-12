@@ -1,0 +1,6 @@
+Parent remarks (not ground truth; verify each against the files before relying on it):
+
+1. HUB-AGT-841: `work-classes-pack-template.md` defines the resume test as someone "who has read only its spec and its acceptance command" being able to finish the item. `context/spawn-contract.md` section 11 defines it as someone "who was not in the session could finish the item from the owner's request and the `git diff` alone". The parent's check A1 only tested that the phrase "resume test" is present, so it could not see the difference. Rule on whether the template's wording weakens the test.
+2. HUB-ARC-841 r2: the RED run of acceptance row A4 did not happen before the change to `standards/CLAUDE.md`; it was shown afterwards against the baseline copy (`audits/HUB-ARC-841-r2-red.txt`).
+3. HUB-AGT-842: the spec's S2 text describes the two git commands instead of quoting them, because `spawn_prompt_auditor.py` rule SB13 refuses a brief that quotes them; the earlier spec text is kept at `audits/HUB-AGT-842-spec-pre-sb13.md`. The check `checks/HUB-AGT-842.py` searches for the literal strings.
+4. HUB-TLG-841: the child reports that the scaffolder now copies the template bytes as-is, so line endings follow the template files.

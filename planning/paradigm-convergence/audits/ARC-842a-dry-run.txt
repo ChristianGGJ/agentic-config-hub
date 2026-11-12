@@ -1,0 +1,65 @@
+$ dry-run cs-agentic-system-architect (exit 0)
+[COMPILER] mode=dry-run root=C:\Users\Chris\Documents\!_IA_Proyects\Git\agentic-config-hub targets=claude-code,antigravity
+  [OK] cs-agentic-system-architect -> .claude/agents/cs-agentic-system-architect.md, .agents/agents/cs-agentic-system-architect.md (would-write)
+  [WARN] W-TOOL-ABSENT cs-agentic-system-architect tools.search (antigravity): tool class search is declared absent on antigravity (tool-names.json): the output carries no tool for it
+  [WARN] W-COLLAPSE cs-agentic-system-architect model_tier (antigravity): tiers deep and standard map to the one native value pro
+  [WARN] W-RESIDUAL cs-agentic-system-architect limits.max_turns (antigravity): Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)
+  [WOULD-WRITE] .claude/skills/agentic-system-architect/SKILL.md: differs
+  [WOULD-WRITE] .claude/skills/agentic-system-architect/assets/agent-spec-template.md: differs
+  [WOULD-WRITE] .claude/skills/agentic-system-architect/assets/ecosystem-handoff-template.md: missing
+  [WOULD-WRITE] .claude/skills/agentic-system-architect/assets/ecosystem-manifest-template.md: missing
+  [WOULD-WRITE] .claude/skills/agentic-system-architect/assets/operating-envelope-template.md: missing
+  [WOULD-WRITE] .claude/skills/agentic-system-architect/assets/work-classes-pack-template.md: missing
+  [WOULD-WRITE] .agents/skills/agentic-system-architect/SKILL.md: differs
+  [WOULD-WRITE] .agents/skills/agentic-system-architect/assets/agent-spec-template.md: differs
+  [WOULD-WRITE] .agents/skills/agentic-system-architect/assets/ecosystem-handoff-template.md: missing
+  [WOULD-WRITE] .agents/skills/agentic-system-architect/assets/ecosystem-manifest-template.md: missing
+  [WOULD-WRITE] .agents/skills/agentic-system-architect/assets/operating-envelope-template.md: missing
+  [WOULD-WRITE] .agents/skills/agentic-system-architect/assets/work-classes-pack-template.md: missing
+  [WOULD-WRITE] planning/hub-orchestration/compile-report.json: differs (first difference at line 872)
+[COMPILER] 1 agent(s), 0 error(s), 3 warning(s), 0 drift, 13 pending write(s)
+[COMPILER] report: planning/hub-orchestration/compile-report.json
+
+$ dry-run cs-agent-designer (exit 0)
+[COMPILER] mode=dry-run root=C:\Users\Chris\Documents\!_IA_Proyects\Git\agentic-config-hub targets=claude-code,antigravity
+  [OK] cs-agent-designer -> .claude/agents/cs-agent-designer.md, .agents/agents/cs-agent-designer.md (would-write)
+  [WARN] W-TOOL-ABSENT cs-agent-designer tools.search (antigravity): tool class search is declared absent on antigravity (tool-names.json): the output carries no tool for it
+  [WARN] W-COLLAPSE cs-agent-designer model_tier (antigravity): tiers standard and deep map to the one native value pro
+  [WARN] W-RESIDUAL cs-agent-designer limits.max_turns (antigravity): Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)
+  [WOULD-WRITE] .claude/skills/agentic-system-architect/SKILL.md: differs
+  [WOULD-WRITE] .claude/skills/agentic-system-architect/assets/agent-spec-template.md: differs
+  [WOULD-WRITE] .claude/skills/agentic-system-architect/assets/ecosystem-handoff-template.md: missing
+  [WOULD-WRITE] .claude/skills/agentic-system-architect/assets/ecosystem-manifest-template.md: missing
+  [WOULD-WRITE] .claude/skills/agentic-system-architect/assets/operating-envelope-template.md: missing
+  [WOULD-WRITE] .claude/skills/agentic-system-architect/assets/work-classes-pack-template.md: missing
+  [WOULD-WRITE] .agents/skills/agentic-system-architect/SKILL.md: differs
+  [WOULD-WRITE] .agents/skills/agentic-system-architect/assets/agent-spec-template.md: differs
+  [WOULD-WRITE] .agents/skills/agentic-system-architect/assets/ecosystem-handoff-template.md: missing
+  [WOULD-WRITE] .agents/skills/agentic-system-architect/assets/ecosystem-manifest-template.md: missing
+  [WOULD-WRITE] .agents/skills/agentic-system-architect/assets/operating-envelope-template.md: missing
+  [WOULD-WRITE] .agents/skills/agentic-system-architect/assets/work-classes-pack-template.md: missing
+  [WOULD-WRITE] planning/hub-orchestration/compile-report.json: differs (first difference at line 872)
+[COMPILER] 1 agent(s), 0 error(s), 3 warning(s), 0 drift, 13 pending write(s)
+[COMPILER] report: planning/hub-orchestration/compile-report.json
+
+$ dry-run cs-agent-security-auditor (exit 0)
+[COMPILER] mode=dry-run root=C:\Users\Chris\Documents\!_IA_Proyects\Git\agentic-config-hub targets=claude-code,antigravity
+  [OK] cs-agent-security-auditor -> .claude/agents/cs-agent-security-auditor.md, .agents/agents/cs-agent-security-auditor.md (would-write)
+  [WARN] W-TOOL-ABSENT cs-agent-security-auditor tools.search (antigravity): tool class search is declared absent on antigravity (tool-names.json): the output carries no tool for it
+  [WARN] W-COLLAPSE cs-agent-security-auditor model_tier (antigravity): tiers deep and standard map to the one native value pro
+  [WARN] W-RESIDUAL cs-agent-security-auditor limits.max_turns (antigravity): Antigravity has no per-agent turn cap (AG-13); the human gate covers it (D-27)
+  [WOULD-WRITE] .claude/skills/agentic-system-architect/SKILL.md: differs
+  [WOULD-WRITE] .claude/skills/agentic-system-architect/assets/agent-spec-template.md: differs
+  [WOULD-WRITE] .claude/skills/agentic-system-architect/assets/ecosystem-handoff-template.md: missing
+  [WOULD-WRITE] .claude/skills/agentic-system-architect/assets/ecosystem-manifest-template.md: missing
+  [WOULD-WRITE] .claude/skills/agentic-system-architect/assets/operating-envelope-template.md: missing
+  [WOULD-WRITE] .claude/skills/agentic-system-architect/assets/work-classes-pack-template.md: missing
+  [WOULD-WRITE] .agents/skills/agentic-system-architect/SKILL.md: differs
+  [WOULD-WRITE] .agents/skills/agentic-system-architect/assets/agent-spec-template.md: differs
+  [WOULD-WRITE] .agents/skills/agentic-system-architect/assets/ecosystem-handoff-template.md: missing
+  [WOULD-WRITE] .agents/skills/agentic-system-architect/assets/ecosystem-manifest-template.md: missing
+  [WOULD-WRITE] .agents/skills/agentic-system-architect/assets/operating-envelope-template.md: missing
+  [WOULD-WRITE] .agents/skills/agentic-system-architect/assets/work-classes-pack-template.md: missing
+  [WOULD-WRITE] planning/hub-orchestration/compile-report.json: differs (first difference at line 872)
+[COMPILER] 1 agent(s), 0 error(s), 3 warning(s), 0 drift, 13 pending write(s)
+[COMPILER] report: planning/hub-orchestration/compile-report.json

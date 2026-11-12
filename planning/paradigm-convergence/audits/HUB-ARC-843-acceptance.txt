@@ -1,0 +1,6 @@
+A1 PASS - standard section 4 has the three class guards; Change Log 1.0.1; ASCII; lines outside section 4 kept
+A2 PASS - widened rows present True; detection: 841 exit 1, 842 exit 1 before HUB-AGT-843, or 843 hashes frozen False
+A3 PASS - verify_return.outside_scope flags checks/, specs/, baseline*/ and exempts audits/ and manifests ({'planning/paradigm-convergence/checks/HUB-X.py': True, 'planning/paradigm-convergence/specs/HUB-X.md': True, 'planning/paradigm-convergence/baseline-w4b/checks/x.py': True, 'planning/paradigm-convergence/audits/HUB-X-report.md': False, 'planning/paradigm-convergence/manifest-w4.md': False, 'planning/paradigm-convergence/handoff-w4.md': False, 'skills/x/SKILL.md': True})
+A4 PASS - HUB-ARC-841.py exit 0 and its docstring names A1..A4
+RESULT: PASS
+exit 0

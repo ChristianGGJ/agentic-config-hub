@@ -1,32 +1,67 @@
 """Parent verification of one interactive child return (spawn-contract section 7). Run from the hub root.
 
-Usage: verify_return.py ITEM ROLE AGENT_ID SNAPSHOT_BEFORE --dod A1,A2 --scope PATH [--scope PATH ...]
+Usage: verify_return.py ITEM ROLE AGENT_ID SNAPSHOT_BEFORE --snapshot-sha256 HASH --dod A1,A2 --scope PATH [--scope PATH ...]
+       [--phase N]
        [--accept "py planning/paradigm-convergence/checks/ITEM.py"] [--json]
 
 Extracts the child's hand-back text from the session's subagent transcript into audits/ITEM-report.md,
 validates its envelope bound to role, item, phase 4 and the dod rows, compares git state and derives the
 touched files against SNAPSHOT_BEFORE, and re-runs the acceptance command. Writes audits/ITEM-evidence.md.
-Exit 0 only when git is unchanged, every touched file is a scope path or a parent file under
-planning/paradigm-convergence/, the envelope validates and the acceptance command exits 0. Stdlib only.
+Exit 0 only when git is unchanged, every touched file is a scope path or one of the files of ITEM under
+planning/paradigm-convergence/audits/, the envelope validates and the acceptance command exits 0. Stdlib only.
 """
 import argparse
+import hashlib
 import json
 import os
 import subprocess
 import sys
+import tempfile
 
 BASE = os.path.join("planning", "paradigm-convergence")
 AUD = os.path.join(BASE, "audits")
 SNAP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "snap.py")
 TRANSCRIPTS = os.path.join(os.path.expanduser("~"), ".claude", "projects",
                            "C--Users-Chris-Documents---IA-Proyects-Git-agentic-config-hub",
-                           "bc868ee5-5b4b-4538-807e-1b679ea7bd57", "subagents")
+                           os.environ.get("PC_SESSION", "7bb9703b-4669-45ec-bd9e-25c2512285ae"), "subagents")
 
 
 def run(cmd):
-    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+    # A-W4-3 (SEC843-02): a fresh empty bytecode cache outside the tree, so a child's planted
+    # __pycache__/*.pyc is never read by the parent's re-runs.
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONPYCACHEPREFIX=tempfile.mkdtemp(prefix="vr-pyc-"))
     proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, shell=isinstance(cmd, str))
     return proc.returncode, proc.stdout.decode("utf-8", "replace")
+
+
+def outside_scope(touched, scope, item, snapshot=None, suffix=""):
+    """Touched paths a child must not have written. Exempt by exact name only: the before-snapshot
+    given (its sha256 is checked separately), and audits/<item>-report<suffix>.md and
+    audits/<item>-evidence<suffix>.md, the two files this script writes. Bytecode is exempt only as a
+    .pyc file inside a __pycache__ path segment, and the re-runs never read it (run()). Everything else
+    is flagged: other audits/ files, manifests, checks/, specs/, baselines (A-W4-1, A-W4-2, A-W4-3)."""
+    aud = BASE.replace("\\", "/") + "/audits/" + item
+    own = {aud + "-report" + suffix + ".md", aud + "-evidence" + suffix + ".md"}
+    if snapshot:
+        own.add(snapshot.replace("\\", "/"))
+    out = []
+    for p in touched:
+        parts = p.split("/")
+        pyc = "__pycache__" in parts[:-1] and p.endswith(".pyc")
+        if p in scope or p in own or pyc:
+            continue
+        out.append(p)
+    return out
+
+
+def snapshot_ok(path, expected):
+    """True only when the before-snapshot exists and its sha256 equals the hash the parent recorded in
+    its own context when it took the snapshot (A-W4-3, SEC843-01)."""
+    try:
+        with open(path, "rb") as fh:
+            return hashlib.sha256(fh.read()).hexdigest() == expected.lower()
+    except OSError:
+        return False
 
 
 def handback(agent_id):
@@ -54,12 +89,18 @@ def main():
     ap.add_argument("role")
     ap.add_argument("agent_id")
     ap.add_argument("snapshot")
+    ap.add_argument("--snapshot-sha256", required=True,
+                    help="sha256 of SNAPSHOT_BEFORE as recorded by the parent when it took it")
+    ap.add_argument("--phase", type=int, default=4, help="phase the child was briefed for (default 4)")
     ap.add_argument("--dod", required=True)
     ap.add_argument("--scope", action="append", default=[])
     ap.add_argument("--accept", default=None)
     ap.add_argument("--suffix", default="", help="cycle suffix for brief/report/evidence names, e.g. -c2")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
+    if not snapshot_ok(a.snapshot, a.snapshot_sha256):
+        print("REFUSED: the before-snapshot is missing or its sha256 differs from the recorded hash")
+        return 1
     accept = a.accept or "py %s" % os.path.join(BASE, "checks", a.item + ".py").replace("\\", "/")
 
     text, tools, sent = handback(a.agent_id)
@@ -72,7 +113,7 @@ def main():
         with open(report, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(text)
     env_code, env_out = (run([sys.executable, "-I", "skills/subagent-briefing/scripts/handoff_envelope_validator.py",
-                              report, "--expect-phase", "4", "--expect-producer", a.role,
+                              report, "--expect-phase", str(a.phase), "--expect-producer", a.role,
                               "--expect-work-item", a.item, "--expect-dod-rows", a.dod])
                          if text is not None else (9, "no hand-back found"))
     snap_code, snap_out = run([sys.executable, "-I", SNAP, "diff", a.snapshot])
@@ -80,9 +121,7 @@ def main():
         touched = json.loads(snap_out).get("touched", [])
     except ValueError:
         touched = ["<unparsed>"]
-    parent_prefix = BASE.replace("\\", "/") + "/"
-    outside = [p for p in touched if p not in a.scope and not p.startswith(parent_prefix)
-               and "__pycache__" not in p]
+    outside = outside_scope(touched, a.scope, a.item, a.snapshot, a.suffix)
     acc_code, acc_out = run(accept)
     ok = prompt_same and env_code == 0 and snap_code == 0 and not outside and acc_code == 0
     lines = ["# %s - parent evidence" % a.item, "",

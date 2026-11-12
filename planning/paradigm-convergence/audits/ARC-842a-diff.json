@@ -1,0 +1,43 @@
+{
+ "step": "ARC-842a",
+ "git_unchanged": true,
+ "pending": [
+  ".agents/skills/agentic-system-architect/SKILL.md",
+  ".agents/skills/agentic-system-architect/assets/agent-spec-template.md",
+  ".agents/skills/agentic-system-architect/assets/ecosystem-handoff-template.md",
+  ".agents/skills/agentic-system-architect/assets/ecosystem-manifest-template.md",
+  ".agents/skills/agentic-system-architect/assets/operating-envelope-template.md",
+  ".agents/skills/agentic-system-architect/assets/work-classes-pack-template.md",
+  ".claude/skills/agentic-system-architect/SKILL.md",
+  ".claude/skills/agentic-system-architect/assets/agent-spec-template.md",
+  ".claude/skills/agentic-system-architect/assets/ecosystem-handoff-template.md",
+  ".claude/skills/agentic-system-architect/assets/ecosystem-manifest-template.md",
+  ".claude/skills/agentic-system-architect/assets/operating-envelope-template.md",
+  ".claude/skills/agentic-system-architect/assets/work-classes-pack-template.md",
+  "planning/hub-orchestration/compile-report.json"
+ ],
+ "touched": [
+  ".agents/skills/agentic-system-architect/SKILL.md",
+  ".agents/skills/agentic-system-architect/assets/agent-spec-template.md",
+  ".agents/skills/agentic-system-architect/assets/ecosystem-handoff-template.md",
+  ".agents/skills/agentic-system-architect/assets/ecosystem-manifest-template.md",
+  ".agents/skills/agentic-system-architect/assets/operating-envelope-template.md",
+  ".agents/skills/agentic-system-architect/assets/work-classes-pack-template.md",
+  ".claude/skills/agentic-system-architect/SKILL.md",
+  ".claude/skills/agentic-system-architect/assets/agent-spec-template.md",
+  ".claude/skills/agentic-system-architect/assets/ecosystem-handoff-template.md",
+  ".claude/skills/agentic-system-architect/assets/ecosystem-manifest-template.md",
+  ".claude/skills/agentic-system-architect/assets/operating-envelope-template.md",
+  ".claude/skills/agentic-system-architect/assets/work-classes-pack-template.md",
+  "planning/hub-orchestration/compile-report.json",
+  "planning/paradigm-convergence/audits/ARC-842a-dry-run.txt",
+  "planning/paradigm-convergence/audits/ARC-842a-snap-before.json",
+  "planning/paradigm-convergence/baseline/ARC-842a/.agents/skills/agentic-system-architect/SKILL.md",
+  "planning/paradigm-convergence/baseline/ARC-842a/.agents/skills/agentic-system-architect/assets/agent-spec-template.md",
+  "planning/paradigm-convergence/baseline/ARC-842a/.claude/skills/agentic-system-architect/SKILL.md",
+  "planning/paradigm-convergence/baseline/ARC-842a/.claude/skills/agentic-system-architect/assets/agent-spec-template.md",
+  "planning/paradigm-convergence/baseline/ARC-842a/planning/hub-orchestration/compile-report.json"
+ ],
+ "extra": [],
+ "missing": []
+}

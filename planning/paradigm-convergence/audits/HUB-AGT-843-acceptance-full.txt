@@ -1,0 +1,38 @@
+== HUB-AGT-843
+A1 PASS - SEC841-01: widened HUB-AGT-841.py --child exit 0 (contract resume test; templates complete, ASCII, only __NAME__)
+A2 PASS - SEC841-03: work-classes template carries the section 11 guards (missing: [])
+A3 PASS - SEC841-04: no discretionary escape ('clearly safe') from the minimal-risk condition
+A4 PASS - SEC841-11: handoff ledger verdict column offers PASS_WITH_RISKS
+A5 PASS - SEC841-02: widened HUB-AGT-842.py --child exit 0 (no git write verb anywhere; step flags frozen; hitl PASS)
+A6 PASS - SEC841-13: command runs the validator with --json and says to read result; no new non-ASCII line ([])
+A7 PASS - validate_repo.py exit 0 (0)
+RESULT: PASS
+exit 0
+== HUB-AGT-841
+A1 PASS - templates complete (missing or short: []); handoff order True; six high-risk items True; contract resume test True
+A2 PASS - ASCII, only __NAME__, no hub or layout path (failing: [])
+A3 PASS - agent template: Rationale, lossless relay, read-back; additions only; loop_auditor 100 >= 100; SKILL.md lists the new assets
+A4 PASS - validate_repo.py exit 0 (0)
+RESULT: PASS
+exit 0
+== HUB-AGT-842
+A1 PASS - scaffold step names the 4 files; manifest step names MANIFEST.md; a review step names the envelope; command updated
+A2 PASS - no git write verb anywhere in the workflow (found: []); rollback awaits the owner's order
+A3 PASS - hitl result PASS; step flags unchanged True; no new non-ASCII line True
+A4 PASS - validate_repo.py exit 0 (0)
+RESULT: PASS
+exit 0
+== HUB-ARC-843
+A1 PASS - standard section 4 has the three class guards; Change Log 1.0.1; ASCII; lines outside section 4 kept
+A2 PASS - widened rows present True; detection: 841 exit 0, 842 exit 0 before HUB-AGT-843, or 843 hashes frozen True
+A3 PASS - verify_return.outside_scope flags checks/, specs/, baseline*/ and exempts audits/ and manifests ({'planning/paradigm-convergence/checks/HUB-X.py': True, 'planning/paradigm-convergence/specs/HUB-X.md': True, 'planning/paradigm-convergence/baseline-w4b/checks/x.py': True, 'planning/paradigm-convergence/audits/HUB-X-report.md': False, 'planning/paradigm-convergence/manifest-w4.md': False, 'planning/paradigm-convergence/handoff-w4.md': False, 'skills/x/SKILL.md': True})
+A4 PASS - HUB-ARC-841.py exit 0 and its docstring names A1..A4
+RESULT: PASS
+exit 0
+== HUB-TLG-841 --child
+A1 PASS - dry-run 0 lists 12/12; run 0 wrote 12; --pillars agents wrote ['HANDOFF.md', 'MANIFEST.md', 'README.md', 'agents/example-agent.md']
+A2 PASS - rendered equal 4/4; leaks []; duplicated headings 0; asset hashes frozen True, drift []
+A3 PASS - tests 7 methods, exit 0; agent loop_auditor exit 0; workflow PASS; linter exit 0
+A4 PASS - skipped in --child mode
+RESULT: PASS
+exit 0

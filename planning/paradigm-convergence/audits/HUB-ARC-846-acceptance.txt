@@ -1,0 +1,7 @@
+A1 PASS - SEC843-01/02: exact-name exemption (wrong: []; suffix names exempt True)
+A2 PASS - SEC843-01: a required --snapshot-sha256; a mismatch or a missing file refuses before anything else
+A3 PASS - SEC843-02: every command runs with PYTHONPYCACHEPREFIX outside the repository (C:\Users\Chris\AppData\Local\Temp\vr-pyc-p5by8jvx)
+A4 PASS - SEC843-03: --phase is passed to the envelope validator
+A5 PASS - guard: HUB-ARC-843.py and HUB-ARC-845.py exit [0, 0]; linter --strict exit 0
+RESULT: PASS
+exit 0

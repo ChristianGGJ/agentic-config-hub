@@ -1,0 +1,5 @@
+A1 PASS - scaffold step names the 4 files; manifest step names MANIFEST.md; a review step names the envelope; command updated
+A2 PASS - no git reset or git clean in the workflow; rollback awaits the owner's order
+A3 PASS - hitl result PASS; step flags unchanged True; no new non-ASCII line True
+A4 PASS - validate_repo.py exit 0 (0)
+RESULT: PASS

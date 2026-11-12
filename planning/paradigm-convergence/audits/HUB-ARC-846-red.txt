@@ -1,0 +1,4 @@
+A1 FAIL - error: outside_scope() takes 3 positional arguments but 5 were given
+A5 PASS - guard: HUB-ARC-843.py and HUB-ARC-845.py exit [0, 0]; linter --strict exit 0
+RESULT: FAIL
+exit 1

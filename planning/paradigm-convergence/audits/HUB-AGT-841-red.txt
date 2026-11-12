@@ -1,0 +1,6 @@
+A1 FAIL - templates complete (missing or short: ['operating-envelope-template.md', 'ecosystem-manifest-template.md', 'ecosystem-handoff-template.md', 'work-classes-pack-template.md']); handoff order False; six high-risk items False
+A2 FAIL - ASCII, only __NAME__, no hub or layout path (failing: ['operating-envelope-template.md', 'ecosystem-manifest-template.md', 'ecosystem-handoff-template.md', 'work-classes-pack-template.md'])
+A3 FAIL - agent template: Rationale, lossless relay, read-back; additions only; loop_auditor 100 >= 100; SKILL.md lists the new assets
+A4 PASS - skipped in --child mode
+RESULT: FAIL
+exit 1

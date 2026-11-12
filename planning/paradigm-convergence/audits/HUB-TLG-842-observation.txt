@@ -1,0 +1,29 @@
+# HUB-TLG-842 observation (parent re-run, 2026-11-09T21:16:19Z)
+{
+  "created": [
+    "README.md",
+    "MANIFEST.md",
+    "HANDOFF.md",
+    "context/README.md",
+    "context/architecture.md",
+    "context/boundaries.md",
+    "context/glossary.md",
+    "skills/example-skill/SKILL.md",
+    "agents/example-agent.md",
+    "workflows/example-workflow.md",
+    "context/operating-envelope.md",
+    "context/work-classes.md"
+  ],
+  "root": "C:\\Users\\Chris\\AppData\\Local\\Temp\\tmp.AYd1m4e1AD\\obs-eco",
+  "dry_run": false
+}
+scaffold exit 0
+FAILED CHECKS (0) - all rubric controls detected.
+
+SCORE: 100/100   GRADE: HARDENED
+loop_auditor exit 0
+  "result": "PASS",
+MANIFEST kept test:
+  2. Adapt agents/example-agent.md, then audit it: python loop_auditor.py <file>
+  3. Validate the workflow: python hitl_gate_validator.py workflows/example-workflow.md
+MANIFEST now: OWNER

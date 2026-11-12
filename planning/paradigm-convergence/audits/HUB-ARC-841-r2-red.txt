@@ -1,0 +1,3 @@
+# HUB-ARC-841 A4 (r2) - RED shown after the fact against the baseline copy (the edit preceded the check; disclosed)
+grep count of '7. **ecosystem-standard.md**' in baseline-w4/standards/CLAUDE.md: 0
+grep count of '**Standards Count:** 7 standards' in baseline-w4/standards/CLAUDE.md: 0

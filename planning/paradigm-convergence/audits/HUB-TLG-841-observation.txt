@@ -1,0 +1,36 @@
+# HUB-TLG-841 observation, parent re-run 2026-11-09T17:12Z, real run into a temporary directory
+$ ecosystem_scaffolder.py obs-eco --output <tmp>
+Created 12 files under C:\Users\Chris\AppData\Local\Temp\tmp.JYixyky8hf\obs-eco
+
+obs-eco/
++-- agents/
+|   `-- example-agent.md
++-- context/
+|   +-- README.md
+|   +-- architecture.md
+|   +-- boundaries.md
+|   +-- glossary.md
+|   +-- operating-envelope.md
+|   `-- work-classes.md
++-- skills/
+|   `-- example-skill/
+|       `-- SKILL.md
++-- workflows/
+|   `-- example-workflow.md
++-- HANDOFF.md
++-- MANIFEST.md
+`-- README.md
+
+Next steps:
+  1. Edit context/architecture.md and context/boundaries.md for your system;
+     fill MANIFEST.md, HANDOFF.md, context/operating-envelope.md and context/work-classes.md.
+  2. Adapt agents/example-agent.md, then audit it: python loop_auditor.py <file>
+  3. Validate the workflow: python hitl_gate_validator.py workflows/example-workflow.md
+exit 0
+$ loop_auditor.py <tmp>/obs-eco/agents/example-agent.md --min-score 90
+FAILED CHECKS (0) - all rubric controls detected.
+
+SCORE: 100/100   GRADE: HARDENED
+exit 0
+$ hitl_gate_validator.py <tmp>/obs-eco/workflows/example-workflow.md --json
+result: PASS
