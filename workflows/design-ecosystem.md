@@ -31,11 +31,7 @@ graph TD
 ## Rollback Plan
 
 * **If Scaffolding Fails:** Delete the created folders (`context/`, `skills/`, `agents/`, `workflows/`) matching the directories declared in the approved Change Manifest.
-* **If Implementation Fails:** Discard all changes and restore the previous git repository state using:
-  ```bash
-  git reset --hard HEAD
-  git clean -fd
-  ```
+* **If Implementation Fails:** The executor deletes only the files the approved Change Manifest lists, and nothing else. Any git write (restoring a modified file, discarding changes, a commit) is listed as an action awaiting the owner's order and is never run by an agent.
 
 ## Escalation
 
@@ -67,7 +63,7 @@ The following JSON block defines the gated steps, safety parameters, and error h
     {
       "id": "manifest",
       "type": "action",
-      "description": "MANIFEST: Generate a Change Manifest detailing the new skills to create, agents to configure, workflows to write, files to modify, security risks, and rollback plan. Every component gets a work class (S, M, L or IRREVERSIBLE, context/spawn-contract.md section 11).",
+      "description": "MANIFEST: Generate a Change Manifest detailing the new skills to create, agents to configure, workflows to write, files to modify, security risks, and rollback plan. Every component gets a work class (S, M, L or IRREVERSIBLE, context/spawn-contract.md section 11). The approved manifest is written into the generated MANIFEST.md: the owner's request verbatim, a work class and S# per component, and a rationale per design decision.",
       "irreversible": false,
       "requires_approval": false,
       "rollback": null,
@@ -89,7 +85,7 @@ The following JSON block defines the gated steps, safety parameters, and error h
     {
       "id": "scaffold",
       "type": "action",
-      "description": "SCAFFOLD: Run ecosystem_scaffolder.py to create the directory structure (context/, skills/, agents/, workflows/) for the approved manifest.",
+      "description": "SCAFFOLD: Run ecosystem_scaffolder.py to create the 12-file structure for the approved manifest: the four pillars (context/, skills/, agents/, workflows/) plus MANIFEST.md, HANDOFF.md, context/operating-envelope.md and context/work-classes.md.",
       "irreversible": true,
       "requires_approval": false,
       "rollback": "Remove the newly scaffolded directory paths listed in the approved manifest.",
@@ -103,7 +99,7 @@ The following JSON block defines the gated steps, safety parameters, and error h
       "description": "AUTHOR: Write the context packs, skills (SKILL.md, scripts), agent configurations (cs-*.md), and workflows (.md) matching the approved blueprints.",
       "irreversible": true,
       "requires_approval": false,
-      "rollback": "Delete newly created config files and restore modified files using git checkout.",
+      "rollback": "Delete only the newly created files the approved manifest lists. Restoring a modified file is an action awaiting the owner's order and is never run by an agent.",
       "on_failure": "escalate",
       "max_retries": 0,
       "depends_on": ["scaffold"]
@@ -111,7 +107,7 @@ The following JSON block defines the gated steps, safety parameters, and error h
     {
       "id": "audit-safety",
       "type": "action",
-      "description": "AUDIT: Run loop_auditor.py on all new agent files and check that they score >= 90 (HARDENED).",
+      "description": "AUDIT: Run loop_auditor.py on all new agent files and check that they score >= 90 (HARDENED). Also check that context/operating-envelope.md is filled (no <...> placeholder left) and names the observation that detects leaving the envelope.",
       "irreversible": false,
       "requires_approval": false,
       "rollback": null,

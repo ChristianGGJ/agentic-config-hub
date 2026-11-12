@@ -33,6 +33,8 @@ Print the file plan first and show it to the user for approval:
 python skills/agentic-system-architect/scripts/ecosystem_scaffolder.py {project_name} --output ecosystems --dry-run
 ```
 
+The plan lists 12 files: `README.md`, `MANIFEST.md`, `HANDOFF.md`, `context/` (README, architecture, boundaries, glossary, `operating-envelope.md`, `work-classes.md`), `agents/example-agent.md`, `skills/example-skill/SKILL.md` and `workflows/example-workflow.md`.
+
 This is the Phase 3 HUMAN GATE: do not write anything until the user confirms the plan. Offer `--pillars context,agents` style subsets if the user only needs part of the structure.
 
 ## Step 2: Execute Scaffolder
@@ -43,19 +45,22 @@ After confirmation:
 python skills/agentic-system-architect/scripts/ecosystem_scaffolder.py {project_name} --output ecosystems
 ```
 
+This writes the same 12 files, including the four new ones (`MANIFEST.md`, `HANDOFF.md`, `context/operating-envelope.md`, `context/work-classes.md`).
+
 Add `--force` only if the user explicitly wants to overwrite an existing ecosystem.
 
 ## Step 3: Gate the Generated Components
 
 ```bash
 python skills/agentic-system-architect/scripts/loop_auditor.py ecosystems/{project_name}/agents/example-agent.md --min-score 90
-python skills/agentic-system-architect/scripts/hitl_gate_validator.py ecosystems/{project_name}/workflows/example-workflow.md
+python skills/agentic-system-architect/scripts/hitl_gate_validator.py ecosystems/{project_name}/workflows/example-workflow.md --json
 ```
 
-Both must pass (HARDENED / PASS) before reporting success.
+Both must pass (HARDENED / PASS) before reporting success. Read the `result` key of the validator's JSON output: the validator exits 0 even when the result is FAIL, so the exit code alone proves nothing.
 
 ## Step 4: Register and Hand Off
 
 1. Add a row to the registry table in `ecosystems/README.md` (name, target project, status `draft`, creation date).
-2. Create `ecosystems/{project_name}/MANIFEST.md` from the approved plan with frontmatter `status: draft` (use the Change Manifest template in `skills/agentic-system-architect/references/hitl_defensive_architectures.md`).
-3. Report the created file tree, the audit results, and the next step: fill `context/` with the target project's ground truth (CONTEXTUALIZED mode) and author components against the manifest.
+2. Fill the generated `ecosystems/{project_name}/MANIFEST.md` from the approved plan with frontmatter `status: draft`: the owner's request verbatim, a work class and S# per component, a rationale per design decision.
+3. Fill `context/operating-envelope.md` (no `<...>` placeholder left) and mention `ecosystems/{project_name}/HANDOFF.md` at delivery; it is completed at hand-off and ends with proposed commits that no agent runs.
+4. Report the created file tree, the audit results, and the next step: fill `context/` with the target project's ground truth (CONTEXTUALIZED mode) and author components against the manifest.
