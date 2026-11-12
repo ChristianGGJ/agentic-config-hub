@@ -8,6 +8,14 @@ Protocol, all six canonical exit conditions (max_iterations, no_progress,
 oscillation, budget, success_predicate, escalation_trigger), and a defensive
 HITL workflow that passes hitl_gate_validator.py rules R1-R6 out of the box.
 
+Four standard files are rendered from the skill's own assets (the folder
+../assets next to this script), replacing only the name placeholder:
+MANIFEST.md, HANDOFF.md, context/operating-envelope.md and
+context/work-classes.md. A missing template is an error: exit 1, nothing
+written. With --force an existing MANIFEST.md or HANDOFF.md is never
+overwritten: they hold the owner's request and words of record, so they are
+kept byte for byte and left out of the created list.
+
 Usage examples:
     python ecosystem_scaffolder.py my-agent-stack
     python ecosystem_scaffolder.py my-agent-stack --output ./workspace
@@ -73,6 +81,8 @@ Shared, always-loaded knowledge for the __NAME__ ecosystem; keep it current.
 | `architecture.md` | System components, data flow, and integration points. |
 | `boundaries.md` | Allowed paths, forbidden operations, escalation contacts. |
 | `glossary.md` | Canonical vocabulary so agents and humans share one language. |
+| `work-classes.md` | Work classes of the ecosystem: how each kind of work is sized and gated. |
+| `operating-envelope.md` | Operating envelope: the limits and permissions every agent works inside. |
 """
 
 CONTEXT_ARCHITECTURE = """---
@@ -224,13 +234,16 @@ Every loop declares an explicit exit condition from this canonical table:
 ## HITL Gates
 
 - Every irreversible action requires approval at a HUMAN GATE before execution.
+- The work class and the operating envelope are defined in
+  `context/work-classes.md` and `context/operating-envelope.md`.
 - Escalation path: on gate rejection or error cascade, escalate to the contact
   named in `context/boundaries.md`.
 
 ## Boundary Control
 
 - Allowed paths: only files inside this ecosystem root; all other paths are
-  forbidden and out-of-scope.
+  forbidden and out-of-scope. The limits are in `context/operating-envelope.md`
+  and the classes of work in `context/work-classes.md`.
 - Allowed tools: read, write, and the project scripts (tool allowlist
   enforced). System-level shell commands are forbidden.
 
@@ -271,7 +284,7 @@ is the machine-readable definition; validate it any time with:
      "irreversible": false, "requires_approval": true, "rollback": null,
      "on_failure": "escalate", "max_retries": 0, "depends_on": ["manifest"]},
     {"id": "implement", "type": "action", "description": "Apply the approved manifest (irreversible writes).",
-     "irreversible": true, "requires_approval": true, "rollback": "git revert the implementation commit",
+     "irreversible": true, "requires_approval": true, "rollback": "delete the files the approved manifest lists; any version-control write awaits the owner order",
      "on_failure": "escalate", "max_retries": 0, "depends_on": ["human-gate"]},
     {"id": "self-review", "type": "check", "description": "Audit the diff against the manifest; emit a handoff report.",
      "irreversible": false, "requires_approval": false, "rollback": null,
@@ -287,6 +300,8 @@ is the machine-readable definition; validate it any time with:
   sets requires_approval and defines a rollback (rules R1, R2).
 - Every action step declares on_failure; retry policies set max_retries >= 1
   (rule R4). A top-level escalation object is defined (rule R3).
+- The work classes (`context/work-classes.md`) and the operating envelope
+  (`context/operating-envelope.md`) bound every step of this workflow.
 - All depends_on references exist, the graph is acyclic (rule R5), and the
   final step is a type=check self-review (rule R6).
 """
@@ -302,12 +317,34 @@ FILE_TEMPLATES = (
     ("workflows/example-workflow.md", WORKFLOW_MD),
 )
 
+ASSET_FILES = (
+    ("MANIFEST.md", "ecosystem-manifest-template.md"),
+    ("HANDOFF.md", "ecosystem-handoff-template.md"),
+    ("context/operating-envelope.md", "operating-envelope-template.md"),
+    ("context/work-classes.md", "work-classes-pack-template.md"),
+)
+
+ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
+
+KEEP_FILES = ("MANIFEST.md", "HANDOFF.md")
+
 PILLAR_NAMES = ("context", "skills", "agents", "workflows")
 
 
-def build_files(name):
-    """Return an ordered list of (relative_path, rendered_content) pairs."""
-    return [(rel, template.replace("__NAME__", name)) for rel, template in FILE_TEMPLATES]
+def build_files(name, selected=None):
+    """Return an ordered list of (relative_path, rendered_content) pairs.
+
+    Raises OSError when a needed asset template cannot be read.
+    """
+    files = [(rel, template.replace("__NAME__", name)) for rel, template in FILE_TEMPLATES]
+    for rel, asset in ASSET_FILES:
+        if selected is not None and "/" in rel and rel.split("/", 1)[0] not in selected:
+            continue
+        text = (ASSETS_DIR / asset).read_bytes().decode("utf-8")
+        files.append((rel, text.replace("__NAME__", name)))
+    order = ["README.md", "MANIFEST.md", "HANDOFF.md"]
+    files.sort(key=lambda item: (order.index(item[0]) if item[0] in order else 3))
+    return files
 
 
 def tree_lines(rel_paths, root_label):
@@ -362,7 +399,8 @@ def build_parser():
                              "context,skills,agents,workflows (default: all four; "
                              "the root README.md is always created)")
     parser.add_argument("--dry-run", action="store_true", help="Print the file tree without writing anything")
-    parser.add_argument("--force", action="store_true", help="Overwrite the target directory if it already exists")
+    parser.add_argument("--force", action="store_true", help="Rewrite files in an existing target directory, except an existing "
+                             "MANIFEST.md or HANDOFF.md, which are kept byte for byte")
     parser.add_argument("--json", action="store_true", help="Emit a machine-readable JSON result instead of the ASCII tree")
     return parser
 
@@ -391,8 +429,19 @@ def main(argv=None):
               file=sys.stderr)
         return 1
 
-    files = [(rel, content) for rel, content in build_files(args.name)
+    try:
+        built = build_files(args.name, selected)
+    except (OSError, UnicodeDecodeError) as exc:
+        print("error: cannot read a template under %s: %s"
+              % (ASSETS_DIR, str(exc).encode("ascii", "replace").decode("ascii")),
+              file=sys.stderr)
+        return 1
+    files = [(rel, content) for rel, content in built
              if "/" not in rel or rel.split("/", 1)[0] in selected]
+    kept = []
+    if args.force:
+        kept = [rel for rel, _ in files if rel in KEEP_FILES and (root / rel).exists()]
+    files = [(rel, content) for rel, content in files if rel not in kept]
     created = [rel for rel, _ in files]
 
     if not args.dry_run:
@@ -400,7 +449,7 @@ def main(argv=None):
             for rel, content in files:
                 path = root / rel
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(content, encoding="utf-8")
+                path.write_bytes(content.encode("utf-8"))
         except OSError as exc:
             print("error: failed to write scaffold: %s" % exc, file=sys.stderr)
             return 1
@@ -411,12 +460,15 @@ def main(argv=None):
 
     header = "Dry run: would create" if args.dry_run else "Created"
     print("%s %d files under %s" % (header, len(created), root))
+    for rel in kept:
+        print("Kept (existing, not overwritten): %s" % rel)
     print()
     for line in tree_lines(created, args.name):
         print(line)
     print()
     print("Next steps:")
-    print("  1. Edit context/architecture.md and context/boundaries.md for your system.")
+    print("  1. Edit context/architecture.md and context/boundaries.md for your system;")
+    print("     fill MANIFEST.md, HANDOFF.md, context/operating-envelope.md and context/work-classes.md.")
     print("  2. Adapt agents/example-agent.md, then audit it: python loop_auditor.py <file>")
     print("  3. Validate the workflow: python hitl_gate_validator.py workflows/example-workflow.md")
     return 0
