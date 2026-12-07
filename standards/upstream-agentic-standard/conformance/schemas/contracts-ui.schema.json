@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentic-config-hub.local/schemas/upstream/contracts-ui.schema.json",
+  "title": "Upstream API, Event, and UX Screen Contracts",
+  "type": "object",
+  "required": ["api_operations", "event_contracts", "ux_screens"],
+  "properties": {
+    "api_operations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "method",
+          "route",
+          "mutating",
+          "command_or_query",
+          "permission",
+          "req_ids",
+          "rule_ids",
+          "fsm_transition_ids",
+          "request_fields",
+          "response_fields",
+          "error_codes"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^OP-[A-Z0-9-]+$" },
+          "method": { "type": "string", "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"] },
+          "route": { "type": "string", "minLength": 1 },
+          "mutating": { "type": "boolean" },
+          "command_or_query": { "type": "string", "minLength": 1 },
+          "permission": { "type": "string" },
+          "req_ids": { "type": "array", "items": { "type": "string" } },
+          "rule_ids": { "type": "array", "items": { "type": "string" } },
+          "fsm_transition_ids": { "type": "array", "items": { "type": "string" } },
+          "request_fields": { "type": "array", "items": { "type": "string" } },
+          "response_fields": { "type": "array", "items": { "type": "string" } },
+          "error_codes": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "event_contracts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "producer_entity_id", "payload_fields", "consumers"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^EVT-[A-Z0-9-]+$" },
+          "name": { "type": "string", "minLength": 1 },
+          "producer_entity_id": { "type": "string" },
+          "payload_fields": { "type": "array", "items": { "type": "string" } },
+          "consumers": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "ux_screens": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "route",
+          "archetype",
+          "archetype_rationale",
+          "mandatory_states",
+          "actions",
+          "design_system_gap"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^UI-[A-Z0-9-]+$" },
+          "route": { "type": "string", "minLength": 1 },
+          "archetype": {
+            "type": "string",
+            "enum": [
+              "crud_list",
+              "crud_admin",
+              "reconciliation_workbench",
+              "approval_inbox",
+              "wizard",
+              "master_detail",
+              "audited_viewer",
+              "dashboard"
+            ]
+          },
+          "archetype_rationale": { "type": "string", "minLength": 1 },
+          "mandatory_states": { "type": "array", "items": { "type": "string" } },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "label",
+                "mutating",
+                "operation_id",
+                "allowed_fsm_states",
+                "permission",
+                "allowed_in_aggregated_view"
+              ],
+              "properties": {
+                "id": { "type": "string", "minLength": 1 },
+                "label": { "type": "string", "minLength": 1 },
+                "mutating": { "type": "boolean" },
+                "operation_id": { "type": "string", "minLength": 1 },
+                "allowed_fsm_states": { "type": "array", "items": { "type": "string" } },
+                "permission": { "type": "string" },
+                "allowed_in_aggregated_view": { "type": "boolean" },
+                "pickers": { "type": "array", "items": { "type": "string" } },
+                "confirmation_required": { "type": "boolean" }
+              }
+            }
+          },
+          "pickers": { "type": "array", "items": { "type": "string" } },
+          "form_validations": { "type": "array", "items": { "type": "string" } },
+          "design_system_gap": {
+            "type": "object",
+            "required": ["has_gap", "proposal_required", "notes"],
+            "properties": {
+              "has_gap": { "type": "boolean" },
+              "proposal_required": { "type": "boolean" },
+              "notes": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

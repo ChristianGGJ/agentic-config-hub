@@ -14,6 +14,7 @@ This guide explains how to use the standards library for consistent quality acro
 5. **security/** - Secret detection, dependency security, input validation
 6. **spec-lifecycle.md** - How a work-item spec moves from open to exited, and when it may be purged
 7. **ecosystem-standard.md** - The files and packs every generated ecosystem carries (manifest, handoff, operating envelope, work classes)
+8. **upstream-agentic-standard/** - Normative pre-development planning, domain modeling, FSM, UX/API contracts, AI-DoR, and conformance schemas
 
 ## When to Reference Standards
 
@@ -178,6 +179,6 @@ cat standards/git/git-workflow-standards.md
 
 ---
 
-**Last Updated:** November 5, 2025
-**Standards Count:** 7 standards (5 folders, `spec-lifecycle.md` and `ecosystem-standard.md`)
+**Last Updated:** 2026-12-07
+**Standards Count:** 8 standards (5 folders, `spec-lifecycle.md`, `ecosystem-standard.md`, `upstream-agentic-standard/`)
 **Enforcement:** Required for all skills and agents

@@ -1,0 +1,205 @@
+{
+  "expected_errors": ["DOMAIN_WRITE_OWNER_COLLISION"],
+  "schema_version": "1.0.0",
+  "package_id": "DP-CONI-INVALID-OWNER",
+  "title": "Invalid Fixture: Multi-Aggregate Write Ownership Collision (R-44)",
+  "scale": "module_anchor",
+  "work_class": "L",
+  "profile": "enterprise-erp",
+  "target_ecosystem": "consede-erp",
+  "resume_test": {
+    "resumable_from_request_and_diff": false,
+    "high_risk_items": ["cross_module_contracts"],
+    "rationale": "Negative fixture replicating Disbursement.ClearReviewMark vs ResultadoDelCruce R-44 collision."
+  },
+  "original_request": {
+    "l1_id": "L1",
+    "date": "2026-12-07",
+    "channel": "chat",
+    "verbatim": "Prevent Disbursements and Reconciliations from mutating the same review mark.",
+    "amendments": []
+  },
+  "as_is_inventory": [
+    { "id": "ASIS-001", "path": "planning/upstream-ai-standard/scope.md", "line": 34, "summary": "R-44 collision documented." }
+  ],
+  "hot_spots": [],
+  "spikes": [],
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "source_quote_id": "L1",
+      "ears_text": "WHEN reconciliation executes THE SYSTEM SHALL track review mark ownership safely.",
+      "priority": "MUST"
+    }
+  ],
+  "out_of_scope": [],
+  "business_flows": [
+    {
+      "id": "FL-001",
+      "title": "Update review mark",
+      "actors": ["Treasury Analyst"],
+      "commands": ["ConfirmMatch"],
+      "domain_events": ["MatchConfirmed"],
+      "main_steps": ["Confirm match"],
+      "origen": "gathered"
+    }
+  ],
+  "business_rules": [
+    {
+      "id": "BR-001",
+      "description": "Only one bounded owner may mutate ReviewMark.",
+      "req_ids": ["REQ-001"]
+    }
+  ],
+  "pbi_drafts": [
+    {
+      "id": "PBI-CONE-01",
+      "title": "Protect review mark ownership",
+      "actor": "Treasury Analyst",
+      "want": "keep review marks consistent",
+      "so_that": "reconciliation outcomes are never erased",
+      "why": "Avoid silent overwrite.",
+      "flow_ids": ["FL-001"],
+      "rule_ids": ["BR-001"],
+      "ac_ids": ["AC-001"]
+    }
+  ],
+  "domain_data_model": {
+    "ubiquitous_language": [
+      {
+        "term": "ReviewMark",
+        "definition": "Reconciliation review mark owned exclusively by Reconciliations.",
+        "owner_context": "Reconciliations"
+      }
+    ],
+    "context_map": [
+      {
+        "context": "Disbursements",
+        "relationship": "CustomerSupplier",
+        "ownership": "local",
+        "composition_strategy": "D_LocalJoin_And_Events"
+      }
+    ],
+    "entities": [
+      {
+        "id": "ENT-DISB",
+        "name": "Disbursement",
+        "role": "AggregateRoot",
+        "write_owner": "Disbursements",
+        "mutable_fields": [{ "field": "ReviewMark", "write_owner": "Disbursements" }],
+        "tenant_policy": "TenantAwareEntity",
+        "migration_class": "none",
+        "fields": [{ "name": "CompanyId", "logical_type": "int", "nullable": false, "constraints": ["gt_zero"], "cross_aggregate_strategy": "None" }],
+        "invariants": []
+      },
+      {
+        "id": "ENT-RECON",
+        "name": "ExpenseReconciliation",
+        "role": "AggregateRoot",
+        "write_owner": "Reconciliations",
+        "mutable_fields": [{ "field": "ReviewMark", "write_owner": "Reconciliations" }],
+        "tenant_policy": "TenantAwareEntity",
+        "migration_class": "additive",
+        "fields": [{ "name": "CompanyId", "logical_type": "int", "nullable": false, "constraints": ["gt_zero"], "cross_aggregate_strategy": "None" }],
+        "invariants": [{ "id": "INV-001", "rule_id": "BR-001", "expression": "unique owner", "write_owner": "Reconciliations" }]
+      }
+    ]
+  },
+  "state_machines": [],
+  "contracts_and_ui": {
+    "api_operations": [
+      {
+        "id": "OP-CONI-CONFIRM",
+        "method": "POST",
+        "route": "/erp/reconciliations/expense/confirm",
+        "mutating": true,
+        "command_or_query": "ConfirmCommand",
+        "permission": "Confirm-Reconciliation",
+        "req_ids": ["REQ-001"],
+        "rule_ids": ["BR-001"],
+        "fsm_transition_ids": [],
+        "request_fields": ["Id"],
+        "response_fields": ["Status"],
+        "error_codes": ["ERR_OWNER"]
+      }
+    ],
+    "event_contracts": [],
+    "ux_screens": [
+      {
+        "id": "UI-CONE-WORKBENCH",
+        "route": "/reconciliations/expense",
+        "archetype": "reconciliation_workbench",
+        "archetype_rationale": "Workbench view.",
+        "mandatory_states": ["loading", "empty", "error", "read_only", "aggregated_view_readonly"],
+        "actions": [
+          {
+            "id": "ACT-CONFIRM",
+            "label": "Confirm",
+            "mutating": true,
+            "operation_id": "OP-CONI-CONFIRM",
+            "allowed_fsm_states": [],
+            "permission": "Confirm-Reconciliation",
+            "allowed_in_aggregated_view": false
+          }
+        ],
+        "design_system_gap": { "has_gap": false, "proposal_required": false, "notes": "" }
+      }
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "kind": "happy_path",
+      "given": "Pending item",
+      "when": "Confirmed",
+      "then": "Updated",
+      "req_ids": ["REQ-001"],
+      "rule_ids": ["BR-001"]
+    }
+  ],
+  "adrs": [
+    {
+      "id": "ADR-CONE-001",
+      "title": "Isolate ReviewMark ownership under Reconciliations",
+      "status": "proposed",
+      "context": "Disbursements and Reconciliations both interact with review marks.",
+      "decision": "Reconciliations exclusively mutates ReviewMark; Disbursements emits events.",
+      "alternatives": [
+        "Allow both modules to update ReviewMark",
+        "Assign exclusive write ownership to Reconciliations"
+      ],
+      "consequences": ["Prevents R-44 silent overwrites"]
+    }
+  ],
+  "operating_envelope": {
+    "design_assumptions": ["Normal load"],
+    "out_of_envelope_signals": ["Collision"],
+    "minimal_risk_condition": "Halt",
+    "fitness_patterns": [
+      {
+        "element": "ExpenseReconciliation aggregate",
+        "rationale": "Preserves single write-owner boundary across Disbursements and Reconciliations.",
+        "criterion": "Unique write_owner per mutable field."
+      }
+    ]
+  },
+  "slices": [
+    {
+      "id": "SL-001",
+      "title": "Ownership slice",
+      "work_class": "L",
+      "depends_on": [],
+      "pbi_id": "PBI-CONE-01",
+      "req_ids": ["REQ-001"],
+      "entity_ids": ["ENT-RECON"],
+      "operation_ids": ["OP-CONI-CONFIRM"],
+      "screen_ids": ["UI-CONE-WORKBENCH"],
+      "ac_ids": ["AC-001"]
+    }
+  ],
+  "closure_targets": [
+    { "source_id": "REQ-001", "home_type": "automated_test", "pointer": "tests/OwnershipTests.cs" },
+    { "source_id": "BR-001", "home_type": "automated_test", "pointer": "tests/OwnershipTests.cs" },
+    { "source_id": "INV-001", "home_type": "automated_test", "pointer": "tests/OwnershipTests.cs" }
+  ]
+}

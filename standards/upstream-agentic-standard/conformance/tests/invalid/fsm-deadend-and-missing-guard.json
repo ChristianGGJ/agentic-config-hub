@@ -1,0 +1,200 @@
+{
+  "expected_errors": [
+    "FSM_UNREACHABLE_STATE",
+    "FSM_DEAD_END",
+    "FSM_TRANSITION_INCOMPLETE",
+    "FSM_PROHIBITED_UNTESTED"
+  ],
+  "schema_version": "1.0.0",
+  "package_id": "DP-CONI-INVALID-FSM",
+  "title": "Invalid Fixture: FSM Graph Defects",
+  "scale": "pre_us_loop",
+  "work_class": "M",
+  "profile": "enterprise-erp",
+  "target_ecosystem": "consede-erp",
+  "resume_test": {
+    "resumable_from_request_and_diff": false,
+    "high_risk_items": ["data_schema_or_irreversible"],
+    "rationale": "Negative fixture testing unreachable states, non-terminal dead ends, incomplete transitions, and untested prohibited transitions."
+  },
+  "original_request": {
+    "l1_id": "L1",
+    "date": "2026-12-07",
+    "channel": "chat",
+    "verbatim": "Model reconciliation states safely.",
+    "amendments": []
+  },
+  "as_is_inventory": [
+    { "id": "ASIS-001", "path": "src/1. Domain/Erp.Domain/Modules/Reconciliations", "line": 1, "summary": "Target module." }
+  ],
+  "hot_spots": [],
+  "spikes": [],
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "source_quote_id": "L1",
+      "ears_text": "WHEN analyst confirms match THE SYSTEM SHALL mark confirmed.",
+      "priority": "MUST"
+    }
+  ],
+  "out_of_scope": [],
+  "business_flows": [
+    {
+      "id": "FL-001",
+      "title": "Confirm match",
+      "actors": ["Treasury Analyst"],
+      "commands": ["ConfirmMatch"],
+      "domain_events": ["MatchConfirmed"],
+      "main_steps": ["Confirm match"],
+      "origen": "gathered"
+    }
+  ],
+  "business_rules": [
+    {
+      "id": "BR-001",
+      "description": "Tolerance <= 0.50 MXN.",
+      "req_ids": ["REQ-001"]
+    }
+  ],
+  "pbi_drafts": [
+    {
+      "id": "PBI-CONI-01",
+      "title": "Confirm match",
+      "actor": "Treasury Analyst",
+      "want": "confirm a match",
+      "so_that": "balances update",
+      "why": "Accuracy.",
+      "flow_ids": ["FL-001"],
+      "rule_ids": ["BR-001"],
+      "ac_ids": ["AC-001"]
+    }
+  ],
+  "domain_data_model": {
+    "ubiquitous_language": [],
+    "context_map": [],
+    "entities": [
+      {
+        "id": "ENT-RECON",
+        "name": "IncomeReconciliation",
+        "role": "AggregateRoot",
+        "write_owner": "Reconciliations",
+        "mutable_fields": [{ "field": "ResultStatus", "write_owner": "Reconciliations" }],
+        "tenant_policy": "TenantAwareEntity",
+        "migration_class": "additive",
+        "fields": [{ "name": "CompanyId", "logical_type": "int", "nullable": false, "constraints": ["gt_zero"], "cross_aggregate_strategy": "None" }],
+        "invariants": [{ "id": "INV-001", "rule_id": "BR-001", "expression": "delta <= 0.50", "write_owner": "Reconciliations" }]
+      }
+    ]
+  },
+  "state_machines": [
+    {
+      "id": "FSM-CONI-01",
+      "entity_id": "ENT-RECON",
+      "initial_state": "Draft",
+      "states": [
+        { "name": "Draft", "terminal": false },
+        { "name": "PendingAudit", "terminal": false },
+        { "name": "OrphanState", "terminal": true }
+      ],
+      "transitions": [
+        {
+          "id": "TR-001",
+          "from": "Draft",
+          "to": "PendingAudit",
+          "event": "ConfirmMatch",
+          "guard": "",
+          "actor": "Treasury Analyst",
+          "permission": "",
+          "effects": [],
+          "rule_ids": ["BR-001"],
+          "cascade_target": null
+        }
+      ],
+      "prohibited_transitions": [
+        {
+          "from": "PendingAudit",
+          "to": "Draft",
+          "reason": "Cannot revert to Draft directly.",
+          "negative_ac_id": ""
+        }
+      ]
+    }
+  ],
+  "contracts_and_ui": {
+    "api_operations": [
+      {
+        "id": "OP-CONI-CONFIRM",
+        "method": "POST",
+        "route": "/erp/reconciliations/income/confirm",
+        "mutating": true,
+        "command_or_query": "ConfirmCommand",
+        "permission": "Confirm-Reconciliation",
+        "req_ids": ["REQ-001"],
+        "rule_ids": ["BR-001"],
+        "fsm_transition_ids": ["TR-001"],
+        "request_fields": ["Id"],
+        "response_fields": ["Status"],
+        "error_codes": ["ERR_TOLERANCE"]
+      }
+    ],
+    "event_contracts": [],
+    "ux_screens": [
+      {
+        "id": "UI-CONI-WORKBENCH",
+        "route": "/reconciliations/income",
+        "archetype": "reconciliation_workbench",
+        "archetype_rationale": "Workbench view.",
+        "mandatory_states": ["loading", "empty", "error", "read_only", "aggregated_view_readonly"],
+        "actions": [
+          {
+            "id": "ACT-CONFIRM",
+            "label": "Confirm",
+            "mutating": true,
+            "operation_id": "OP-CONI-CONFIRM",
+            "allowed_fsm_states": ["Draft"],
+            "permission": "Confirm-Reconciliation",
+            "allowed_in_aggregated_view": false
+          }
+        ],
+        "design_system_gap": { "has_gap": false, "proposal_required": false, "notes": "" }
+      }
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "kind": "happy_path",
+      "given": "Draft match",
+      "when": "Confirmed",
+      "then": "PendingAudit",
+      "req_ids": ["REQ-001"],
+      "rule_ids": ["BR-001"]
+    }
+  ],
+  "adrs": [],
+  "operating_envelope": {
+    "design_assumptions": ["Normal load"],
+    "out_of_envelope_signals": ["Latency > 2s"],
+    "minimal_risk_condition": "Halt",
+    "fitness_patterns": []
+  },
+  "slices": [
+    {
+      "id": "SL-001",
+      "title": "Confirm slice",
+      "work_class": "M",
+      "depends_on": [],
+      "pbi_id": "PBI-CONI-01",
+      "req_ids": ["REQ-001"],
+      "entity_ids": ["ENT-RECON"],
+      "operation_ids": ["OP-CONI-CONFIRM"],
+      "screen_ids": ["UI-CONI-WORKBENCH"],
+      "ac_ids": ["AC-001"]
+    }
+  ],
+  "closure_targets": [
+    { "source_id": "REQ-001", "home_type": "automated_test", "pointer": "tests/ConfirmTests.cs" },
+    { "source_id": "BR-001", "home_type": "automated_test", "pointer": "tests/ConfirmTests.cs" },
+    { "source_id": "INV-001", "home_type": "automated_test", "pointer": "tests/ConfirmTests.cs" }
+  ]
+}

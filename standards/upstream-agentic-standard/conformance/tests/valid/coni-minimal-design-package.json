@@ -1,0 +1,419 @@
+{
+  "schema_version": "1.0.0",
+  "package_id": "DP-CONI-001",
+  "title": "CONI Income Reconciliation Minimal Design Package",
+  "scale": "pre_us_loop",
+  "work_class": "L",
+  "profile": "enterprise-erp",
+  "target_ecosystem": "consede-erp",
+  "resume_test": {
+    "resumable_from_request_and_diff": false,
+    "high_risk_items": [
+      "data_schema_or_irreversible",
+      "security_permissions_tenancy",
+      "cross_module_contracts"
+    ],
+    "rationale": "Introduces reconciliation state lifecycle, multi-tenant workbench actions, and cross-aggregate invariants over Banking and Invoices."
+  },
+  "original_request": {
+    "l1_id": "L1",
+    "date": "2026-12-07",
+    "channel": "chat",
+    "verbatim": "Model income reconciliation matching bank credit movements against issued invoices with audited reversal and multi-tenant isolation.",
+    "amendments": []
+  },
+  "as_is_inventory": [
+    {
+      "id": "ASIS-001",
+      "path": "ecosystems/_local/consede-erp/agentic/context/project-dictionary.md",
+      "line": 1,
+      "summary": "BankMovement and Invoice aggregates exist; Reconciliation owns matching result records."
+    }
+  ],
+  "hot_spots": [
+    {
+      "id": "HS-001",
+      "question": "What rounding tolerance applies on N:M bank credit vs invoice matches?",
+      "owner": "Treasury Lead",
+      "severity": "NON_BLOCKING",
+      "status": "RESOLVED",
+      "resolution": "Maximum 0.50 MXN tolerance documented in BR-001."
+    }
+  ],
+  "spikes": [
+    {
+      "exp_id": "EXP-001",
+      "obs_id": "OBS-001",
+      "mode": "throwaway_code_spike",
+      "question": "Verify decimal rounding stability across N:M credit allocations.",
+      "budget": "15 turns / 30 min",
+      "finding": "Per-allocation rounding prevents 0.01 aggregate drift.",
+      "code_discarded": true,
+      "gate_ref": "GATE-SPIKE-001 (owner 2026-12-07)"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "source_quote_id": "L1",
+      "ears_text": "WHEN a treasury analyst confirms a bank credit match against issued invoices THE SYSTEM SHALL record the confirmed reconciliation inside the active company scope.",
+      "priority": "MUST"
+    },
+    {
+      "id": "REQ-002",
+      "source_quote_id": "L1",
+      "ears_text": "WHEN a treasury analyst reverses a confirmed reconciliation THE SYSTEM SHALL release the matched amounts with an audit reason and forbid re-confirming the reversed record.",
+      "priority": "MUST"
+    }
+  ],
+  "out_of_scope": [
+    {
+      "id": "OOS-001",
+      "statement": "Automatic unattended matching without human confirmation.",
+      "reason": "Treasury requires explicit operator confirmation in v1."
+    }
+  ],
+  "business_flows": [
+    {
+      "id": "FL-001",
+      "title": "Confirm and optionally reverse an income reconciliation",
+      "actors": ["Treasury Analyst"],
+      "commands": ["ConfirmIncomeReconciliation", "ReverseIncomeReconciliation"],
+      "domain_events": ["IncomeReconciliationConfirmed", "IncomeReconciliationReversed"],
+      "policies": ["Tolerance cap 0.50 MXN"],
+      "main_steps": [
+        "Analyst selects one bank credit movement and one or more issued invoices.",
+        "Analyst confirms the match within tolerance.",
+        "System marks the reconciliation confirmed and updates pending balances."
+      ],
+      "alternate_flows": [
+        "Analyst reverses a confirmed reconciliation supplying a mandatory reason."
+      ],
+      "exception_flows": [
+        "Difference exceeds 0.50 MXN tolerance -> confirmation rejected."
+      ],
+      "origen": "gathered"
+    }
+  ],
+  "business_rules": [
+    {
+      "id": "BR-001",
+      "description": "Absolute difference between bank credit amount and sum of invoice allocations must not exceed 0.50 MXN.",
+      "req_ids": ["REQ-001"]
+    },
+    {
+      "id": "BR-002",
+      "description": "Reversing a confirmed reconciliation requires a non-empty audit reason and releases pending balances.",
+      "req_ids": ["REQ-002"]
+    }
+  ],
+  "pbi_drafts": [
+    {
+      "id": "PBI-CONI-01",
+      "title": "Confirm and reverse income reconciliation matches",
+      "actor": "Treasury Analyst",
+      "want": "confirm bank credit matches against issued invoices and reverse mistaken matches with a reason",
+      "so_that": "pending customer balances stay accurate for the active company",
+      "why": "Manual spreadsheet matching creates delays and unverified balances.",
+      "flow_ids": ["FL-001"],
+      "rule_ids": ["BR-001", "BR-002"],
+      "ac_ids": ["AC-001", "AC-002", "AC-003", "AC-004", "AC-005"]
+    }
+  ],
+  "domain_data_model": {
+    "ubiquitous_language": [
+      {
+        "term": "Income Reconciliation",
+        "definition": "Confirmed allocation pairing bank credit movements with issued invoices.",
+        "owner_context": "Reconciliations"
+      }
+    ],
+    "context_map": [
+      {
+        "context": "Banking",
+        "relationship": "CustomerSupplier",
+        "ownership": "local",
+        "composition_strategy": "D_LocalJoin_And_Events"
+      }
+    ],
+    "entities": [
+      {
+        "id": "ENT-RECON",
+        "name": "IncomeReconciliation",
+        "role": "AggregateRoot",
+        "write_owner": "Reconciliations",
+        "mutable_fields": [
+          { "field": "ResultStatus", "write_owner": "Reconciliations" },
+          { "field": "ReversalReason", "write_owner": "Reconciliations" }
+        ],
+        "tenant_policy": "TenantAwareEntity",
+        "migration_class": "additive",
+        "fields": [
+          { "name": "CompanyId", "logical_type": "int", "nullable": false, "constraints": ["gt_zero"], "cross_aggregate_strategy": "None" },
+          { "name": "ResultStatus", "logical_type": "enum", "nullable": false, "constraints": ["valid_enum"], "cross_aggregate_strategy": "None" },
+          { "name": "ReversalReason", "logical_type": "string", "nullable": true, "constraints": ["max_len_500"], "cross_aggregate_strategy": "None" }
+        ],
+        "invariants": [
+          {
+            "id": "INV-001",
+            "rule_id": "BR-001",
+            "expression": "abs(credit_amount - allocated_sum) <= 0.50",
+            "write_owner": "Reconciliations"
+          }
+        ]
+      }
+    ]
+  },
+  "state_machines": [
+    {
+      "id": "FSM-CONI-01",
+      "entity_id": "ENT-RECON",
+      "initial_state": "Draft",
+      "states": [
+        { "name": "Draft", "terminal": false },
+        { "name": "Confirmed", "terminal": false },
+        { "name": "Reversed", "terminal": true }
+      ],
+      "transitions": [
+        {
+          "id": "TR-001",
+          "from": "Draft",
+          "to": "Confirmed",
+          "event": "ConfirmMatch",
+          "guard": "tolerance <= 0.50 and active CompanyId > 0",
+          "actor": "Treasury Analyst",
+          "permission": "Confirm-Reconciliation",
+          "effects": ["Persist confirmed match", "Emit IncomeReconciliationConfirmed"],
+          "rule_ids": ["BR-001"],
+          "cascade_target": null
+        },
+        {
+          "id": "TR-002",
+          "from": "Confirmed",
+          "to": "Reversed",
+          "event": "ReverseMatch",
+          "guard": "non-empty reversal reason and active CompanyId > 0",
+          "actor": "Treasury Analyst",
+          "permission": "Reverse-Reconciliation",
+          "effects": ["Release invoice balances", "Emit IncomeReconciliationReversed"],
+          "rule_ids": ["BR-002"],
+          "cascade_target": null
+        }
+      ],
+      "prohibited_transitions": [
+        {
+          "from": "Reversed",
+          "to": "Confirmed",
+          "reason": "Reversed reconciliations are immutable audit records.",
+          "negative_ac_id": "AC-003"
+        }
+      ]
+    }
+  ],
+  "decision_tables": [
+    {
+      "id": "DT-001",
+      "rule_id": "BR-001",
+      "inputs": ["credit_amount", "allocated_sum"],
+      "rows": [
+        { "delta": "<= 0.50", "outcome": "ALLOW_CONFIRM" },
+        { "delta": "> 0.50", "outcome": "REJECT_TOLERANCE_EXCEEDED" }
+      ]
+    }
+  ],
+  "contracts_and_ui": {
+    "api_operations": [
+      {
+        "id": "OP-CONI-CONFIRM",
+        "method": "POST",
+        "route": "/erp/reconciliations/income/confirm",
+        "mutating": true,
+        "command_or_query": "ConfirmIncomeReconciliationCommand",
+        "permission": "Confirm-Reconciliation",
+        "req_ids": ["REQ-001"],
+        "rule_ids": ["BR-001"],
+        "fsm_transition_ids": ["TR-001"],
+        "request_fields": ["BankMovementId", "Allocations"],
+        "response_fields": ["ReconciliationId", "ResultStatus"],
+        "error_codes": ["TOLERANCE_EXCEEDED", "TENANT_REQUIRED"]
+      },
+      {
+        "id": "OP-CONI-REVERSE",
+        "method": "POST",
+        "route": "/erp/reconciliations/income/reverse",
+        "mutating": true,
+        "command_or_query": "ReverseIncomeReconciliationCommand",
+        "permission": "Reverse-Reconciliation",
+        "req_ids": ["REQ-002"],
+        "rule_ids": ["BR-002"],
+        "fsm_transition_ids": ["TR-002"],
+        "request_fields": ["ReconciliationId", "Reason"],
+        "response_fields": ["ReconciliationId", "ResultStatus"],
+        "error_codes": ["REASON_REQUIRED", "INVALID_TRANSITION"]
+      }
+    ],
+    "event_contracts": [
+      {
+        "id": "EVT-001",
+        "name": "IncomeReconciliationConfirmed",
+        "producer_entity_id": "ENT-RECON",
+        "payload_fields": ["CompanyId", "OccurredAt"],
+        "consumers": ["Invoices"]
+      },
+      {
+        "id": "EVT-002",
+        "name": "IncomeReconciliationReversed",
+        "producer_entity_id": "ENT-RECON",
+        "payload_fields": ["CompanyId", "ReconciliationId", "Reason", "OccurredAt"],
+        "consumers": ["Invoices"]
+      }
+    ],
+    "ux_screens": [
+      {
+        "id": "UI-CONI-WORKBENCH",
+        "route": "/reconciliations/income",
+        "archetype": "reconciliation_workbench",
+        "archetype_rationale": "Synchronized bank credit list and invoice allocation panels with live difference calculation cannot fit a generic CRUD table.",
+        "mandatory_states": [
+          "loading",
+          "empty",
+          "error",
+          "read_only",
+          "destructive_confirm",
+          "aggregated_view_readonly"
+        ],
+        "actions": [
+          {
+            "id": "ACT-CONFIRM",
+            "label": "Confirm Match",
+            "mutating": true,
+            "operation_id": "OP-CONI-CONFIRM",
+            "allowed_fsm_states": ["Draft"],
+            "permission": "Confirm-Reconciliation",
+            "allowed_in_aggregated_view": false,
+            "pickers": ["BankAccountPicker"],
+            "confirmation_required": false
+          },
+          {
+            "id": "ACT-REVERSE",
+            "label": "Reverse Match",
+            "mutating": true,
+            "operation_id": "OP-CONI-REVERSE",
+            "allowed_fsm_states": ["Confirmed"],
+            "permission": "Reverse-Reconciliation",
+            "allowed_in_aggregated_view": false,
+            "pickers": [],
+            "confirmation_required": true
+          }
+        ],
+        "pickers": ["BankAccountPicker"],
+        "form_validations": ["Reason is required before confirming reversal"],
+        "design_system_gap": {
+          "has_gap": false,
+          "proposal_required": false,
+          "notes": "Covered by existing split-pane tokens in design-system.md."
+        }
+      }
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "kind": "happy_path",
+      "given": "An unconfirmed income match within 0.50 MXN tolerance in an active company",
+      "when": "Treasury Analyst submits confirmation",
+      "then": "Match transitions Draft -> Confirmed and returns success",
+      "req_ids": ["REQ-001"],
+      "rule_ids": ["BR-001"]
+    },
+    {
+      "id": "AC-002",
+      "kind": "business_rule_rejection",
+      "given": "A reversal request with an empty reason",
+      "when": "Treasury Analyst submits reversal",
+      "then": "System rejects reversal and retains Confirmed state",
+      "req_ids": ["REQ-002"],
+      "rule_ids": ["BR-002"]
+    },
+    {
+      "id": "AC-003",
+      "kind": "illegal_transition",
+      "given": "An income reconciliation in Reversed state",
+      "when": "ConfirmMatch is attempted",
+      "then": "System rejects transition Reversed -> Confirmed",
+      "req_ids": ["REQ-002"],
+      "rule_ids": ["BR-002"]
+    },
+    {
+      "id": "AC-004",
+      "kind": "tenant_isolation",
+      "given": "Reconciliation belonging to Company A",
+      "when": "User from Company B attempts confirmation",
+      "then": "System denies access and preserves Company A state",
+      "req_ids": ["REQ-001"],
+      "rule_ids": ["BR-001"]
+    },
+    {
+      "id": "AC-005",
+      "kind": "ui_state",
+      "given": "User opens workbench in aggregated view (CompanyId = 0)",
+      "when": "Workbench renders",
+      "then": "Confirm and Reverse mutating actions are hidden/disabled",
+      "req_ids": ["REQ-001"],
+      "rule_ids": ["BR-001"]
+    }
+  ],
+  "adrs": [
+    {
+      "id": "ADR-CONI-001",
+      "title": "Reconciliations owns match result status without mutating Banking marks",
+      "status": "proposed",
+      "context": "Banking and Reconciliations interact around movement matching.",
+      "decision": "Reconciliations owns IncomeReconciliation.ResultStatus and emits events rather than writing foreign aggregate fields.",
+      "alternatives": [
+        "Write match status directly on BankMovement",
+        "Own IncomeReconciliation aggregate and emit domain events"
+      ],
+      "consequences": ["Eliminates cross-module write collisions"]
+    }
+  ],
+  "operating_envelope": {
+    "design_assumptions": [
+      "Up to 2000 unconfirmed bank movements loaded per filtered period."
+    ],
+    "out_of_envelope_signals": [
+      "Reconciliation query latency exceeds 2 seconds or requires unattended batch auto-posting."
+    ],
+    "minimal_risk_condition": "Halt batch posting, preserve Draft state, and escalate to Treasury Lead.",
+    "fitness_patterns": [
+      {
+        "element": "IncomeReconciliation aggregate",
+        "rationale": "Isolates matching invariants and reversal audit trail from Banking.",
+        "criterion": "Zero foreign write-owner fields mutated in Domain."
+      }
+    ]
+  },
+  "slices": [
+    {
+      "id": "SL-001",
+      "title": "CONI Confirm and Reverse Core Workbench",
+      "work_class": "L",
+      "depends_on": [],
+      "pbi_id": "PBI-CONI-01",
+      "req_ids": ["REQ-001", "REQ-002"],
+      "entity_ids": ["ENT-RECON"],
+      "operation_ids": ["OP-CONI-CONFIRM", "OP-CONI-REVERSE"],
+      "screen_ids": ["UI-CONI-WORKBENCH"],
+      "ac_ids": ["AC-001", "AC-002", "AC-003", "AC-004", "AC-005"],
+      "adr_ids": ["ADR-CONI-001"],
+      "requires_design_change_proposal": false
+    }
+  ],
+  "closure_targets": [
+    { "source_id": "REQ-001", "home_type": "automated_test", "pointer": "tests/Erp.Application.Tests/Features/Reconciliations/ConfirmTests.cs" },
+    { "source_id": "REQ-002", "home_type": "automated_test", "pointer": "tests/Erp.Application.Tests/Features/Reconciliations/ReverseTests.cs" },
+    { "source_id": "BR-001", "home_type": "automated_test", "pointer": "tests/Erp.Domain.Tests/Modules/Reconciliations/IncomeReconciliationTests.cs" },
+    { "source_id": "BR-002", "home_type": "adr", "pointer": "docs/modules/reconciliations/adr/CONI-001-ownership.md" },
+    { "source_id": "INV-001", "home_type": "context_pack", "pointer": "agentic/context/project-dictionary.md#Reconciliations" }
+  ]
+}

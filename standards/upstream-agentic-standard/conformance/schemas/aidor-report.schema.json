@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentic-config-hub.local/schemas/upstream/aidor-report.schema.json",
+  "title": "AI-DoR Deterministic Oracle Report",
+  "type": "object",
+  "required": [
+    "passed",
+    "package_id",
+    "package_sha256",
+    "work_class",
+    "profile",
+    "profile_sha256",
+    "checks_run",
+    "errors",
+    "warnings"
+  ],
+  "properties": {
+    "passed": { "type": "boolean" },
+    "package_id": { "type": "string" },
+    "package_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "work_class": { "type": "string" },
+    "profile": { "type": "string" },
+    "profile_sha256": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" },
+    "checks_run": { "type": "array", "items": { "type": "string" } },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "location", "message"],
+        "properties": {
+          "code": { "type": "string" },
+          "location": { "type": "string" },
+          "message": { "type": "string" }
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "location", "message"],
+        "properties": {
+          "code": { "type": "string" },
+          "location": { "type": "string" },
+          "message": { "type": "string" }
+        }
+      }
+    }
+  }
+}

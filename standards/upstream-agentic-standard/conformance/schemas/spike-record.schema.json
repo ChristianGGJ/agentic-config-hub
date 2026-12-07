@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentic-config-hub.local/schemas/upstream/spike-record.schema.json",
+  "title": "Exploratory Spike Record (EXP -> OBS)",
+  "type": "object",
+  "required": ["exp_id", "obs_id", "mode", "question", "budget", "finding", "code_discarded"],
+  "properties": {
+    "exp_id": { "type": "string", "pattern": "^EXP-[0-9]+$" },
+    "obs_id": { "type": "string", "pattern": "^OBS-[0-9]+$" },
+    "mode": { "type": "string", "enum": ["read_only_probe", "throwaway_code_spike"] },
+    "question": { "type": "string", "minLength": 1 },
+    "budget": { "type": "string", "minLength": 1 },
+    "finding": { "type": "string", "minLength": 1 },
+    "code_discarded": { "type": "boolean" },
+    "gate_ref": { "type": ["string", "null"] }
+  },
+  "if": {
+    "properties": { "mode": { "const": "throwaway_code_spike" } }
+  },
+  "then": {
+    "required": ["gate_ref"],
+    "properties": { "gate_ref": { "type": "string", "minLength": 1 } }
+  }
+}

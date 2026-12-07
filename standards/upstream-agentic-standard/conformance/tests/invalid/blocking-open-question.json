@@ -1,0 +1,170 @@
+{
+  "expected_errors": ["BLOCKING_OPEN_QUESTION", "UNCONFIRMED_BUSINESS_FLOW"],
+  "schema_version": "1.0.0",
+  "package_id": "DP-CONI-INVALID-OPEN",
+  "title": "Invalid Fixture: Unresolved Blocking Hot Spot and POR_DEFINIR Flow",
+  "scale": "pre_us_loop",
+  "work_class": "M",
+  "profile": "enterprise-erp",
+  "target_ecosystem": "consede-erp",
+  "resume_test": {
+    "resumable_from_request_and_diff": false,
+    "high_risk_items": ["data_schema_or_irreversible"],
+    "rationale": "Negative fixture verifying I-UP-01 zero silent invention blocking gate."
+  },
+  "original_request": {
+    "l1_id": "L1",
+    "date": "2026-12-07",
+    "channel": "chat",
+    "verbatim": "Support partial reconciliation across currencies.",
+    "amendments": []
+  },
+  "as_is_inventory": [
+    { "id": "ASIS-001", "path": "src/1. Domain/Erp.Domain/Modules/Reconciliations", "line": 1, "summary": "Target module." }
+  ],
+  "hot_spots": [
+    {
+      "id": "HS-001",
+      "question": "Which FX rate source governs USD bank movement vs MXN invoice?",
+      "owner": "Finance Director",
+      "severity": "BLOCKING",
+      "status": "POR_DEFINIR"
+    }
+  ],
+  "spikes": [],
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "source_quote_id": "L1",
+      "ears_text": "WHEN analyst reconciles cross-currency match THE SYSTEM SHALL apply approved FX rule.",
+      "priority": "MUST"
+    }
+  ],
+  "out_of_scope": [],
+  "business_flows": [
+    {
+      "id": "FL-001",
+      "title": "Cross-currency reconciliation flow",
+      "actors": ["Treasury Analyst"],
+      "commands": ["ConfirmMatch"],
+      "domain_events": ["MatchConfirmed"],
+      "main_steps": ["Select movement and invoice"],
+      "origen": "POR_DEFINIR"
+    }
+  ],
+  "business_rules": [
+    {
+      "id": "BR-001",
+      "description": "FX difference is booked per approved policy.",
+      "req_ids": ["REQ-001"]
+    }
+  ],
+  "pbi_drafts": [
+    {
+      "id": "PBI-CONI-FX",
+      "title": "Cross-currency matching",
+      "actor": "Treasury Analyst",
+      "want": "match USD bank credits to MXN invoices",
+      "so_that": "FX differences are transparent",
+      "why": "Treasury handles USD accounts.",
+      "flow_ids": ["FL-001"],
+      "rule_ids": ["BR-001"],
+      "ac_ids": ["AC-001"]
+    }
+  ],
+  "domain_data_model": {
+    "ubiquitous_language": [],
+    "context_map": [],
+    "entities": [
+      {
+        "id": "ENT-RECON",
+        "name": "IncomeReconciliation",
+        "role": "AggregateRoot",
+        "write_owner": "Reconciliations",
+        "mutable_fields": [{ "field": "ResultStatus", "write_owner": "Reconciliations" }],
+        "tenant_policy": "TenantAwareEntity",
+        "migration_class": "additive",
+        "fields": [{ "name": "CompanyId", "logical_type": "int", "nullable": false, "constraints": ["gt_zero"], "cross_aggregate_strategy": "None" }],
+        "invariants": [{ "id": "INV-001", "rule_id": "BR-001", "expression": "fx balanced", "write_owner": "Reconciliations" }]
+      }
+    ]
+  },
+  "state_machines": [],
+  "contracts_and_ui": {
+    "api_operations": [
+      {
+        "id": "OP-CONI-CONFIRM",
+        "method": "POST",
+        "route": "/erp/reconciliations/income/confirm",
+        "mutating": true,
+        "command_or_query": "ConfirmCommand",
+        "permission": "Confirm-Reconciliation",
+        "req_ids": ["REQ-001"],
+        "rule_ids": ["BR-001"],
+        "fsm_transition_ids": [],
+        "request_fields": ["Id"],
+        "response_fields": ["Status"],
+        "error_codes": ["ERR_FX"]
+      }
+    ],
+    "event_contracts": [],
+    "ux_screens": [
+      {
+        "id": "UI-CONI-WORKBENCH",
+        "route": "/reconciliations/income",
+        "archetype": "reconciliation_workbench",
+        "archetype_rationale": "Workbench view.",
+        "mandatory_states": ["loading", "empty", "error", "read_only", "aggregated_view_readonly"],
+        "actions": [
+          {
+            "id": "ACT-CONFIRM",
+            "label": "Confirm",
+            "mutating": true,
+            "operation_id": "OP-CONI-CONFIRM",
+            "allowed_fsm_states": [],
+            "permission": "Confirm-Reconciliation",
+            "allowed_in_aggregated_view": false
+          }
+        ],
+        "design_system_gap": { "has_gap": false, "proposal_required": false, "notes": "" }
+      }
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "kind": "happy_path",
+      "given": "Pending USD/MXN match",
+      "when": "Confirmed",
+      "then": "Saved",
+      "req_ids": ["REQ-001"],
+      "rule_ids": ["BR-001"]
+    }
+  ],
+  "adrs": [],
+  "operating_envelope": {
+    "design_assumptions": ["Single base currency"],
+    "out_of_envelope_signals": ["Unresolved FX rule"],
+    "minimal_risk_condition": "Halt until Finance resolves HS-001",
+    "fitness_patterns": []
+  },
+  "slices": [
+    {
+      "id": "SL-001",
+      "title": "FX slice",
+      "work_class": "M",
+      "depends_on": [],
+      "pbi_id": "PBI-CONI-FX",
+      "req_ids": ["REQ-001"],
+      "entity_ids": ["ENT-RECON"],
+      "operation_ids": ["OP-CONI-CONFIRM"],
+      "screen_ids": ["UI-CONI-WORKBENCH"],
+      "ac_ids": ["AC-001"]
+    }
+  ],
+  "closure_targets": [
+    { "source_id": "REQ-001", "home_type": "automated_test", "pointer": "tests/FxTests.cs" },
+    { "source_id": "BR-001", "home_type": "automated_test", "pointer": "tests/FxTests.cs" },
+    { "source_id": "INV-001", "home_type": "automated_test", "pointer": "tests/FxTests.cs" }
+  ]
+}

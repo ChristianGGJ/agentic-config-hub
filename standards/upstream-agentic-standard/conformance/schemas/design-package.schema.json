@@ -1,0 +1,314 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentic-config-hub.local/schemas/upstream/design-package.schema.json",
+  "title": "Upstream Design Package",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema_version",
+    "package_id",
+    "title",
+    "scale",
+    "work_class",
+    "profile",
+    "target_ecosystem",
+    "resume_test",
+    "original_request",
+    "as_is_inventory",
+    "hot_spots",
+    "spikes",
+    "requirements",
+    "out_of_scope",
+    "business_flows",
+    "business_rules",
+    "pbi_drafts",
+    "domain_data_model",
+    "state_machines",
+    "contracts_and_ui",
+    "acceptance_criteria",
+    "adrs",
+    "slices",
+    "closure_targets"
+  ],
+  "if": {
+    "properties": { "work_class": { "enum": ["L", "IRREVERSIBLE"] } }
+  },
+  "then": {
+    "required": ["operating_envelope"]
+  },
+  "properties": {
+    "schema_version": { "type": "string", "minLength": 1 },
+    "package_id": { "type": "string", "pattern": "^DP-[A-Z0-9-]+$" },
+    "title": { "type": "string", "minLength": 1 },
+    "scale": { "type": "string", "enum": ["module_anchor", "pre_us_loop"] },
+    "work_class": { "type": "string", "enum": ["S", "M", "L", "IRREVERSIBLE"] },
+    "profile": { "type": "string", "minLength": 1 },
+    "target_ecosystem": { "type": "string", "minLength": 1 },
+    "expected_errors": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "resume_test": {
+      "type": "object",
+      "required": ["resumable_from_request_and_diff", "high_risk_items", "rationale"],
+      "properties": {
+        "resumable_from_request_and_diff": { "type": "boolean" },
+        "high_risk_items": { "type": "array", "items": { "type": "string" } },
+        "rationale": { "type": "string", "minLength": 1 }
+      }
+    },
+    "original_request": {
+      "type": "object",
+      "required": ["l1_id", "date", "channel", "verbatim", "amendments"],
+      "properties": {
+        "l1_id": { "type": "string", "pattern": "^L1$" },
+        "date": { "type": "string", "minLength": 10 },
+        "channel": { "type": "string", "minLength": 1 },
+        "verbatim": { "type": "string", "minLength": 1 },
+        "amendments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "date", "channel", "verbatim"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^L([2-9]|[1-9][0-9]+)$" },
+              "date": { "type": "string", "minLength": 10 },
+              "channel": { "type": "string", "minLength": 1 },
+              "verbatim": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "as_is_inventory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "path", "line", "summary"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "path": { "type": "string", "minLength": 1 },
+          "line": { "type": "integer", "minimum": 1 },
+          "summary": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "hot_spots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "question", "owner", "severity", "status"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^HS-[0-9]+$" },
+          "question": { "type": "string", "minLength": 1 },
+          "owner": { "type": "string", "minLength": 1 },
+          "severity": { "type": "string", "enum": ["BLOCKING", "NON_BLOCKING"] },
+          "status": { "type": "string", "enum": ["POR_DEFINIR", "RESOLVED", "DEFERRED"] },
+          "resolution": { "type": "string" }
+        },
+        "if": {
+          "properties": { "severity": { "const": "BLOCKING" } }
+        },
+        "then": {
+          "properties": { "status": { "not": { "const": "DEFERRED" } } }
+        }
+      }
+    },
+    "spikes": {
+      "type": "array",
+      "items": { "$ref": "spike-record.schema.json" }
+    },
+    "requirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "source_quote_id", "ears_text", "priority"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^REQ-[0-9]+$" },
+          "source_quote_id": { "type": "string", "pattern": "^L[0-9]+$" },
+          "ears_text": { "type": "string", "minLength": 1 },
+          "priority": { "type": "string", "enum": ["MUST", "SHOULD", "MAY"] }
+        }
+      }
+    },
+    "out_of_scope": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "statement", "reason"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^OOS-[0-9]+$" },
+          "statement": { "type": "string", "minLength": 1 },
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "business_flows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "actors", "commands", "domain_events", "main_steps", "origen"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^FL-[0-9]+$" },
+          "title": { "type": "string", "minLength": 1 },
+          "actors": { "type": "array", "items": { "type": "string" } },
+          "commands": { "type": "array", "items": { "type": "string" } },
+          "domain_events": { "type": "array", "items": { "type": "string" } },
+          "policies": { "type": "array", "items": { "type": "string" } },
+          "main_steps": { "type": "array", "items": { "type": "string" } },
+          "alternate_flows": { "type": "array", "items": { "type": "string" } },
+          "exception_flows": { "type": "array", "items": { "type": "string" } },
+          "origen": { "type": "string", "enum": ["gathered", "proposed_validated", "POR_DEFINIR"] }
+        }
+      }
+    },
+    "business_rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "description", "req_ids"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^BR-[0-9]+$" },
+          "description": { "type": "string", "minLength": 1 },
+          "req_ids": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "pbi_drafts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "actor", "want", "so_that", "why", "flow_ids", "rule_ids", "ac_ids"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^PBI-[A-Z0-9-]+$" },
+          "title": { "type": "string", "minLength": 1 },
+          "actor": { "type": "string", "minLength": 1 },
+          "want": { "type": "string", "minLength": 1 },
+          "so_that": { "type": "string", "minLength": 1 },
+          "why": { "type": "string", "minLength": 1 },
+          "flow_ids": { "type": "array", "items": { "type": "string" } },
+          "rule_ids": { "type": "array", "items": { "type": "string" } },
+          "ac_ids": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "domain_data_model": { "$ref": "domain-data-model.schema.json" },
+    "state_machines": {
+      "type": "array",
+      "items": { "$ref": "state-machine.schema.json" }
+    },
+    "decision_tables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "rule_id", "inputs", "rows"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^DT-[0-9]+$" },
+          "rule_id": { "type": "string" },
+          "inputs": { "type": "array", "items": { "type": "string" } },
+          "rows": { "type": "array", "items": { "type": "object" } }
+        }
+      }
+    },
+    "contracts_and_ui": { "$ref": "contracts-ui.schema.json" },
+    "acceptance_criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "given", "when", "then", "req_ids", "rule_ids"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^AC-[0-9]+$" },
+          "kind": {
+            "type": "string",
+            "enum": ["happy_path", "business_rule_rejection", "illegal_transition", "tenant_isolation", "ui_state"]
+          },
+          "given": { "type": "string", "minLength": 1 },
+          "when": { "type": "string", "minLength": 1 },
+          "then": { "type": "string", "minLength": 1 },
+          "req_ids": { "type": "array", "items": { "type": "string" } },
+          "rule_ids": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "adrs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "status", "context", "decision", "alternatives", "consequences"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^ADR-[A-Z0-9-]+$" },
+          "title": { "type": "string", "minLength": 1 },
+          "status": { "type": "string", "enum": ["proposed", "accepted", "superseded"] },
+          "context": { "type": "string", "minLength": 1 },
+          "decision": { "type": "string", "minLength": 1 },
+          "alternatives": { "type": "array", "items": { "type": "string" }, "minItems": 2 },
+          "consequences": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "operating_envelope": {
+      "type": "object",
+      "required": ["design_assumptions", "out_of_envelope_signals", "minimal_risk_condition", "fitness_patterns"],
+      "properties": {
+        "design_assumptions": { "type": "array", "items": { "type": "string" } },
+        "out_of_envelope_signals": { "type": "array", "items": { "type": "string" } },
+        "minimal_risk_condition": { "type": "string" },
+        "fitness_patterns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["element", "rationale", "criterion"],
+            "properties": {
+              "element": { "type": "string" },
+              "rationale": { "type": "string" },
+              "criterion": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "slices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "work_class", "depends_on", "pbi_id", "req_ids", "entity_ids", "operation_ids", "screen_ids", "ac_ids"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^SL-[0-9]+$" },
+          "title": { "type": "string", "minLength": 1 },
+          "work_class": { "type": "string", "enum": ["S", "M", "L", "IRREVERSIBLE"] },
+          "depends_on": { "type": "array", "items": { "type": "string" } },
+          "pbi_id": { "type": "string" },
+          "req_ids": { "type": "array", "items": { "type": "string" } },
+          "entity_ids": { "type": "array", "items": { "type": "string" } },
+          "operation_ids": { "type": "array", "items": { "type": "string" } },
+          "screen_ids": { "type": "array", "items": { "type": "string" } },
+          "ac_ids": { "type": "array", "items": { "type": "string" } },
+          "adr_ids": { "type": "array", "items": { "type": "string" } },
+          "requires_design_change_proposal": { "type": "boolean" }
+        }
+      }
+    },
+    "closure_targets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source_id", "home_type", "pointer"],
+        "properties": {
+          "source_id": { "type": "string", "minLength": 1 },
+          "home_type": { "type": "string", "enum": ["automated_test", "context_pack", "adr", "validator_rule", "none"] },
+          "pointer": { "type": "string", "minLength": 1 }
+        },
+        "if": {
+          "properties": {
+            "home_type": { "const": "none" }
+          }
+        },
+        "then": {
+          "properties": {
+            "pointer": { "minLength": 12 }
+          }
+        }
+      }
+    }
+  }
+}

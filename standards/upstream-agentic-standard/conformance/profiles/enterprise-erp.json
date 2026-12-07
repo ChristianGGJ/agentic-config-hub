@@ -1,0 +1,29 @@
+{
+  "profile_id": "enterprise-erp",
+  "version": "1.0.0",
+  "description": "Domain profile for multi-tenant enterprise ERP systems (validated against Consede ERP Clean Architecture, ConsedeUsers boundary, fiscal snapshots, and verb-object RBAC).",
+  "require_tenant_aware_aggregate_roots": true,
+  "forbid_mutating_in_aggregated_view": true,
+  "require_aggregated_view_readonly_state": true,
+  "require_permission_on_mutations": true,
+  "forbidden_local_route_prefixes": ["/cnd/"],
+  "require_design_system_proposal_on_gap": true,
+  "pbi_forbidden_patterns": [
+    "Erp\\.Domain",
+    "Erp\\.Application",
+    "Erp\\.Infrastructure",
+    "Erp\\.Contract",
+    "Erp\\.Api",
+    "DbContext",
+    "MediatR",
+    "Mapster",
+    "EntityTypeConfiguration",
+    "SaveChangesAsync",
+    "CommandHandler",
+    "QueryHandler",
+    "Global Query Filter",
+    "HTTP\\s+[1-5][0-9]{2}",
+    "/erp/[a-z0-9-]+",
+    "/cnd/[a-z0-9-]+"
+  ]
+}

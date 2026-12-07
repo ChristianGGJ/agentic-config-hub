@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentic-config-hub.local/schemas/upstream/domain-data-model.schema.json",
+  "title": "Upstream Domain and Logical Data Model",
+  "type": "object",
+  "required": ["ubiquitous_language", "context_map", "entities"],
+  "properties": {
+    "ubiquitous_language": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["term", "definition", "owner_context"],
+        "properties": {
+          "term": { "type": "string", "minLength": 1 },
+          "definition": { "type": "string", "minLength": 1 },
+          "owner_context": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "context_map": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["context", "relationship", "ownership", "composition_strategy"],
+        "properties": {
+          "context": { "type": "string", "minLength": 1 },
+          "relationship": { "type": "string", "minLength": 1 },
+          "ownership": { "type": "string", "enum": ["local", "remote"] },
+          "composition_strategy": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "entities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "role",
+          "write_owner",
+          "mutable_fields",
+          "tenant_policy",
+          "migration_class",
+          "fields",
+          "invariants"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^ENT-[A-Z0-9-]+$" },
+          "name": { "type": "string", "minLength": 1 },
+          "role": {
+            "type": "string",
+            "enum": ["AggregateRoot", "InternalEntity", "ValueObject", "Snapshot", "ReadModel"]
+          },
+          "write_owner": { "type": "string", "minLength": 1 },
+          "mutable_fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["field", "write_owner"],
+              "properties": {
+                "field": { "type": "string", "minLength": 1 },
+                "write_owner": { "type": "string", "minLength": 1 }
+              }
+            }
+          },
+          "tenant_policy": {
+            "type": "string",
+            "enum": ["TenantAwareEntity", "InheritedFromRoot", "GlobalCatalog"]
+          },
+          "migration_class": {
+            "type": "string",
+            "enum": ["none", "additive", "destructive_backfill_required"]
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "logical_type", "nullable", "constraints", "cross_aggregate_strategy"],
+              "properties": {
+                "name": { "type": "string", "minLength": 1 },
+                "logical_type": { "type": "string", "minLength": 1 },
+                "nullable": { "type": "boolean" },
+                "constraints": { "type": "array", "items": { "type": "string" } },
+                "cross_aggregate_strategy": {
+                  "type": "string",
+                  "enum": ["LocalFK", "TypedRef", "Snapshot", "None"]
+                }
+              }
+            }
+          },
+          "invariants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "rule_id", "expression", "write_owner"],
+              "properties": {
+                "id": { "type": "string", "pattern": "^INV-[0-9]+$" },
+                "rule_id": { "type": "string" },
+                "expression": { "type": "string", "minLength": 1 },
+                "write_owner": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

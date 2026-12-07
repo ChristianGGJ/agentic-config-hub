@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentic-config-hub.local/schemas/upstream/state-machine.schema.json",
+  "title": "Upstream State Machine Specification",
+  "type": "object",
+  "required": ["id", "entity_id", "initial_state", "states", "transitions", "prohibited_transitions"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^FSM-[A-Z0-9-]+$" },
+    "entity_id": { "type": "string", "pattern": "^ENT-[A-Z0-9-]+$" },
+    "initial_state": { "type": "string", "minLength": 1 },
+    "states": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "terminal"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "terminal": { "type": "boolean" }
+        }
+      }
+    },
+    "transitions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "from", "to", "event", "guard", "actor", "permission", "effects", "rule_ids"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^TR-[0-9]+$" },
+          "from": { "type": "string", "minLength": 1 },
+          "to": { "type": "string", "minLength": 1 },
+          "event": { "type": "string", "minLength": 1 },
+          "guard": { "type": "string" },
+          "actor": { "type": "string" },
+          "permission": { "type": "string" },
+          "effects": { "type": "array", "items": { "type": "string" } },
+          "rule_ids": { "type": "array", "items": { "type": "string" } },
+          "cascade_target": {
+            "oneOf": [
+              { "type": "null" },
+              {
+                "type": "object",
+                "required": ["fsm_id", "event"],
+                "properties": {
+                  "fsm_id": { "type": "string", "minLength": 1 },
+                  "event": { "type": "string", "minLength": 1 }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "prohibited_transitions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["from", "to", "reason", "negative_ac_id"],
+        "properties": {
+          "from": { "type": "string", "minLength": 1 },
+          "to": { "type": "string", "minLength": 1 },
+          "reason": { "type": "string", "minLength": 1 },
+          "negative_ac_id": { "type": "string" }
+        }
+      }
+    }
+  }
+}

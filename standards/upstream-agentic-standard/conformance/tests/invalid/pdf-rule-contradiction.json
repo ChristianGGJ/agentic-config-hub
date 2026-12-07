@@ -1,0 +1,202 @@
+{
+  "expected_errors": ["ORPHAN_REFERENCE", "CROSS_REF_CONTRADICTION"],
+  "schema_version": "1.0.0",
+  "package_id": "DP-PO-INVALID-DRIFT",
+  "title": "Invalid Fixture: Cross-Section Contradiction and Orphan Reference (PO PDF Drift)",
+  "scale": "pre_us_loop",
+  "work_class": "M",
+  "profile": "enterprise-erp",
+  "target_ecosystem": "consede-erp",
+  "resume_test": {
+    "resumable_from_request_and_diff": false,
+    "high_risk_items": ["cross_module_contracts"],
+    "rationale": "Negative fixture modeled after purchase-order-redesign.md PDF generation contradiction."
+  },
+  "original_request": {
+    "l1_id": "L1",
+    "date": "2026-12-07",
+    "channel": "chat",
+    "verbatim": "Generate purchase order PDF manually from Procurement list after authorization.",
+    "amendments": []
+  },
+  "as_is_inventory": [
+    { "id": "ASIS-001", "path": "ecosystems/_local/consede-erp/agentic/context/implementation-plans/purchase-order-redesign.md", "line": 29, "summary": "Section 1 vs 2/3 PDF drift." }
+  ],
+  "hot_spots": [],
+  "spikes": [],
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "source_quote_id": "L1",
+      "ears_text": "WHEN procurement generates PDF for an authorized order THE SYSTEM SHALL create and link the PDF.",
+      "priority": "MUST"
+    }
+  ],
+  "out_of_scope": [],
+  "business_flows": [
+    {
+      "id": "FL-001",
+      "title": "Authorize and manually generate PDF",
+      "actors": ["Procurement Officer"],
+      "commands": ["AuthorizePurchaseOrder"],
+      "domain_events": ["PurchaseOrderAuthorized"],
+      "main_steps": ["Authorize order", "Procurement generates PDF manually"],
+      "origen": "gathered"
+    }
+  ],
+  "business_rules": [
+    {
+      "id": "BR-001",
+      "description": "Authorization does not generate PDF; PDF is triggered separately by Procurement.",
+      "req_ids": ["REQ-001"]
+    },
+    {
+      "id": "BR-002",
+      "description": "Manual PDF generation allowed only when order is Authorized.",
+      "req_ids": ["REQ-001"]
+    }
+  ],
+  "pbi_drafts": [
+    {
+      "id": "PBI-PO-01",
+      "title": "Manual PDF generation on authorized purchase orders",
+      "actor": "Procurement Officer",
+      "want": "trigger PDF creation manually after authorization",
+      "so_that": "the PDF reflects finalized values",
+      "why": "Avoid premature document generation.",
+      "flow_ids": ["FL-001"],
+      "rule_ids": ["BR-001", "BR-002"],
+      "ac_ids": ["AC-001", "AC-002"]
+    }
+  ],
+  "domain_data_model": {
+    "ubiquitous_language": [],
+    "context_map": [],
+    "entities": [
+      {
+        "id": "ENT-PO",
+        "name": "PurchaseOrder",
+        "role": "AggregateRoot",
+        "write_owner": "PurchaseOrders",
+        "mutable_fields": [{ "field": "Status", "write_owner": "PurchaseOrders" }],
+        "tenant_policy": "TenantAwareEntity",
+        "migration_class": "none",
+        "fields": [{ "name": "CompanyId", "logical_type": "int", "nullable": false, "constraints": ["gt_zero"], "cross_aggregate_strategy": "None" }],
+        "invariants": [{ "id": "INV-001", "rule_id": "BR-001", "expression": "no pdf on auth", "write_owner": "PurchaseOrders" }]
+      }
+    ]
+  },
+  "state_machines": [
+    {
+      "id": "FSM-PO-01",
+      "entity_id": "ENT-PO",
+      "initial_state": "PendingAuth",
+      "states": [
+        { "name": "PendingAuth", "terminal": false },
+        { "name": "Authorized", "terminal": true }
+      ],
+      "transitions": [
+        {
+          "id": "TR-001",
+          "from": "PendingAuth",
+          "to": "Authorized",
+          "event": "Authorize",
+          "guard": "approver permitted",
+          "actor": "Approver",
+          "permission": "Aprobaciones",
+          "effects": ["Mark Authorized"],
+          "rule_ids": ["BR-001"],
+          "cascade_target": null
+        }
+      ],
+      "prohibited_transitions": []
+    }
+  ],
+  "contracts_and_ui": {
+    "api_operations": [
+      {
+        "id": "OP-PO-AUTH",
+        "method": "GET",
+        "route": "/erp/purchase-orders/authorize",
+        "mutating": false,
+        "command_or_query": "AuthorizePurchaseOrderCommand",
+        "permission": "Aprobaciones",
+        "req_ids": ["REQ-001"],
+        "rule_ids": ["BR-002"],
+        "fsm_transition_ids": ["TR-001"],
+        "request_fields": ["Id"],
+        "response_fields": ["Status"],
+        "error_codes": ["ERR_AUTH"]
+      }
+    ],
+    "event_contracts": [],
+    "ux_screens": [
+      {
+        "id": "UI-PO-LIST",
+        "route": "/purchase-orders",
+        "archetype": "crud_list",
+        "archetype_rationale": "Purchase order list.",
+        "mandatory_states": ["loading", "empty", "error", "read_only", "aggregated_view_readonly"],
+        "actions": [
+          {
+            "id": "ACT-GEN-PDF",
+            "label": "Generate PDF",
+            "mutating": true,
+            "operation_id": "OP-PDF-ON-AUTH",
+            "allowed_fsm_states": ["Authorized"],
+            "permission": "Generar-OrdenCompra",
+            "allowed_in_aggregated_view": false
+          }
+        ],
+        "design_system_gap": { "has_gap": false, "proposal_required": false, "notes": "" }
+      }
+    ]
+  },
+  "acceptance_criteria": [
+    {
+      "id": "AC-001",
+      "kind": "happy_path",
+      "given": "Authorized PO",
+      "when": "Authorized",
+      "then": "Status becomes Authorized without PDF",
+      "req_ids": ["REQ-001"],
+      "rule_ids": ["BR-001"]
+    },
+    {
+      "id": "AC-002",
+      "kind": "happy_path",
+      "given": "Authorized PO",
+      "when": "Procurement triggers PDF generation manually",
+      "then": "PDF is generated and attached",
+      "req_ids": ["REQ-001"],
+      "rule_ids": ["BR-002"]
+    }
+  ],
+  "adrs": [],
+  "operating_envelope": {
+    "design_assumptions": ["Standard PO volume"],
+    "out_of_envelope_signals": ["PDF drift"],
+    "minimal_risk_condition": "Halt",
+    "fitness_patterns": []
+  },
+  "slices": [
+    {
+      "id": "SL-001",
+      "title": "PO PDF slice",
+      "work_class": "M",
+      "depends_on": [],
+      "pbi_id": "PBI-PO-01",
+      "req_ids": ["REQ-001"],
+      "entity_ids": ["ENT-PO"],
+      "operation_ids": ["OP-PO-AUTH"],
+      "screen_ids": ["UI-PO-LIST"],
+      "ac_ids": ["AC-001", "AC-002"]
+    }
+  ],
+  "closure_targets": [
+    { "source_id": "REQ-001", "home_type": "automated_test", "pointer": "tests/PoPdfTests.cs" },
+    { "source_id": "BR-001", "home_type": "automated_test", "pointer": "tests/PoPdfTests.cs" },
+    { "source_id": "BR-002", "home_type": "automated_test", "pointer": "tests/PoPdfTests.cs" },
+    { "source_id": "INV-001", "home_type": "automated_test", "pointer": "tests/PoPdfTests.cs" }
+  ]
+}
