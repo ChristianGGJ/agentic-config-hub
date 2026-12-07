@@ -1,0 +1,25 @@
+{
+  "adapter": "consede-erp",
+  "errors": [],
+  "files_checked": [
+    "ado-briefs/INDEX.md",
+    "ado-briefs/PBI-CONI-01.md",
+    "ado-briefs/SL-001-tasks.md",
+    "adr-drafts/ADR-CONI-001.md",
+    "adr-drafts/INDEX.md",
+    "business-review.md",
+    "compile-manifest.json",
+    "implementation-plan.md",
+    "slice-acceptance-checklist.md",
+    "technical-review.md"
+  ],
+  "mismatches": [],
+  "mode": "check",
+  "output_dir": "C:\\Users\\Chris\\AppData\\Local\\Temp\\tmpe8n444_q",
+  "package_id": "DP-CONI-001",
+  "package_sha256": "25b389c941cc92fa85ec72b994a2b4a6118980c7530f2d64602024cb9f3c597c",
+  "passed": true,
+  "profile": "enterprise-erp",
+  "profile_sha256": "b5d88dd77227f0d86fe40801ee4939b846d38491fe31b457792ac89c939ff32e",
+  "warnings": []
+}

@@ -1,0 +1,3 @@
+2760cc7ee581ce1efc044618ec2dcb5a84de5c19c2b4212e1965c85395d9c376  standards/CLAUDE.md
+686edf0f750076c1008adf6e3d7bdf89cd61a09938bd38ad96b1c77d91227f93  scripts/validate_repo.py
+4c6ca9a2cab048fe76ff813a0d71dedd0bfaa721b6d705b6720cffd8e9db763e  tests/test_validate_repo_gates.py

@@ -9,6 +9,8 @@ skipping the git-ignored ecosystems/_local/):
 3. Workflow HITL gate validation (hitl_gate_validator.py == PASS).
 4. Registration drift (agent_compiler.py --check over every agents/cs-*.md).
 5. Spawn tool (only the orchestrator, exactly one agent, lists agent_spawn).
+6. Upstream agentic standard conformance (design_package_validator.py +
+   design_package_compiler.py --check).
 
 Exits 0 on success, 1 on failure.
 """
@@ -443,6 +445,383 @@ def check_workflows(repo_root):
         })
     return all_passed, results
 
+
+def _ascii(value):
+    """Return an ASCII-safe representation for cp1252-safe output."""
+    return str(value).encode("ascii", "replace").decode("ascii")
+
+
+def _parse_json_report(stdout, tool_name):
+    """Parse JSON dict from a child tool's stdout, or return (None, error)."""
+    try:
+        data = json.loads(stdout)
+    except (ValueError, TypeError):
+        return None, "%s produced no parseable JSON" % tool_name
+    if not isinstance(data, dict):
+        return None, "%s JSON output must be an object" % tool_name
+    return data, ""
+
+
+def _validate_upstream_valid_fixtures(
+    valid_fixtures, parsed_cache, validator_path, profile_path, repo_root
+):
+    """Run design_package_validator.py --strict on every valid/*.json fixture."""
+    all_ok = True
+    results = []
+    errors = []
+    for fixture in valid_fixtures:
+        rel = _ascii(fixture.relative_to(repo_root).as_posix())
+        if fixture not in parsed_cache:
+            err_msg = "Skipped validation on %s due to JSON parse error" % rel
+            all_ok = False
+            errors.append(err_msg)
+            results.append({"file": rel, "passed": False, "error": err_msg})
+            continue
+
+        cmd = [
+            sys.executable, str(validator_path), str(fixture),
+            "--profile", str(profile_path), "--strict", "--json",
+        ]
+        code, stdout, stderr = run_command(cmd)
+        report, parse_err = _parse_json_report(stdout, "design_package_validator.py")
+        err_msg = ""
+        if code != 0:
+            err_msg = "Validator exited %d on valid fixture %s: %s" % (
+                code, rel, _ascii(stderr.strip() or stdout.strip())[-300:]
+            )
+        elif parse_err:
+            err_msg = "%s on %s" % (parse_err, rel)
+        elif report.get("passed") is not True or report.get("errors"):
+            err_msg = "Validator report did not pass cleanly on %s" % rel
+        elif not isinstance(report.get("profile_sha256"), str) or not re.fullmatch(
+            r"[0-9a-f]{64}", report.get("profile_sha256", "")
+        ):
+            err_msg = "Validator report missing 64-hex profile_sha256 on %s" % rel
+
+        passed = not err_msg
+        if not passed:
+            all_ok = False
+            errors.append(err_msg)
+        results.append({"file": rel, "passed": passed, "error": err_msg})
+    return all_ok, results, errors
+
+
+def _validate_upstream_invalid_fixtures(
+    invalid_fixtures, parsed_cache, validator_path, profile_path, repo_root
+):
+    """Run design_package_validator.py --strict on every invalid/*.json fixture."""
+    all_ok = True
+    results = []
+    errors = []
+    for fixture in invalid_fixtures:
+        rel = _ascii(fixture.relative_to(repo_root).as_posix())
+        payload = parsed_cache.get(fixture)
+        if not isinstance(payload, dict):
+            err_msg = "Invalid fixture %s must parse to a JSON object" % rel
+            all_ok = False
+            errors.append(err_msg)
+            results.append({
+                "file": rel,
+                "passed": False,
+                "expected_errors": [],
+                "actual_errors": [],
+                "error": err_msg,
+            })
+            continue
+
+        expected_raw = payload.get("expected_errors")
+        if (not isinstance(expected_raw, list) or not expected_raw
+                or not all(isinstance(c, str) and c for c in expected_raw)):
+            err_msg = (
+                "Invalid fixture %s missing non-empty string list 'expected_errors'" % rel
+            )
+            all_ok = False
+            errors.append(err_msg)
+            results.append({
+                "file": rel,
+                "passed": False,
+                "expected_errors": [],
+                "actual_errors": [],
+                "error": err_msg,
+            })
+            continue
+
+        expected_codes = sorted(set(_ascii(c) for c in expected_raw))
+        cmd = [
+            sys.executable, str(validator_path), str(fixture),
+            "--profile", str(profile_path), "--strict", "--json",
+        ]
+        code, stdout, _stderr = run_command(cmd)
+        report, parse_err = _parse_json_report(stdout, "design_package_validator.py")
+        actual_codes = []
+        err_msg = ""
+
+        if parse_err:
+            err_msg = "%s on %s (exit %d)" % (parse_err, rel, code)
+        else:
+            raw_errors = report.get("errors")
+            if not isinstance(raw_errors, list):
+                err_msg = "Validator report missing 'errors' list on %s" % rel
+            else:
+                actual_codes = sorted(set(
+                    _ascii(item.get("code"))
+                    for item in raw_errors
+                    if isinstance(item, dict) and isinstance(item.get("code"), str)
+                ))
+                if code != 1:
+                    err_msg = "Invalid fixture %s exited %d (expected 1); actual=%s" % (
+                        rel, code, actual_codes
+                    )
+                elif report.get("passed") is not False:
+                    err_msg = "Invalid fixture %s reported passed=true" % rel
+                elif set(actual_codes) != set(expected_codes):
+                    err_msg = "Error code mismatch on %s: expected=%s actual=%s" % (
+                        rel, expected_codes, actual_codes
+                    )
+
+        passed = not err_msg
+        if not passed:
+            all_ok = False
+            errors.append(err_msg)
+        results.append({
+            "file": rel,
+            "passed": passed,
+            "expected_errors": expected_codes,
+            "actual_errors": actual_codes,
+            "error": err_msg,
+        })
+    return all_ok, results, errors
+
+
+def _round_trip_upstream_compiler(
+    valid_fixtures, parsed_cache, compiler_path, profile_path, repo_root
+):
+    """Compile every valid/*.json fixture to a temp dir and verify --check == 0."""
+    all_ok = True
+    results = []
+    errors = []
+    for fixture in valid_fixtures:
+        rel = _ascii(fixture.relative_to(repo_root).as_posix())
+        if fixture not in parsed_cache:
+            err_msg = "Skipped compiler round-trip on %s due to JSON parse error" % rel
+            all_ok = False
+            errors.append(err_msg)
+            results.append({
+                "file": rel,
+                "adapter": "consede-erp",
+                "passed": False,
+                "files_written": 0,
+                "files_checked": 0,
+                "error": err_msg,
+            })
+            continue
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            out_dir = tmp_path / "compiled"
+            compile_cmd = [
+                sys.executable, str(compiler_path), str(fixture),
+                "--out", str(out_dir),
+                "--adapter", "consede-erp",
+                "--profile", str(profile_path),
+                "--json",
+            ]
+            c_code, c_stdout, c_stderr = run_command(compile_cmd)
+            c_report, c_parse_err = _parse_json_report(
+                c_stdout, "design_package_compiler.py"
+            )
+            err_msg = ""
+            files_written = 0
+            files_checked = 0
+
+            if c_code != 0:
+                err_msg = "Compiler exited %d on %s: %s" % (
+                    c_code, rel, _ascii(c_stderr.strip() or c_stdout.strip())[-300:]
+                )
+            elif c_parse_err:
+                err_msg = "%s on %s" % (c_parse_err, rel)
+            elif c_report.get("passed") is not True:
+                err_msg = "Compiler reported passed=false on %s" % rel
+            else:
+                written_list = c_report.get("files_written", [])
+                files_written = len(written_list) if isinstance(written_list, list) else 0
+                if files_written == 0:
+                    err_msg = "Compiler wrote 0 files on %s" % rel
+
+            if not err_msg:
+                forbidden_disk = (
+                    (out_dir / "agentic" / "specs").exists()
+                    or (tmp_path / "agentic" / "specs").exists()
+                    or (repo_root / "agentic" / "specs").exists()
+                    or (out_dir.is_dir() and any(
+                        "agentic/specs" in p.relative_to(out_dir).as_posix()
+                        for p in out_dir.rglob("*")
+                    ))
+                )
+                forbidden_listed = any(
+                    isinstance(item, str)
+                    and "agentic/specs" in item.replace("\\", "/")
+                    for item in c_report.get("files_written", [])
+                )
+                if forbidden_disk or forbidden_listed:
+                    err_msg = (
+                        "Compiler violated boundary on %s: agentic/specs/ was created" % rel
+                    )
+
+            if not err_msg:
+                check_cmd = [
+                    sys.executable, str(compiler_path), str(fixture),
+                    "--out", str(out_dir),
+                    "--adapter", "consede-erp",
+                    "--profile", str(profile_path),
+                    "--check",
+                    "--json",
+                ]
+                k_code, k_stdout, k_stderr = run_command(check_cmd)
+                k_report, k_parse_err = _parse_json_report(
+                    k_stdout, "design_package_compiler.py --check"
+                )
+                if k_code != 0:
+                    err_msg = "Compiler --check exited %d on %s: %s" % (
+                        k_code, rel, _ascii(k_stderr.strip() or k_stdout.strip())[-300:]
+                    )
+                elif k_parse_err:
+                    err_msg = "%s on %s" % (k_parse_err, rel)
+                elif k_report.get("passed") is not True or k_report.get("mismatches"):
+                    err_msg = "Compiler --check detected drift/mismatch on %s" % rel
+                else:
+                    checked_list = k_report.get("files_checked", [])
+                    files_checked = (
+                        len(checked_list) if isinstance(checked_list, list) else 0
+                    )
+                    if files_checked == 0:
+                        err_msg = "Compiler --check checked 0 files on %s" % rel
+
+            passed = not err_msg
+            if not passed:
+                all_ok = False
+                errors.append(err_msg)
+            results.append({
+                "file": rel,
+                "adapter": "consede-erp",
+                "passed": passed,
+                "files_written": files_written,
+                "files_checked": files_checked,
+                "error": err_msg,
+            })
+    return all_ok, results, errors
+
+
+def check_upstream_standard(repo_root):
+    """Validate upstream-agentic-standard conformance suite and compiler round-trip.
+
+    Fails closed when the conformance tree, profile, scripts, or valid/invalid
+    fixture sets are missing or empty, when any JSON file under schemas/,
+    profiles/, or tests/ is malformed, when any valid fixture fails strict
+    validation or compiler --check round-trip (or creates agentic/specs/), or
+    when any invalid fixture's emitted error codes fail to match expected_errors.
+    """
+    repo_root = Path(repo_root)
+    conf_dir = repo_root / "standards" / "upstream-agentic-standard" / "conformance"
+    profile_path = conf_dir / "profiles" / "enterprise-erp.json"
+    validator_path = repo_root / "scripts" / "design_package_validator.py"
+    compiler_path = repo_root / "scripts" / "design_package_compiler.py"
+    valid_dir = conf_dir / "tests" / "valid"
+    invalid_dir = conf_dir / "tests" / "invalid"
+
+    details = {
+        "conformance_dir": "standards/upstream-agentic-standard/conformance",
+        "profile": "standards/upstream-agentic-standard/conformance/profiles/enterprise-erp.json",
+        "json_files_parsed": 0,
+        "valid_fixtures": [],
+        "invalid_fixtures": [],
+        "compiler_round_trips": [],
+        "errors": [],
+        "error": "",
+    }
+
+    prereq_errors = []
+    if not conf_dir.is_dir():
+        prereq_errors.append(
+            "Missing conformance directory: standards/upstream-agentic-standard/conformance/"
+        )
+    if not profile_path.is_file():
+        prereq_errors.append(
+            "Missing profile: standards/upstream-agentic-standard/conformance/profiles/enterprise-erp.json"
+        )
+    if not validator_path.is_file():
+        prereq_errors.append("Missing validator script: scripts/design_package_validator.py")
+    if not compiler_path.is_file():
+        prereq_errors.append("Missing compiler script: scripts/design_package_compiler.py")
+
+    valid_fixtures = sorted(valid_dir.glob("*.json")) if valid_dir.is_dir() else []
+    invalid_fixtures = sorted(invalid_dir.glob("*.json")) if invalid_dir.is_dir() else []
+
+    if conf_dir.is_dir():
+        if not valid_dir.is_dir() or not valid_fixtures:
+            prereq_errors.append(
+                "Zero .json fixtures in standards/upstream-agentic-standard/conformance/tests/valid/"
+            )
+        if not invalid_dir.is_dir() or not invalid_fixtures:
+            prereq_errors.append(
+                "Zero .json fixtures in standards/upstream-agentic-standard/conformance/tests/invalid/"
+            )
+
+    if prereq_errors:
+        details["errors"] = prereq_errors
+        details["error"] = "; ".join(prereq_errors)
+        return False, details
+
+    all_passed = True
+    errors = []
+    parsed_cache = {}
+    seen_json = set()
+
+    for sub_name in ("schemas", "profiles", "tests"):
+        sub_dir = conf_dir / sub_name
+        if not sub_dir.is_dir():
+            continue
+        for json_file in sorted(sub_dir.rglob("*.json")):
+            if json_file in seen_json:
+                continue
+            seen_json.add(json_file)
+            rel = _ascii(json_file.relative_to(repo_root).as_posix())
+            try:
+                parsed = json.loads(json_file.read_text(encoding="utf-8"))
+            except (OSError, UnicodeDecodeError, ValueError) as exc:
+                all_passed = False
+                errors.append("Malformed JSON in %s: %s" % (rel, _ascii(exc)))
+                continue
+            if json_file == profile_path and not isinstance(parsed, dict):
+                all_passed = False
+                errors.append("Profile %s must parse to a JSON object" % rel)
+                continue
+            parsed_cache[json_file] = parsed
+            details["json_files_parsed"] += 1
+
+    valid_ok, valid_res, valid_errs = _validate_upstream_valid_fixtures(
+        valid_fixtures, parsed_cache, validator_path, profile_path, repo_root
+    )
+    invalid_ok, invalid_res, invalid_errs = _validate_upstream_invalid_fixtures(
+        invalid_fixtures, parsed_cache, validator_path, profile_path, repo_root
+    )
+    round_ok, round_res, round_errs = _round_trip_upstream_compiler(
+        valid_fixtures, parsed_cache, compiler_path, profile_path, repo_root
+    )
+
+    all_passed = all_passed and valid_ok and invalid_ok and round_ok
+    errors.extend(valid_errs)
+    errors.extend(invalid_errs)
+    errors.extend(round_errs)
+
+    details["valid_fixtures"] = valid_res
+    details["invalid_fixtures"] = invalid_res
+    details["compiler_round_trips"] = round_res
+    details["errors"] = errors
+    details["error"] = "; ".join(errors) if errors else ""
+    return all_passed, details
+
+
 def print_human_report(py_passed, py_res, agent_passed, agent_res, wf_passed, wf_res):
     """Print a clean ASCII-safe verification report."""
     print("====================================================================")
@@ -501,9 +880,11 @@ def main(argv=None):
     wf_passed, wf_res = check_workflows(repo_root)
     reg_passed, reg_res = check_registration(repo_root)
     spawn_passed, spawn_res = check_spawn_tool(repo_root)
+    upstream_passed, upstream_res = check_upstream_standard(repo_root)
 
     overall_passed = (py_passed and contract_passed and agent_passed
-                      and wf_passed and reg_passed and spawn_passed)
+                      and wf_passed and reg_passed and spawn_passed
+                      and upstream_passed)
 
     if args.json:
         report = {
@@ -531,6 +912,10 @@ def main(argv=None):
             "spawn_tool": {
                 "passed": spawn_passed,
                 "results": spawn_res
+            },
+            "upstream_standard": {
+                "passed": upstream_passed,
+                "results": upstream_res
             }
         }
         print(json.dumps(report, indent=2))
@@ -572,10 +957,57 @@ def main(argv=None):
             print("       Error: %s" % spawn_res["error"])
         print("[%s] spawn tool" % ("PASS" if spawn_passed else "FAIL"))
         print("")
+        _print_upstream_standard_section(upstream_passed, upstream_res)
+        print("")
         print("OVERALL (incl. script contract): %s" % (
             "PASS" if overall_passed else "FAIL"))
 
     return 0 if overall_passed else 1
+
+
+def _print_upstream_standard_section(upstream_passed, upstream_res):
+    """Print ASCII summary for the upstream-agentic-standard conformance gate."""
+    print("UPSTREAM STANDARD (schemas / conformance fixtures / compiler --check)")
+    print("-" * 68)
+    valid_items = upstream_res.get("valid_fixtures", [])
+    invalid_items = upstream_res.get("invalid_fixtures", [])
+    round_items = upstream_res.get("compiler_round_trips", [])
+    if upstream_res.get("error") and not (valid_items or invalid_items or round_items):
+        print("[FAIL] %s" % _ascii(upstream_res["error"]))
+    else:
+        print("JSON parsed: %d   Valid: %d   Invalid: %d   Round-trips: %d" % (
+            upstream_res.get("json_files_parsed", 0),
+            len(valid_items),
+            len(invalid_items),
+            len(round_items),
+        ))
+        reported_errors = set()
+        for item in valid_items:
+            print("[%s] valid: %s" % (
+                "PASS" if item["passed"] else "FAIL", _ascii(item["file"])))
+            if not item["passed"] and item.get("error"):
+                reported_errors.add(item["error"])
+                print("       Error: %s" % _ascii(item["error"]))
+        for item in invalid_items:
+            print("[%s] invalid: %s (expected=%s)" % (
+                "PASS" if item["passed"] else "FAIL",
+                _ascii(item["file"]),
+                _ascii(",".join(item.get("expected_errors", [])))))
+            if not item["passed"] and item.get("error"):
+                reported_errors.add(item["error"])
+                print("       Error: %s" % _ascii(item["error"]))
+        for item in round_items:
+            print("[%s] round-trip (%s): %s" % (
+                "PASS" if item["passed"] else "FAIL",
+                _ascii(item.get("adapter", "consede-erp")),
+                _ascii(item["file"])))
+            if not item["passed"] and item.get("error"):
+                reported_errors.add(item["error"])
+                print("       Error: %s" % _ascii(item["error"]))
+        for err in upstream_res.get("errors", []):
+            if err not in reported_errors:
+                print("  [FAIL] %s" % _ascii(err))
+    print("[%s] upstream standard" % ("PASS" if upstream_passed else "FAIL"))
 
 if __name__ == "__main__":
     sys.exit(main())

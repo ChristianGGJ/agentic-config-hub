@@ -1,0 +1,21 @@
+﻿{
+  "passed": true,
+  "package_id": "DP-CONI-001",
+  "package_sha256": "25b389c941cc92fa85ec72b994a2b4a6118980c7530f2d64602024cb9f3c597c",
+  "work_class": "L",
+  "profile": "enterprise-erp",
+  "profile_sha256": "b5d88dd77227f0d86fe40801ee4939b846d38491fe31b457792ac89c939ff32e",
+  "checks_run": [
+    "schema",
+    "odd_discovery",
+    "pbi_tech_leak",
+    "domain_ownership",
+    "state_machines",
+    "ux_contracts",
+    "cross_refs_and_traceability",
+    "slice_dag",
+    "profile"
+  ],
+  "errors": [],
+  "warnings": []
+}
