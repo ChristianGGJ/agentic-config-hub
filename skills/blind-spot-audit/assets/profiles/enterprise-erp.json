@@ -1,0 +1,138 @@
+{
+  "profile": "enterprise-erp",
+  "description": "Domain profile for multi-tenant enterprise ERP initiatives (mined from ERP implementation failures, clean-architecture tenant-boundary defects, double-entry accounting postmortems, RBAC authorization gaps, destructive migration incidents, and NIST SP 800-37 authorize-before-operate discipline). Trigger-based: concerns activate only when the artifact shows ERP, multi-tenant, fiscal, ledger, reconciliation, audit-trail, RBAC, backfill, or aggregated-view context. Verify financial, fiscal, and compliance obligations against current accounting standards, regulation, and jurisdiction; this profile is not legal or accounting advice.",
+  "triggers": [
+    "\\bERP\\b",
+    "multi[- ]?tenant",
+    "tenant[- ]?(isolation|scop(e|ing)|id\\b)",
+    "reconcil(e|es|ed|ing|iation)",
+    "\\bfiscal\\b",
+    "\\b(general |sub[- ]?)?ledgers?\\b",
+    "chart of accounts",
+    "double[- ]?entry",
+    "journal entr(y|ies)",
+    "audit trail",
+    "module anchor",
+    "aggregated view",
+    "\\bRBAC\\b",
+    "backfill",
+    "accounts (payable|receivable)"
+  ],
+  "activated_by": [],
+  "concerns": [
+    {
+      "id": "multi-tenant-boundary",
+      "concern": "Multi-tenant isolation, aggregate-root scoping, and local vs global route boundaries",
+      "severity": "CRITICAL",
+      "indicators": [
+        "tenant[- ]?(isolation|scop(e|ing)|boundar(y|ies)|segregation)",
+        "tenant[-_ ]?id",
+        "row[- ]?level security|\\bRLS\\b|global query filter",
+        "(local|global) route( prefix| boundar(y|ies))?|route[- ]?prefix|module anchor",
+        "(tenant[- ]aware|tenant[- ]scoped) (aggregate|entit(y|ies)|model)",
+        "cross[- ]?tenant (isolation|leak|access|guard|check)"
+      ],
+      "covered_min": 2,
+      "prerequisite_note": "Tenant scoping, aggregate-root ownership, and local-vs-global route boundaries must be defined BEFORE schema, API, or handler implementation begins; retrofitting tenant isolation onto shared tables risks cross-tenant data exposure.",
+      "seed_question": "How is tenant isolation enforced across every aggregate root and query, and which routes are global versus module-local?"
+    },
+    {
+      "id": "fiscal-ledger-invariants",
+      "concern": "Fiscal snapshots, ledger immutability, and double-entry accounting invariants",
+      "severity": "CRITICAL",
+      "indicators": [
+        "double[- ]?entry",
+        "balanced journal|debits? must equal credits?|debit[- ]credit balance|zero[- ]sum",
+        "fiscal snapshot|tax snapshot|frozen (rate|tax|fiscal)",
+        "chart of accounts|account (posting|mapping) rule",
+        "period[- ]?(close|closing|lock)|closed (fiscal )?period",
+        "immutable (ledger|journal|posting)|reversal (entry|entries|posting)|contra[- ]?entry",
+        "rounding (rule|policy|precision)|currency precision|minor units?"
+      ],
+      "covered_min": 2,
+      "prerequisite_note": "Double-entry balance rules, fiscal snapshot retention, and period-lock immutability must be specified BEFORE posting workflows or financial schemas are built; mutable ledger entries break auditability and tax compliance. Verify against current accounting standards and jurisdiction.",
+      "seed_question": "Which double-entry, fiscal-snapshot, rounding, and period-lock invariants govern postings, and how are corrections modeled via reversals?"
+    },
+    {
+      "id": "rbac-mutation-guards",
+      "concern": "Role-based access control and explicit permission checks on every mutation",
+      "severity": "CRITICAL",
+      "indicators": [
+        "verb[- ]?object (permission|policy|rbac)|permission matrix|authorization matrix",
+        "(permission|authorization|authz) (check|guard|policy|gate)s? (on|for) (mutation|write|command|endpoint)s?",
+        "(mutation|command|write)s? (require|enforce|check) permissions?|require[-_ ]?permission",
+        "segregation of duties|\\bSoD\\b|least[- ]?privilege",
+        "role[- ]?based access control|permission[- ]?based access",
+        "dual[- ]?control|four[- ]?eyes|maker[- ]?checker"
+      ],
+      "covered_min": 2,
+      "prerequisite_note": "Permission taxonomies, verb-object rules, and segregation-of-duties boundaries must be defined BEFORE mutation endpoints or commands are exposed (NIST SP 800-37 Rev. 2 authorize-before-operate principle).",
+      "seed_question": "Which explicit permission or segregation-of-duties rule gates each state-changing mutation, and how is authorization enforced server-side?"
+    },
+    {
+      "id": "reconciliation-idempotency",
+      "concern": "Reconciliation idempotency, replay safety, and external gateway matching",
+      "severity": "HIGH",
+      "indicators": [
+        "idempoten(t|cy)( key| token| check| guarantee)?",
+        "replay[- ]?(safe(ty)?|protection|handling|attack)",
+        "deduplicat(e|ion)|duplicate[- ]?(detection|prevention|handling)",
+        "(payment|bank|gateway|external) (matching|reconciliation|settlement|webhook)",
+        "(unmatched|orphan|discrepancy|exception) (queue|handling|resolution|item)",
+        "\\boutbox\\b|exactly[- ]?once|at[- ]?least[- ]?once",
+        "correlation[-_ ]?id|external[-_ ]?(ref|reference|transaction)[-_ ]?id"
+      ],
+      "covered_min": 2,
+      "prerequisite_note": "Idempotency keys, deduplication guarantees, and discrepancy handling must be designed BEFORE integrating external payment or banking feeds to prevent double-posting on retries or replays.",
+      "seed_question": "How are duplicate events and retries made idempotent, and how are unmatched or discrepant external gateway items resolved?"
+    },
+    {
+      "id": "migration-backfill-rollback",
+      "concern": "Destructive backfill, schema migration safety, and ADR rollback gates",
+      "severity": "HIGH",
+      "indicators": [
+        "expand[- ]?(and|/)?contract|zero[- ]?downtime migration|backward[- ]?compatible migration",
+        "rollback (plan|gate|script|procedure|strategy)|down[- ]?migration",
+        "\\bADR\\b|architecture decision record",
+        "(data )?backfill (plan|script|verification|dry[- ]?run|batch|window)",
+        "(destructive|irreversible) (migration|schema|backfill|change) (gate|approval|review)",
+        "staging (dry[- ]?run|rehearsal|migration test)|pre[- ]?migration (snapshot|backup)"
+      ],
+      "covered_min": 2,
+      "prerequisite_note": "An Architecture Decision Record (ADR), verified pre-migration backup, and tested rollback or expand-and-contract sequence must be approved BEFORE running any destructive schema change or production backfill.",
+      "seed_question": "Which schema changes or backfills are destructive, what ADR approves them, and what tested rollback or expand-and-contract path protects production data?"
+    },
+    {
+      "id": "ux-aggregated-view-governance",
+      "concern": "UX aggregated-view read-only policy and design-system gap governance",
+      "severity": "HIGH",
+      "indicators": [
+        "(aggregated|summary|composite)[- ]?view (is |must be |remains )?read[- ]?only|read[- ]?only (aggregated|summary|dashboard) view",
+        "design[- ]?system (gap|proposal|component|token|governance|review)",
+        "(no|forbid|prohibit|disallow)( inline)? mutations? in (aggregated|summary|overview|dashboard)",
+        "(UI|UX) component (proposal|reuse|gap|catalog|registry)",
+        "canonical (navigation|layout|detail[- ]?route|module[- ]?route) (pattern|policy|contract)",
+        "ad[- ]?hoc (widget|component|styling) (ban|prohibition|forbidden|review)"
+      ],
+      "covered_min": 2,
+      "prerequisite_note": "Read-only boundaries for aggregated views and a design-system gap-proposal workflow must be established BEFORE UI slicing starts to prevent inconsistent ad-hoc controls and unsafe cross-entity mutations.",
+      "seed_question": "Which views are strictly read-only aggregations, and what design-system governance handles missing UI components before bespoke widgets are built?"
+    },
+    {
+      "id": "immutable-audit-trail",
+      "concern": "Immutable audit trail and approval provenance for sensitive state changes",
+      "severity": "MEDIUM",
+      "indicators": [
+        "(immutable|append[- ]?only|tamper[- ]?evident) (audit|event|log)",
+        "approval provenance|approver[-_ ]?id|approved[-_ ]?(by|at)|who approved",
+        "before[- ]?(and|/)?after (state|values?|snapshot|diff)|audit payload",
+        "(actor|operator|approver) (identity|provenance|attribution)",
+        "audit (retention|archival|export|verification)",
+        "change (provenance|attribution|history log)|non[- ]?repudiation"
+      ],
+      "covered_min": 2,
+      "prerequisite_note": "Audit-event schema, append-only storage guarantees, and actor/approval provenance fields must be defined BEFORE sensitive state transitions are implemented so compliance history cannot be altered or omitted.",
+      "seed_question": "Which sensitive state transitions emit append-only audit records, and how are actor identity, before/after state, and approval provenance preserved?"
+    }
+  ]
+}

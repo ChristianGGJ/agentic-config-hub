@@ -1,0 +1,209 @@
+{
+  "api_operations": [
+    {
+      "id": "OP-ORDER-LIST",
+      "method": "GET",
+      "route": "/api/orders/pending-approvals",
+      "mutating": false,
+      "command_or_query": "GetPendingApprovalOrdersQuery",
+      "permission": "orders.approval.read",
+      "req_ids": [
+        "REQ-001"
+      ],
+      "rule_ids": [
+        "BR-001"
+      ],
+      "fsm_transition_ids": [],
+      "request_fields": [
+        "CompanyId",
+        "StatusFilter",
+        "PageNumber",
+        "PageSize"
+      ],
+      "response_fields": [
+        "Items",
+        "TotalCount",
+        "IsAggregatedView"
+      ],
+      "error_codes": [
+        "TENANT_SCOPE_INVALID"
+      ]
+    },
+    {
+      "id": "OP-ORDER-APPROVE",
+      "method": "POST",
+      "route": "/api/orders/{orderId}/approve",
+      "mutating": true,
+      "command_or_query": "ApproveOrderCommand",
+      "permission": "orders.approval.approve",
+      "req_ids": [
+        "REQ-001"
+      ],
+      "rule_ids": [
+        "BR-001",
+        "BR-002"
+      ],
+      "fsm_transition_ids": [
+        "TR-001"
+      ],
+      "request_fields": [
+        "OrderId",
+        "DepartmentCostCenterId",
+        "ApprovalNote"
+      ],
+      "response_fields": [
+        "OrderId",
+        "LifecycleStatus",
+        "ApprovedAt"
+      ],
+      "error_codes": [
+        "INVALID_FSM_TRANSITION",
+        "SELF_APPROVAL_FORBIDDEN",
+        "COST_CENTER_REQUIRED",
+        "TENANT_ISOLATION_DENIED"
+      ]
+    },
+    {
+      "id": "OP-ORDER-CANCEL",
+      "method": "POST",
+      "route": "/api/orders/{orderId}/cancel",
+      "mutating": true,
+      "command_or_query": "CancelOrderCommand",
+      "permission": "orders.approval.cancel",
+      "req_ids": [
+        "REQ-002"
+      ],
+      "rule_ids": [
+        "BR-003"
+      ],
+      "fsm_transition_ids": [
+        "TR-002"
+      ],
+      "request_fields": [
+        "OrderId",
+        "CancellationReason"
+      ],
+      "response_fields": [
+        "OrderId",
+        "LifecycleStatus",
+        "CancelledAt"
+      ],
+      "error_codes": [
+        "INVALID_FSM_TRANSITION",
+        "REASON_REQUIRED",
+        "TENANT_ISOLATION_DENIED"
+      ]
+    }
+  ],
+  "event_contracts": [
+    {
+      "id": "EVT-001",
+      "name": "PurchaseOrderApproved",
+      "producer_entity_id": "ENT-PURCHASE-ORDER",
+      "payload_fields": [
+        "CompanyId",
+        "OrderId",
+        "DepartmentCostCenterId",
+        "ApprovedByUserId",
+        "OccurredAt"
+      ],
+      "consumers": [
+        "BudgetControl",
+        "Receiving"
+      ]
+    },
+    {
+      "id": "EVT-002",
+      "name": "PurchaseOrderCancelled",
+      "producer_entity_id": "ENT-PURCHASE-ORDER",
+      "payload_fields": [
+        "CompanyId",
+        "OrderId",
+        "CancellationReason",
+        "CancelledByUserId",
+        "OccurredAt"
+      ],
+      "consumers": [
+        "BudgetControl"
+      ]
+    }
+  ],
+  "ux_screens": [
+    {
+      "id": "UI-ORDER-APPROVAL-INBOX",
+      "route": "/orders/approvals",
+      "archetype": "approval_inbox",
+      "archetype_rationale": "Approvers process a prioritized queue of submitted orders requiring state-gated approve/cancel decisions, cost-center assignment, and audit confirmation rather than generic CRUD editing.",
+      "mandatory_states": [
+        "loading",
+        "empty",
+        "error",
+        "read_only",
+        "destructive_confirm",
+        "aggregated_view_readonly"
+      ],
+      "actions": [
+        {
+          "id": "ACT-REFRESH-QUEUE",
+          "label": "Refresh Pending Queue",
+          "mutating": false,
+          "operation_id": "OP-ORDER-LIST",
+          "allowed_fsm_states": [
+            "Submitted",
+            "Approved",
+            "Cancelled"
+          ],
+          "permission": "orders.approval.read",
+          "allowed_in_aggregated_view": true,
+          "pickers": [
+            "CompanyScopeFilter"
+          ],
+          "confirmation_required": false
+        },
+        {
+          "id": "ACT-APPROVE-ORDER",
+          "label": "Approve Order",
+          "mutating": true,
+          "operation_id": "OP-ORDER-APPROVE",
+          "allowed_fsm_states": [
+            "Submitted"
+          ],
+          "permission": "orders.approval.approve",
+          "allowed_in_aggregated_view": false,
+          "pickers": [
+            "DepartmentCostCenterPicker"
+          ],
+          "confirmation_required": false
+        },
+        {
+          "id": "ACT-CANCEL-ORDER",
+          "label": "Cancel Order",
+          "mutating": true,
+          "operation_id": "OP-ORDER-CANCEL",
+          "allowed_fsm_states": [
+            "Submitted",
+            "Approved"
+          ],
+          "permission": "orders.approval.cancel",
+          "allowed_in_aggregated_view": false,
+          "pickers": [],
+          "confirmation_required": true
+        }
+      ],
+      "pickers": [
+        "CompanyScopeFilter",
+        "DepartmentCostCenterPicker (filtered by active CompanyId and active=true)"
+      ],
+      "form_validations": [
+        "DepartmentCostCenterId is required when approving an order.",
+        "CancellationReason is required (min 10 chars, max 500 chars) inside destructive_confirm modal before calling OP-ORDER-CANCEL.",
+        "Mutating controls are hidden and disabled when aggregated_view_readonly is active."
+      ],
+      "design_system_gap": {
+        "has_gap": false,
+        "proposal_required": false,
+        "notes": "Covered by existing ApprovalQueuePanel, StatusBadge, and ConfirmModal tokens in design-system.md."
+      }
+    }
+  ]
+}

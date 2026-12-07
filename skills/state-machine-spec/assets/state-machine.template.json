@@ -1,0 +1,199 @@
+{
+  "id": "FSM-RECON-MATCH",
+  "entity_id": "ENT-RECON-MATCH",
+  "initial_state": "Proposed",
+  "states": [
+    {
+      "name": "Proposed",
+      "terminal": false
+    },
+    {
+      "name": "Approved",
+      "terminal": false
+    },
+    {
+      "name": "Rejected",
+      "terminal": true
+    },
+    {
+      "name": "Reversed",
+      "terminal": true
+    }
+  ],
+  "transitions": [
+    {
+      "id": "TR-001",
+      "from": "Proposed",
+      "to": "Approved",
+      "event": "ApproveReconciliationMatch",
+      "guard": "actor != submitter_id AND abs(amount_delta) <= configured_tolerance AND period_is_open",
+      "actor": "FinanceApprover",
+      "permission": "treasury.reconciliation.approve",
+      "effects": [
+        "Set status to Approved",
+        "Record approver_id and approved_at timestamp",
+        "Emit ReconciliationMatchApproved event"
+      ],
+      "rule_ids": [
+        "BR-001",
+        "BR-002"
+      ],
+      "cascade_target": {
+        "fsm_id": "FSM-SETTLEMENT-BATCH",
+        "event": "ReconciliationMatchApproved"
+      }
+    },
+    {
+      "id": "TR-002",
+      "from": "Proposed",
+      "to": "Rejected",
+      "event": "RejectReconciliationMatch",
+      "guard": "rejection_reason_non_empty",
+      "actor": "FinanceApprover",
+      "permission": "treasury.reconciliation.reject",
+      "effects": [
+        "Set status to Rejected",
+        "Release bank movement lock for re-matching",
+        "Emit ReconciliationMatchRejected event"
+      ],
+      "rule_ids": [
+        "BR-001"
+      ],
+      "cascade_target": null
+    },
+    {
+      "id": "TR-003",
+      "from": "Approved",
+      "to": "Reversed",
+      "event": "ReverseReconciliationMatch",
+      "guard": "period_is_open AND reversal_reason_non_empty",
+      "actor": "TreasurySupervisor",
+      "permission": "treasury.reconciliation.reverse",
+      "effects": [
+        "Set status to Reversed",
+        "Record reversal audit entry",
+        "Emit ReconciliationMatchReversed event"
+      ],
+      "rule_ids": [
+        "BR-001"
+      ],
+      "cascade_target": null
+    }
+  ],
+  "prohibited_transitions": [
+    {
+      "from": "Rejected",
+      "to": "Approved",
+      "reason": "Rejected matches are terminal; analyst must create a new reconciliation proposal.",
+      "negative_ac_id": "AC-010"
+    },
+    {
+      "from": "Reversed",
+      "to": "Approved",
+      "reason": "Reversed matches are terminal audit records and cannot be re-approved in place.",
+      "negative_ac_id": "AC-011"
+    },
+    {
+      "from": "Proposed",
+      "to": "Reversed",
+      "reason": "An unapproved match cannot be reversed; use RejectReconciliationMatch instead.",
+      "negative_ac_id": "AC-012"
+    }
+  ],
+  "decision_tables": [
+    {
+      "id": "DT-001",
+      "rule_id": "BR-002",
+      "inputs": [
+        "case_type",
+        "bank_amount",
+        "ledger_sum",
+        "tolerance_limit",
+        "period_open"
+      ],
+      "rows": [
+        {
+          "case_type": "exact",
+          "bank_amount": 1000.00,
+          "ledger_sum": 1000.00,
+          "tolerance_limit": 5.00,
+          "period_open": true,
+          "expected_outcome": "ALLOW_APPROVE"
+        },
+        {
+          "case_type": "partial_within_tolerance",
+          "bank_amount": 1000.00,
+          "ledger_sum": 997.50,
+          "tolerance_limit": 5.00,
+          "period_open": true,
+          "expected_outcome": "ALLOW_APPROVE_WITH_FEE_VARIANCE"
+        },
+        {
+          "case_type": "over_tolerance",
+          "bank_amount": 1000.00,
+          "ledger_sum": 950.00,
+          "tolerance_limit": 5.00,
+          "period_open": true,
+          "expected_outcome": "REJECT_OVER_TOLERANCE"
+        },
+        {
+          "case_type": "zero",
+          "bank_amount": 0.00,
+          "ledger_sum": 0.00,
+          "tolerance_limit": 5.00,
+          "period_open": true,
+          "expected_outcome": "REJECT_NON_POSITIVE_AMOUNT"
+        },
+        {
+          "case_type": "negative",
+          "bank_amount": -100.00,
+          "ledger_sum": -100.00,
+          "tolerance_limit": 5.00,
+          "period_open": true,
+          "expected_outcome": "REJECT_NEGATIVE_MATCH_AMOUNT"
+        }
+      ]
+    }
+  ],
+  "negative_acceptance_criteria": [
+    {
+      "id": "AC-010",
+      "kind": "illegal_transition",
+      "given": "A ReconciliationMatch exists in terminal Rejected state.",
+      "when": "FinanceApprover sends ApproveReconciliationMatch for that match.",
+      "then": "The system rejects the transition with an illegal-transition error and leaves status as Rejected.",
+      "req_ids": [
+        "REQ-001"
+      ],
+      "rule_ids": [
+        "BR-001"
+      ]
+    },
+    {
+      "id": "AC-011",
+      "kind": "illegal_transition",
+      "given": "A ReconciliationMatch exists in terminal Reversed state.",
+      "when": "FinanceApprover sends ApproveReconciliationMatch for that match.",
+      "then": "The system rejects the transition and preserves the Reversed audit record.",
+      "req_ids": [
+        "REQ-001"
+      ],
+      "rule_ids": [
+        "BR-001"
+      ]
+    },
+    {
+      "id": "AC-012",
+      "kind": "illegal_transition",
+      "given": "A ReconciliationMatch exists in Proposed state.",
+      "when": "TreasurySupervisor sends ReverseReconciliationMatch before approval.",
+      "then": "The system rejects the transition because only Approved matches may be reversed.",
+      "req_ids": [
+        "REQ-001"
+      ],
+      "rule_ids": [
+        "BR-001"
+      ]
+    }
+  ]
+}

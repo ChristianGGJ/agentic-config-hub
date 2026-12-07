@@ -1,6 +1,6 @@
 ---
 name: "blind-spot-audit"
-description: "Use when auditing a project idea/brief or a draft plan.json for blind spots before planning proceeds - scanning the artifact against domain-profile taxonomies (ecommerce, data-privacy, legal-compliance, procurement-vendor, operations-support) to produce a ranked report of missing scope domains and hidden prerequisites (e.g. GDPR obligations that must hold BEFORE a customer database is built), optionally cross-checked against a stakeholder register."
+description: "Use when auditing a project idea/brief or a draft plan.json for blind spots before planning proceeds - scanning the artifact against domain-profile taxonomies (ecommerce, data-privacy, legal-compliance, procurement-vendor, operations-support, enterprise-erp) to produce a ranked report of missing scope domains and hidden prerequisites (e.g. GDPR obligations that must hold BEFORE a customer database is built), optionally cross-checked against a stakeholder register."
 ---
 
 # Blind-Spot Audit: Omission and Hidden-Prerequisite Detection
@@ -55,9 +55,9 @@ approval gates live in consuming workflows, never inside this skill.
 - **One scanner, two artifact types** - brief/idea text by default; hub
   canonical `plan.json` with `--plan` (task descriptions become the scanned
   text units and evidence cites task ids)
-- **Profiles are data** - five shipped domain-profile JSON assets
+- **Profiles are data** - six shipped domain-profile JSON assets
   (`ecommerce`, `data-privacy`, `legal-compliance`, `procurement-vendor`,
-  `operations-support`) plus a template and authoring recipe
+  `operations-support`, `enterprise-erp`) plus a template and authoring recipe
 - **Trigger-based activation** - prerequisite concerns activate only on
   evidence (a plan that never touches personal data is not nagged about
   DPIAs); non-activated concerns are reported as skipped, never dropped

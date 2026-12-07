@@ -1,6 +1,6 @@
 ---
 name: "agentic-config-hub-agent-lanes"
-version: "1.2.0"
+version: "1.3.0"
 description: "Each cs-* role's remit, write lane and owned skills in agentic-config-hub: the routing table the orchestrator assigns work items from"
 type: "context"
 ---
@@ -21,6 +21,7 @@ type: "context"
 | `cs-agent-designer` | specialist | no | AGT | Agent specs, tool schemas, workflows, multi-agent topologies, framework mappings, and the content of most skills |
 | `cs-prompt-engineer` | specialist | no | PRM | Prompts, prompt registry, eval sets, prompt optimization |
 | `cs-project-planner` | specialist | no | PLN | Elicitation, WBS, scheduling, plan critique, premortem, ticket export |
+| `cs-solution-designer` | specialist | no | DSN | Pre-development discovery, brownfield recon, domain modeling, FSM specs, API/event/UX contracts, exploratory spikes, and maintenance of the Pre-Dev skills it owns |
 | `cs-tooling-engineer` | specialist | no | TLG | Python tooling: `scripts/`, `mcp_servers/`, `tests/`, every skill's `scripts/`, generated docs |
 | `cs-agent-security-auditor` | audit | no | SEC | Adversarial verdicts on every artifact. Writes nothing; returns verdicts the orchestrator records. Asks the orchestrator when it wants independent verifiers |
 
@@ -59,6 +60,11 @@ hub's root pillars are out of every lane (B2).
 ### cs-project-planner
 
 - `planning/<engagement>/plan/**`
+- `skills/<skill>/**` except `scripts/**` and `*.py` files, for each skill it owns (section 4)
+
+### cs-solution-designer
+
+- `planning/<engagement>/design/**`
 - `skills/<skill>/**` except `scripts/**` and `*.py` files, for each skill it owns (section 4)
 
 ### cs-tooling-engineer
@@ -141,6 +147,11 @@ auditor own no skill: the orchestrator writes no content and the auditor writes 
 | `browser-automation` | cs-tooling-engineer | - |
 | `autoresearch-agent` | cs-tooling-engineer | - |
 | `agenthub` | cs-tooling-engineer | - |
+| `brownfield-recon` | cs-solution-designer | cs-agentic-system-architect |
+| `domain-modeling-blueprint` | cs-solution-designer | cs-agentic-system-architect |
+| `state-machine-spec` | cs-solution-designer | cs-agentic-system-architect |
+| `contract-first-design` | cs-solution-designer | cs-agentic-system-architect |
+| `exploratory-spike-protocol` | cs-solution-designer | cs-agentic-system-architect |
 
 An owner maintains each skill it owns but need not load it; `agenthub` is maintained by
 cs-tooling-engineer and loaded by no agent, so it is registered nowhere. `agenthub` is not run inside a hub engagement. Its children commit in their worktrees, and it
@@ -160,6 +171,7 @@ The first matching row wins.
 | An agent file, a workflow, a template, a command | cs-agent-designer |
 | A prompt, the prompt registry, an eval set | cs-prompt-engineer |
 | A plan, a schedule, a ticket export, an elicitation record | cs-project-planner |
+| A pre-dev design package, domain model, FSM spec, UX/API contract or spike record | cs-solution-designer |
 | A Python script, an MCP server, a test, generated docs | cs-tooling-engineer |
 | A manifest, spec, ledger, handoff, documentation or standard | cs-agentic-system-architect |
 | A verdict on any of the above | cs-agent-security-auditor |
@@ -171,6 +183,7 @@ item that fits no row is escalated to the human; it is never given to the neares
 
 | Version | Date | Change | Author |
 |---|---|---|---|
+| 1.3.0 | 2026-12-07 | Add cs-solution-designer (area DSN), HUB-CTX-921 W2 bootstrap, and HUB-CTX-922 skill ownership transfer to cs-solution-designer. | cs-agentic-system-architect |
 | 1.2.0 | 2026-10-16 | The tooling lane grants `skills/**/*.py` as a glob instead of prose, so the briefing builder can grant it (hub-orchestration-backlog HUB-CTX-001). | ChristianGGJ |
 | 1.1.0 | 2026-10-16 | Auditor role `audit` (compiler-enforced read-only); an owner need not load its skill (`agenthub`) (hub-orchestration W2 gate, CTX-1, findings A6-05, A5-12). | ChristianGGJ |
 | 1.0.0 | 2026-10-16 | Initial lanes and skill ownership (hub-orchestration W1, decisions D-1, D-2, D-6, D-8; audit HUB-SEC-001 remediated). | ChristianGGJ |
