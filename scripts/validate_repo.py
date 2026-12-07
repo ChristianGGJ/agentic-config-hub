@@ -462,6 +462,46 @@ def _parse_json_report(stdout, tool_name):
     return data, ""
 
 
+def _has_valid_sha256(value):
+    """Return True if value is a 64-character lowercase hex SHA-256 digest."""
+    return isinstance(value, str) and bool(re.fullmatch(r"[0-9a-f]{64}", value))
+
+
+def _check_upstream_predev_bench(predev_bench_path, repo_root):
+    """Verify scripts/predev_bench.py runs cleanly on upstream-ai-standard or --help."""
+    engagement_dir = repo_root / "planning" / "upstream-ai-standard"
+    if engagement_dir.is_dir():
+        target = "planning/upstream-ai-standard"
+        mode = "json"
+        cmd = [sys.executable, str(predev_bench_path), str(engagement_dir), "--json"]
+        code, stdout, stderr = run_command(cmd)
+        if code != 0:
+            err_msg = "predev_bench.py exited %d on %s: %s" % (
+                code, target, _ascii(stderr.strip() or stdout.strip())[-300:]
+            )
+            return False, {"mode": mode, "target": target, "passed": False, "error": err_msg}, err_msg
+        report, parse_err = _parse_json_report(stdout, "predev_bench.py")
+        if parse_err:
+            return False, {"mode": mode, "target": target, "passed": False, "error": parse_err}, parse_err
+        if (report.get("tool") != "predev_bench"
+                or not isinstance(report.get("metrics"), dict)
+                or not report.get("metrics")):
+            err_msg = "predev_bench.py JSON report missing tool/metrics on %s" % target
+            return False, {"mode": mode, "target": target, "passed": False, "error": err_msg}, err_msg
+        return True, {"mode": mode, "target": target, "passed": True, "error": ""}, ""
+
+    target = "--help"
+    mode = "help"
+    cmd = [sys.executable, str(predev_bench_path), "--help"]
+    code, stdout, stderr = run_command(cmd)
+    if code != 0 or "--json" not in stdout:
+        err_msg = "predev_bench.py --help failed (exit %d): %s" % (
+            code, _ascii(stderr.strip() or stdout.strip())[-300:]
+        )
+        return False, {"mode": mode, "target": target, "passed": False, "error": err_msg}, err_msg
+    return True, {"mode": mode, "target": target, "passed": True, "error": ""}, ""
+
+
 def _validate_upstream_valid_fixtures(
     valid_fixtures, parsed_cache, validator_path, profile_path, repo_root
 ):
@@ -493,9 +533,7 @@ def _validate_upstream_valid_fixtures(
             err_msg = "%s on %s" % (parse_err, rel)
         elif report.get("passed") is not True or report.get("errors"):
             err_msg = "Validator report did not pass cleanly on %s" % rel
-        elif not isinstance(report.get("profile_sha256"), str) or not re.fullmatch(
-            r"[0-9a-f]{64}", report.get("profile_sha256", "")
-        ):
+        elif not _has_valid_sha256(report.get("profile_sha256")):
             err_msg = "Validator report missing 64-hex profile_sha256 on %s" % rel
 
         passed = not err_msg
@@ -578,6 +616,8 @@ def _validate_upstream_invalid_fixtures(
                     err_msg = "Error code mismatch on %s: expected=%s actual=%s" % (
                         rel, expected_codes, actual_codes
                     )
+                elif not _has_valid_sha256(report.get("profile_sha256")):
+                    err_msg = "Validator report missing 64-hex profile_sha256 on %s" % rel
 
         passed = not err_msg
         if not passed:
@@ -726,6 +766,7 @@ def check_upstream_standard(repo_root):
     profile_path = conf_dir / "profiles" / "enterprise-erp.json"
     validator_path = repo_root / "scripts" / "design_package_validator.py"
     compiler_path = repo_root / "scripts" / "design_package_compiler.py"
+    predev_bench_path = repo_root / "scripts" / "predev_bench.py"
     valid_dir = conf_dir / "tests" / "valid"
     invalid_dir = conf_dir / "tests" / "invalid"
 
@@ -736,6 +777,7 @@ def check_upstream_standard(repo_root):
         "valid_fixtures": [],
         "invalid_fixtures": [],
         "compiler_round_trips": [],
+        "predev_bench": {},
         "errors": [],
         "error": "",
     }
@@ -753,6 +795,8 @@ def check_upstream_standard(repo_root):
         prereq_errors.append("Missing validator script: scripts/design_package_validator.py")
     if not compiler_path.is_file():
         prereq_errors.append("Missing compiler script: scripts/design_package_compiler.py")
+    if not predev_bench_path.is_file():
+        prereq_errors.append("Missing predev_bench script: scripts/predev_bench.py")
 
     valid_fixtures = sorted(valid_dir.glob("*.json")) if valid_dir.is_dir() else []
     invalid_fixtures = sorted(invalid_dir.glob("*.json")) if invalid_dir.is_dir() else []
@@ -808,15 +852,21 @@ def check_upstream_standard(repo_root):
     round_ok, round_res, round_errs = _round_trip_upstream_compiler(
         valid_fixtures, parsed_cache, compiler_path, profile_path, repo_root
     )
+    bench_ok, bench_res, bench_err = _check_upstream_predev_bench(
+        predev_bench_path, repo_root
+    )
 
-    all_passed = all_passed and valid_ok and invalid_ok and round_ok
+    all_passed = all_passed and valid_ok and invalid_ok and round_ok and bench_ok
     errors.extend(valid_errs)
     errors.extend(invalid_errs)
     errors.extend(round_errs)
+    if bench_err:
+        errors.append(bench_err)
 
     details["valid_fixtures"] = valid_res
     details["invalid_fixtures"] = invalid_res
     details["compiler_round_trips"] = round_res
+    details["predev_bench"] = bench_res
     details["errors"] = errors
     details["error"] = "; ".join(errors) if errors else ""
     return all_passed, details
@@ -1004,6 +1054,15 @@ def _print_upstream_standard_section(upstream_passed, upstream_res):
             if not item["passed"] and item.get("error"):
                 reported_errors.add(item["error"])
                 print("       Error: %s" % _ascii(item["error"]))
+        bench = upstream_res.get("predev_bench")
+        if isinstance(bench, dict) and bench:
+            print("[%s] predev_bench (%s): %s" % (
+                "PASS" if bench.get("passed") else "FAIL",
+                _ascii(bench.get("mode", "")),
+                _ascii(bench.get("target", ""))))
+            if not bench.get("passed") and bench.get("error"):
+                reported_errors.add(bench["error"])
+                print("       Error: %s" % _ascii(bench["error"]))
         for err in upstream_res.get("errors", []):
             if err not in reported_errors:
                 print("  [FAIL] %s" % _ascii(err))

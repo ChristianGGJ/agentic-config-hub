@@ -155,6 +155,10 @@ def _copy_minimal_upstream_tree(root):
         REPO_ROOT / "scripts" / "design_package_compiler.py",
         root / "scripts" / "design_package_compiler.py",
     )
+    _copy_file(
+        REPO_ROOT / "scripts" / "predev_bench.py",
+        root / "scripts" / "predev_bench.py",
+    )
     conf_src = REPO_ROOT / "standards" / "upstream-agentic-standard" / "conformance"
     conf_dst = root / "standards" / "upstream-agentic-standard" / "conformance"
     _copy_file(
@@ -187,6 +191,8 @@ class UpstreamStandardGateTests(unittest.TestCase):
         self.assertTrue(all(item["passed"] for item in res["valid_fixtures"]))
         self.assertTrue(all(item["passed"] for item in res["invalid_fixtures"]))
         self.assertTrue(all(item["passed"] for item in res["compiler_round_trips"]))
+        self.assertTrue(res["predev_bench"]["passed"])
+        self.assertEqual(res["predev_bench"]["mode"], "json")
         self.assertEqual(res["errors"], [])
 
     def test_missing_conformance_tree_fails_closed(self):
@@ -347,6 +353,57 @@ class UpstreamStandardGateTests(unittest.TestCase):
         self.assertIn("upstream_standard", report)
         self.assertFalse(report["upstream_standard"]["passed"])
         self.assertEqual(report["upstream_standard"]["results"]["error"], "simulated upstream failure")
+
+    def test_missing_predev_bench_fails_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _copy_minimal_upstream_tree(root)
+            (root / "scripts" / "predev_bench.py").unlink()
+            passed, res = validate_repo.check_upstream_standard(root)
+        self.assertFalse(passed)
+        self.assertIn("predev_bench.py", res["error"])
+
+    def test_predev_bench_failure_fails_closed(self):
+        stub_bench = "import sys\nsys.stderr.write('bench fail\\n')\nsys.exit(1)\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _copy_minimal_upstream_tree(root)
+            (root / "scripts" / "predev_bench.py").write_text(stub_bench, encoding="utf-8")
+            passed, res = validate_repo.check_upstream_standard(root)
+        self.assertFalse(passed)
+        self.assertFalse(res["predev_bench"]["passed"])
+        self.assertEqual(res["predev_bench"]["mode"], "help")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _copy_minimal_upstream_tree(root)
+            (root / "planning" / "upstream-ai-standard").mkdir(parents=True, exist_ok=True)
+            (root / "scripts" / "predev_bench.py").write_text(stub_bench, encoding="utf-8")
+            passed, res = validate_repo.check_upstream_standard(root)
+        self.assertFalse(passed)
+        self.assertFalse(res["predev_bench"]["passed"])
+        self.assertEqual(res["predev_bench"]["mode"], "json")
+
+    def test_invalid_fixture_missing_profile_sha256_fails_closed(self):
+        stub_validator = (
+            "import json, sys\n"
+            "pkg = sys.argv[1]\n"
+            "if 'invalid' in pkg.replace('\\\\', '/'):\n"
+            "    print(json.dumps({'passed': False, 'profile_sha256': None, "
+            "'errors': [{'code': 'BLOCKING_OPEN_QUESTION'}, {'code': 'UNCONFIRMED_BUSINESS_FLOW'}]}))\n"
+            "    sys.exit(1)\n"
+            "print(json.dumps({'passed': True, 'profile_sha256': 'a' * 64, 'errors': []}))\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _copy_minimal_upstream_tree(root)
+            (root / "scripts" / "design_package_validator.py").write_text(
+                stub_validator, encoding="utf-8"
+            )
+            passed, res = validate_repo.check_upstream_standard(root)
+        self.assertFalse(passed)
+        self.assertFalse(res["invalid_fixtures"][0]["passed"])
+        self.assertIn("profile_sha256", res["invalid_fixtures"][0]["error"])
 
 
 if __name__ == "__main__":

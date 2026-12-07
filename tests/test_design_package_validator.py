@@ -11,10 +11,17 @@ import sys
 import tempfile
 import unittest
 
+SCRIPT_CONTRACT_EXEMPT = {
+    "C2": "unittest module, not a CLI tool",
+    "C3": "unittest module, not a CLI tool",
+}
+
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPTS_DIR = os.path.join(REPO_ROOT, "scripts")
 if SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, SCRIPTS_DIR)
+
+import design_package_validator  # noqa: E402
 
 VALIDATOR_PATH = os.path.join(SCRIPTS_DIR, "design_package_validator.py")
 CONF_ROOT = os.path.join(
@@ -514,6 +521,116 @@ class TestAllNormativeErrorCodes(unittest.TestCase):
         rc_p, report_p = self._validate(pkg_perm)
         self.assertEqual(rc_p, 1)
         self.assertEqual(self._error_codes(report_p), {"PROFILE_VIOLATION"})
+
+    def test_id_regexes_reject_trailing_newline(self):
+        pkg_id_nl = copy.deepcopy(self.base)
+        pkg_id_nl["package_id"] = "DP-CONI-001\n"
+        rc, report = self._validate(pkg_id_nl)
+        self.assertEqual(rc, 1)
+        self.assertEqual(self._error_codes(report), {"SCHEMA_INVALID"})
+
+        pkg_pbi_nl = copy.deepcopy(self.base)
+        pkg_pbi_nl["pbi_drafts"][0]["id"] = "PBI-CONI-01\n"
+        pkg_pbi_nl["slices"][0]["pbi_id"] = "PBI-CONI-01\n"
+        rc_pbi, report_pbi = self._validate(pkg_pbi_nl)
+        self.assertEqual(rc_pbi, 1)
+        self.assertEqual(self._error_codes(report_pbi), {"SCHEMA_INVALID"})
+
+        pkg_l1_nl = copy.deepcopy(self.base)
+        pkg_l1_nl["original_request"]["l1_id"] = "L1\n"
+        rc_l1, report_l1 = self._validate(pkg_l1_nl)
+        self.assertEqual(rc_l1, 1)
+        self.assertIn("SCHEMA_INVALID", self._error_codes(report_l1))
+
+        pkg_req_nl = copy.deepcopy(self.base)
+        pkg_req_nl["requirements"][0]["id"] = "REQ-001\n"
+        rc_req, report_req = self._validate(pkg_req_nl)
+        self.assertEqual(rc_req, 1)
+        self.assertIn("SCHEMA_INVALID", self._error_codes(report_req))
+
+    def test_profile_field_type_mismatch_raises_profile_violation(self):
+        bad_cases = [
+            ("profile_id", 123),
+            ("version", ["1.0.0"]),
+            ("description", ""),
+            ("require_tenant_aware_aggregate_roots", "false"),
+            ("forbid_mutating_in_aggregated_view", "true"),
+            ("require_aggregated_view_readonly_state", 1),
+            ("require_permission_on_mutations", "yes"),
+            ("forbidden_local_route_prefixes", "/cnd/"),
+            ("forbidden_local_route_prefixes", [123]),
+            ("require_design_system_proposal_on_gap", []),
+            ("pbi_forbidden_patterns", "DbContext"),
+            ("pbi_forbidden_patterns", [42]),
+        ]
+        for field_name, bad_val in bad_cases:
+            with self.subTest(field=field_name, value=bad_val):
+                bad_profile = copy.deepcopy(self.profile)
+                bad_profile[field_name] = bad_val
+                with tempfile.TemporaryDirectory() as tmpdir:
+                    pkg_path = os.path.join(tmpdir, "package.json")
+                    prof_path = os.path.join(tmpdir, "profile.json")
+                    with open(pkg_path, "w", encoding="utf-8") as handle:
+                        json.dump(self.base, handle, indent=2)
+                    with open(prof_path, "w", encoding="utf-8") as handle:
+                        json.dump(bad_profile, handle, indent=2)
+                    proc = _run_validator([
+                        pkg_path, "--profile", prof_path, "--strict", "--json"
+                    ])
+                    self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+                    report = json.loads(proc.stdout)
+                    self.assertIn("PROFILE_VIOLATION", self._error_codes(report))
+
+                direct_errors = []
+                design_package_validator.validate_profile_rules(
+                    self.base,
+                    bad_profile,
+                    lambda c, l, m: direct_errors.append((c, l, m)),
+                )
+                self.assertTrue(
+                    any(code == "PROFILE_VIOLATION" for code, _, _ in direct_errors),
+                    "Expected PROFILE_VIOLATION directly for %s=%r" % (field_name, bad_val),
+                )
+
+    def test_global_catalog_adr_exemption_word_boundary_and_non_superseded(self):
+        def _pkg_with_adr(status, decision):
+            pkg = copy.deepcopy(self.base)
+            pkg["domain_data_model"]["entities"][0]["id"] = "ENT-TAX"
+            pkg["domain_data_model"]["entities"][0]["name"] = "TaxCatalog"
+            pkg["domain_data_model"]["entities"][0]["tenant_policy"] = "GlobalCatalog"
+            pkg["state_machines"][0]["entity_id"] = "ENT-TAX"
+            pkg["contracts_and_ui"]["event_contracts"][0]["producer_entity_id"] = "ENT-TAX"
+            pkg["contracts_and_ui"]["event_contracts"][1]["producer_entity_id"] = "ENT-TAX"
+            pkg["slices"][0]["entity_ids"] = ["ENT-TAX"]
+            pkg["adrs"][0]["status"] = status
+            pkg["adrs"][0]["title"] = "Catalog boundary"
+            pkg["adrs"][0]["context"] = "Shared reference data."
+            pkg["adrs"][0]["decision"] = decision
+            return pkg
+
+        rc_sup, rep_sup = self._validate(
+            _pkg_with_adr("superseded", "Entity ENT-TAX (TaxCatalog) is GlobalCatalog.")
+        )
+        self.assertEqual(rc_sup, 1)
+        self.assertEqual(self._error_codes(rep_sup), {"PROFILE_VIOLATION"})
+
+        for bad_decision in (
+            "Entity ENT-TAX uses NotGlobalCatalog policy.",
+            "Entity ENT-TAX-EXEMPT uses GlobalCatalog policy.",
+            "Entity TaxCatalogEntry uses GlobalCatalog policy.",
+        ):
+            with self.subTest(decision=bad_decision):
+                rc_bad, rep_bad = self._validate(_pkg_with_adr("accepted", bad_decision))
+                self.assertEqual(rc_bad, 1)
+                self.assertEqual(self._error_codes(rep_bad), {"PROFILE_VIOLATION"})
+
+        for good_status, good_decision in (
+            ("accepted", "Entity `ENT-TAX` uses `GlobalCatalog` policy."),
+            ("proposed", "Entity TaxCatalog uses GlobalCatalog policy."),
+        ):
+            with self.subTest(status=good_status, decision=good_decision):
+                rc_ok, rep_ok = self._validate(_pkg_with_adr(good_status, good_decision))
+                self.assertEqual(rc_ok, 0, rep_ok)
 
 
 if __name__ == "__main__":

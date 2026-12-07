@@ -11,8 +11,18 @@ import sys
 import tempfile
 import unittest
 
+SCRIPT_CONTRACT_EXEMPT = {
+    "C2": "unittest module, not a CLI tool",
+    "C3": "unittest module, not a CLI tool",
+}
+
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPTS_DIR = os.path.join(REPO_ROOT, "scripts")
+if SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, SCRIPTS_DIR)
+
+import design_package_compiler  # noqa: E402
+
 COMPILER_PATH = os.path.join(SCRIPTS_DIR, "design_package_compiler.py")
 CONF_ROOT = os.path.join(
     REPO_ROOT, "standards", "upstream-agentic-standard", "conformance"
@@ -528,6 +538,75 @@ class TestDesignPackageCompilerCLI(unittest.TestCase):
             adr_index = _file_text(os.path.join(out_dir, "adr-drafts", "INDEX.md"))
             self.assertIn("DO NOT HAND-EDIT", adr_index)
             self.assertIn("No ADRs declared", adr_index)
+
+
+class TestCompilerBoundaryHardening(unittest.TestCase):
+    """Defense-in-depth containment checks for write_compiled_outputs and --out."""
+
+    def test_write_compiled_outputs_rejects_traversal_and_unsafe_paths(self):
+        bad_paths = (
+            "../escape.md",
+            "ado-briefs/../../escape.md",
+            "ado-briefs\\PBI-1.md",
+            "/abs/escape.md",
+            "foo..bar.md",
+            "agentic/specs/HUB-1.md",
+            "agentic/other.md",
+            "",
+            ".",
+        )
+        for bad_rel in bad_paths:
+            with self.subTest(rel_path=bad_rel):
+                with tempfile.TemporaryDirectory() as tmpdir:
+                    out_dir = os.path.join(tmpdir, "compiled")
+                    with self.assertRaises(ValueError):
+                        design_package_compiler.write_compiled_outputs(
+                            out_dir, {"safe.md": b"ok\n", bad_rel: b"bad\n"}
+                        )
+                    self.assertFalse(os.path.exists(os.path.join(out_dir, "safe.md")))
+                    self.assertFalse(os.path.exists(os.path.join(tmpdir, "escape.md")))
+
+    def test_cli_rejects_out_targeting_agentic_specs(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            bad_outs = (
+                os.path.join(tmpdir, "agentic", "specs"),
+                os.path.join(tmpdir, "ecosystems", "consede-erp", "agentic", "specs", "HUB-1"),
+                os.path.join(tmpdir, "agentic", "specs") + "/",
+            )
+            for out_dir in bad_outs:
+                for extra in (["--json"], [], ["--check", "--json"]):
+                    with self.subTest(out_dir=out_dir, extra=extra):
+                        proc = _run_compiler([
+                            VALID_FIXTURE,
+                            "--out",
+                            out_dir,
+                            "--adapter",
+                            "consede-erp",
+                            "--profile",
+                            PROFILE_PATH,
+                        ] + extra)
+                        self.assertNotEqual(proc.returncode, 0)
+                        self.assertTrue(all(ord(ch) < 128 for ch in proc.stdout + proc.stderr))
+                        if "--json" in extra:
+                            payload = json.loads(proc.stdout)
+                            self.assertFalse(payload["passed"])
+                            self.assertTrue(
+                                any(err.get("code") == "AGENT-SPEC-BOUNDARY" for err in payload["errors"])
+                            )
+                        self.assertFalse(os.path.exists(out_dir))
+
+            safe_out = os.path.join(tmpdir, "agentic", "design-packages", "DP-CONI-001")
+            proc_ok = _run_compiler([
+                VALID_FIXTURE,
+                "--out",
+                safe_out,
+                "--adapter",
+                "consede-erp",
+                "--profile",
+                PROFILE_PATH,
+                "--json",
+            ])
+            self.assertEqual(proc_ok.returncode, 0, proc_ok.stdout + proc_ok.stderr)
 
 
 if __name__ == "__main__":

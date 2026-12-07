@@ -1453,6 +1453,43 @@ def _render_slice_acceptance_checklist(
     return _norm_newlines("\n".join(lines))
 
 
+def _validate_rel_output_path(rel_path: str, out_abs: Optional[str] = None) -> str:
+    """Validate relative output path against traversal and AGENT-SPEC-BOUNDARY."""
+    if not isinstance(rel_path, str) or not rel_path:
+        raise ValueError("Refused empty output path.")
+    if "\\" in rel_path or rel_path.startswith("/") or ".." in rel_path:
+        raise ValueError("Refused unsafe output path: %s" % rel_path)
+    if os.path.isabs(rel_path) or os.path.splitdrive(rel_path)[0]:
+        raise ValueError("Refused absolute or drive output path: %s" % rel_path)
+    parts = rel_path.split("/")
+    if any(part in ("", ".", "..") for part in parts):
+        raise ValueError("Refused malformed relative output path: %s" % rel_path)
+    norm_lower = rel_path.lower()
+    if "agentic/specs" in norm_lower or norm_lower.startswith("agentic/"):
+        raise ValueError("Forbidden output path violates AGENT-SPEC-BOUNDARY: %s" % rel_path)
+    if out_abs is not None:
+        dest = os.path.abspath(os.path.join(out_abs, *parts))
+        try:
+            common = os.path.commonpath([out_abs, dest])
+        except ValueError as exc:
+            raise ValueError("Refused output path outside out_dir: %s" % rel_path) from exc
+        if common != out_abs or dest == out_abs:
+            raise ValueError("Refused output path outside out_dir: %s" % rel_path)
+        return dest
+    return rel_path
+
+
+def _targets_agentic_specs(out_dir: str) -> bool:
+    """Return True if out_dir has any path segment pair matching agentic/specs."""
+    for candidate in (out_dir, os.path.abspath(out_dir)):
+        norm = candidate.replace("\\", "/")
+        parts = [part.lower() for part in norm.split("/") if part and part != "."]
+        for idx in range(len(parts) - 1):
+            if parts[idx] == "agentic" and parts[idx + 1] == "specs":
+                return True
+    return False
+
+
 def build_compiled_outputs(
     pkg: Dict[str, Any],
     package_sha256: str,
@@ -1486,8 +1523,7 @@ def build_compiled_outputs(
     byte_files: Dict[str, bytes] = {}
     file_hashes: Dict[str, str] = {}
     for rel_path in sorted(text_files.keys()):
-        if "agentic/specs" in rel_path or rel_path.startswith("agentic/"):
-            raise ValueError("Forbidden output path violates AGENT-SPEC-BOUNDARY: %s" % rel_path)
+        _validate_rel_output_path(rel_path)
         raw = text_files[rel_path].encode("utf-8")
         byte_files[rel_path] = raw
         file_hashes[rel_path] = _sha256_bytes(raw)
@@ -1510,11 +1546,14 @@ def build_compiled_outputs(
 
 def write_compiled_outputs(out_dir: str, byte_files: Dict[str, bytes]) -> List[str]:
     """Write compiled output files atomically to out_dir using LF bytes."""
-    written: List[str] = []
+    out_abs = os.path.abspath(out_dir)
+    planned: List[Tuple[str, str]] = []
     for rel_path in sorted(byte_files.keys()):
-        if "agentic/specs" in rel_path or rel_path.startswith("agentic/"):
-            raise ValueError("Refused forbidden output path: %s" % rel_path)
-        dest = os.path.join(out_dir, *rel_path.split("/"))
+        dest = _validate_rel_output_path(rel_path, out_abs=out_abs)
+        planned.append((rel_path, dest))
+
+    written: List[str] = []
+    for rel_path, dest in planned:
         parent = os.path.dirname(dest)
         if parent:
             os.makedirs(parent, exist_ok=True)
@@ -1712,6 +1751,32 @@ def main(argv: Optional[List[str]] = None) -> int:
         help="Emit machine-readable JSON diagnostics to stdout.",
     )
     args = parser.parse_args(argv)
+
+    if _targets_agentic_specs(args.out_dir):
+        msg = "Refused --out path targeting forbidden agentic/specs boundary: %s" % _ascii(
+            args.out_dir
+        )
+        fail_payload = {
+            "passed": False,
+            "mode": "check" if args.check else "compile",
+            "package_id": "UNKNOWN",
+            "package_sha256": "",
+            "profile": "none",
+            "profile_sha256": None,
+            "adapter": args.adapter,
+            "output_dir": _ascii(args.out_dir),
+            "errors": [
+                {
+                    "code": "AGENT-SPEC-BOUNDARY",
+                    "location": "--out",
+                    "message": msg,
+                }
+            ],
+            "warnings": [],
+        }
+        _emit(fail_payload, args.json)
+        sys.stderr.write("error: %s\n" % msg)
+        return 2
 
     if not os.path.isfile(args.package_path):
         sys.stderr.write("error: package file not found: %s\n" % _ascii(args.package_path))

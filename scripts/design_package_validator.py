@@ -20,28 +20,29 @@ import sys
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 # Regex anchors mirrored from conformance/schemas/*.json
-RE_PACKAGE_ID = re.compile(r"^DP-[A-Z0-9-]+$")
-RE_AMENDMENT_ID = re.compile(r"^L([2-9]|[1-9][0-9]+)$")
-RE_HOT_SPOT_ID = re.compile(r"^HS-[0-9]+$")
-RE_EXP_ID = re.compile(r"^EXP-[0-9]+$")
-RE_OBS_ID = re.compile(r"^OBS-[0-9]+$")
-RE_REQ_ID = re.compile(r"^REQ-[0-9]+$")
-RE_SOURCE_QUOTE_ID = re.compile(r"^L[0-9]+$")
-RE_OOS_ID = re.compile(r"^OOS-[0-9]+$")
-RE_FLOW_ID = re.compile(r"^FL-[0-9]+$")
-RE_RULE_ID = re.compile(r"^BR-[0-9]+$")
-RE_PBI_ID = re.compile(r"^PBI-[A-Z0-9-]+$")
-RE_ENTITY_ID = re.compile(r"^ENT-[A-Z0-9-]+$")
-RE_INV_ID = re.compile(r"^INV-[0-9]+$")
-RE_FSM_ID = re.compile(r"^FSM-[A-Z0-9-]+$")
-RE_TR_ID = re.compile(r"^TR-[0-9]+$")
-RE_DT_ID = re.compile(r"^DT-[0-9]+$")
-RE_OP_ID = re.compile(r"^OP-[A-Z0-9-]+$")
-RE_EVT_ID = re.compile(r"^EVT-[A-Z0-9-]+$")
-RE_UI_ID = re.compile(r"^UI-[A-Z0-9-]+$")
-RE_AC_ID = re.compile(r"^AC-[0-9]+$")
-RE_ADR_ID = re.compile(r"^ADR-[A-Z0-9-]+$")
-RE_SLICE_ID = re.compile(r"^SL-[0-9]+$")
+RE_PACKAGE_ID = re.compile(r"^DP-[A-Z0-9-]+\Z")
+RE_L1_ID = re.compile(r"^L1\Z")
+RE_AMENDMENT_ID = re.compile(r"^L([2-9]|[1-9][0-9]+)\Z")
+RE_HOT_SPOT_ID = re.compile(r"^HS-[0-9]+\Z")
+RE_EXP_ID = re.compile(r"^EXP-[0-9]+\Z")
+RE_OBS_ID = re.compile(r"^OBS-[0-9]+\Z")
+RE_REQ_ID = re.compile(r"^REQ-[0-9]+\Z")
+RE_SOURCE_QUOTE_ID = re.compile(r"^L[0-9]+\Z")
+RE_OOS_ID = re.compile(r"^OOS-[0-9]+\Z")
+RE_FLOW_ID = re.compile(r"^FL-[0-9]+\Z")
+RE_RULE_ID = re.compile(r"^BR-[0-9]+\Z")
+RE_PBI_ID = re.compile(r"^PBI-[A-Z0-9-]+\Z")
+RE_ENTITY_ID = re.compile(r"^ENT-[A-Z0-9-]+\Z")
+RE_INV_ID = re.compile(r"^INV-[0-9]+\Z")
+RE_FSM_ID = re.compile(r"^FSM-[A-Z0-9-]+\Z")
+RE_TR_ID = re.compile(r"^TR-[0-9]+\Z")
+RE_DT_ID = re.compile(r"^DT-[0-9]+\Z")
+RE_OP_ID = re.compile(r"^OP-[A-Z0-9-]+\Z")
+RE_EVT_ID = re.compile(r"^EVT-[A-Z0-9-]+\Z")
+RE_UI_ID = re.compile(r"^UI-[A-Z0-9-]+\Z")
+RE_AC_ID = re.compile(r"^AC-[0-9]+\Z")
+RE_ADR_ID = re.compile(r"^ADR-[A-Z0-9-]+\Z")
+RE_SLICE_ID = re.compile(r"^SL-[0-9]+\Z")
 
 SCALES = ("module_anchor", "pre_us_loop")
 WORK_CLASSES = ("S", "M", "L", "IRREVERSIBLE")
@@ -280,7 +281,7 @@ def _validate_resume_and_request(pkg: Dict[str, Any], work_class: Optional[str],
     orig = pkg.get("original_request")
     if isinstance(orig, dict):
         _check_required_str(
-            orig, "l1_id", "$.original_request", add_error, pattern=re.compile(r"^L1$")
+            orig, "l1_id", "$.original_request", add_error, pattern=RE_L1_ID
         )
         _check_required_str(orig, "date", "$.original_request", add_error, min_len=10)
         _check_required_str(orig, "channel", "$.original_request", add_error)
@@ -1405,12 +1406,20 @@ def validate_ux_contracts(
     if not isinstance(screens, list):
         return
 
-    forbid_agg = True if profile is None else bool(profile.get("forbid_mutating_in_aggregated_view", True))
+    forbid_agg = (
+        profile["forbid_mutating_in_aggregated_view"]
+        if isinstance(profile, dict) and isinstance(profile.get("forbid_mutating_in_aggregated_view"), bool)
+        else True
+    )
     require_agg_ro = (
-        False if profile is None else bool(profile.get("require_aggregated_view_readonly_state", False))
+        profile["require_aggregated_view_readonly_state"]
+        if isinstance(profile, dict) and isinstance(profile.get("require_aggregated_view_readonly_state"), bool)
+        else False
     )
     require_ds_prop = (
-        True if profile is None else bool(profile.get("require_design_system_proposal_on_gap", True))
+        profile["require_design_system_proposal_on_gap"]
+        if isinstance(profile, dict) and isinstance(profile.get("require_design_system_proposal_on_gap"), bool)
+        else True
     )
 
     for idx, scr in enumerate(screens):
@@ -1875,10 +1884,33 @@ def validate_slice_dag(pkg: Dict[str, Any], add_error: Any) -> None:
             _dfs(sid, [sid])
 
 
+def _matches_entity_token(blob: str, token: Any) -> bool:
+    """Return True when token appears in blob with identifier word boundaries."""
+    if not _is_trimmed_nonempty_str(token):
+        return False
+    pattern = r"(?<![A-Za-z0-9_-])%s(?![A-Za-z0-9_-])" % re.escape(token.strip())
+    return re.search(pattern, blob) is not None
+
+
 def validate_profile_rules(
     pkg: Dict[str, Any], profile: Dict[str, Any], add_error: Any
 ) -> None:
     """Validate profile schema and enforce PROFILE_VIOLATION rules."""
+    if not isinstance(profile, dict):
+        add_error("PROFILE_VIOLATION", "profile", "Profile must be a JSON object.")
+        return
+
+    str_keys = ("profile_id", "version", "description")
+    bool_keys = (
+        "require_tenant_aware_aggregate_roots",
+        "forbid_mutating_in_aggregated_view",
+        "require_aggregated_view_readonly_state",
+        "require_permission_on_mutations",
+        "require_design_system_proposal_on_gap",
+    )
+    str_list_keys = ("forbidden_local_route_prefixes", "pbi_forbidden_patterns")
+
+    profile_schema_ok = True
     for key in REQUIRED_PROFILE_KEYS:
         if key not in profile:
             add_error(
@@ -1886,11 +1918,39 @@ def validate_profile_rules(
                 "profile",
                 "Profile missing required field '%s'." % key,
             )
-            return
+            profile_schema_ok = False
+            continue
+        val = profile[key]
+        if key in str_keys:
+            if not _is_trimmed_nonempty_str(val):
+                add_error(
+                    "PROFILE_VIOLATION",
+                    "profile.%s" % key,
+                    "Profile field '%s' must be a non-empty string." % key,
+                )
+                profile_schema_ok = False
+        elif key in bool_keys:
+            if not isinstance(val, bool):
+                add_error(
+                    "PROFILE_VIOLATION",
+                    "profile.%s" % key,
+                    "Profile field '%s' must be a boolean." % key,
+                )
+                profile_schema_ok = False
+        elif key in str_list_keys:
+            if not _is_str_list(val):
+                add_error(
+                    "PROFILE_VIOLATION",
+                    "profile.%s" % key,
+                    "Profile field '%s' must be an array of strings." % key,
+                )
+                profile_schema_ok = False
+    if not profile_schema_ok:
+        return
 
     adrs = pkg.get("adrs") if isinstance(pkg.get("adrs"), list) else []
     ddm = pkg.get("domain_data_model")
-    if profile.get("require_tenant_aware_aggregate_roots") and isinstance(ddm, dict):
+    if profile["require_tenant_aware_aggregate_roots"] and isinstance(ddm, dict):
         entities = ddm.get("entities") if isinstance(ddm.get("entities"), list) else []
         for idx, ent in enumerate(entities):
             if not isinstance(ent, dict):
@@ -1901,15 +1961,19 @@ def validate_profile_rules(
             if role == "AggregateRoot" and policy != "TenantAwareEntity":
                 exempted = False
                 if policy == "GlobalCatalog":
-                    ename = str(ent.get("name", ""))
-                    eid = str(ent.get("id", ""))
+                    ename = ent.get("name", "")
+                    eid = ent.get("id", "")
                     for adr in adrs:
                         if not isinstance(adr, dict):
+                            continue
+                        if adr.get("status") == "superseded":
                             continue
                         blob = " ".join(
                             str(adr.get(k, "")) for k in ("title", "context", "decision")
                         )
-                        if "GlobalCatalog" in blob and (eid in blob or ename in blob):
+                        if not re.search(r"\bGlobalCatalog\b", blob):
+                            continue
+                        if _matches_entity_token(blob, eid) or _matches_entity_token(blob, ename):
                             exempted = True
                             break
                 if not exempted:
@@ -1929,12 +1993,8 @@ def validate_profile_rules(
 
     cui = pkg.get("contracts_and_ui")
     if isinstance(cui, dict):
-        req_perm = bool(profile.get("require_permission_on_mutations", False))
-        forbidden_prefixes = (
-            profile.get("forbidden_local_route_prefixes")
-            if isinstance(profile.get("forbidden_local_route_prefixes"), list)
-            else []
-        )
+        req_perm = profile["require_permission_on_mutations"]
+        forbidden_prefixes = profile["forbidden_local_route_prefixes"]
 
         ops = cui.get("api_operations") if isinstance(cui.get("api_operations"), list) else []
         for idx, op in enumerate(ops):
