@@ -1,0 +1,65 @@
+{
+  "brief": "sample_brief.md",
+  "mode": "brief",
+  "artifact": "skills/blind-spot-audit/assets/sample_brief.md",
+  "profiles_applied": [
+    "enterprise-erp"
+  ],
+  "stakeholder_categories": [],
+  "fail_on": "critical",
+  "findings": [],
+  "skipped_not_triggered": [
+    {
+      "id": "enterprise-erp.multi-tenant-boundary",
+      "domain": "enterprise-erp",
+      "concern": "Multi-tenant isolation, aggregate-root scoping, and local vs global route boundaries",
+      "reason": "no trigger matched and no activating stakeholder category present"
+    },
+    {
+      "id": "enterprise-erp.fiscal-ledger-invariants",
+      "domain": "enterprise-erp",
+      "concern": "Fiscal snapshots, ledger immutability, and double-entry accounting invariants",
+      "reason": "no trigger matched and no activating stakeholder category present"
+    },
+    {
+      "id": "enterprise-erp.rbac-mutation-guards",
+      "domain": "enterprise-erp",
+      "concern": "Role-based access control and explicit permission checks on every mutation",
+      "reason": "no trigger matched and no activating stakeholder category present"
+    },
+    {
+      "id": "enterprise-erp.reconciliation-idempotency",
+      "domain": "enterprise-erp",
+      "concern": "Reconciliation idempotency, replay safety, and external gateway matching",
+      "reason": "no trigger matched and no activating stakeholder category present"
+    },
+    {
+      "id": "enterprise-erp.migration-backfill-rollback",
+      "domain": "enterprise-erp",
+      "concern": "Destructive backfill, schema migration safety, and ADR rollback gates",
+      "reason": "no trigger matched and no activating stakeholder category present"
+    },
+    {
+      "id": "enterprise-erp.ux-aggregated-view-governance",
+      "domain": "enterprise-erp",
+      "concern": "UX aggregated-view read-only policy and design-system gap governance",
+      "reason": "no trigger matched and no activating stakeholder category present"
+    },
+    {
+      "id": "enterprise-erp.immutable-audit-trail",
+      "domain": "enterprise-erp",
+      "concern": "Immutable audit trail and approval provenance for sensitive state changes",
+      "reason": "no trigger matched and no activating stakeholder category present"
+    }
+  ],
+  "summary": {
+    "concerns_evaluated": 0,
+    "covered": 0,
+    "partial": 0,
+    "missing": 0,
+    "skipped": 7,
+    "gate_failures": 0,
+    "gate": "PASS"
+  },
+  "disclaimer": "Deterministic floor only: 'missing' means no indicator evidence was found in the artifact, never proven-missing, and 'covered' means indicator terms are present, never that the concern is handled well. Paraphrases evade regex: run the LLM semantic pass described in SKILL.md before treating this report as complete. Exit 0 is not proof of completeness."
+}

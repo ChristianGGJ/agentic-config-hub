@@ -1,5 +1,5 @@
 ---
-title: "Slip-Driven Replanning — Project Planning & Requirements Elicitation"
+title: "Slip-Driven Replanning - Project Planning & Requirements Elicitation"
 description: "Use when a confirmed schedule slip must become a replan decision - inject reported delays into a plan for a CPM recompute, diff the baseline schedule. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

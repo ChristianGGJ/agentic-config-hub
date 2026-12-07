@@ -1,5 +1,5 @@
 ---
-title: "Browser Automation — MCP Servers & RAG Architectures"
+title: "Browser Automation - MCP Servers & RAG Architectures"
 description: "Use when the user asks to automate browser tasks, scrape websites, fill forms, capture screenshots, extract structured data from web pages, or build. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

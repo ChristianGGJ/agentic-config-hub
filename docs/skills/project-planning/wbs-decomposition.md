@@ -1,5 +1,5 @@
 ---
-title: "WBS Decomposition — Project Planning & Requirements Elicitation"
+title: "WBS Decomposition - Project Planning & Requirements Elicitation"
 description: "Use when decomposing a macro objective or project goal into a work breakdown structure of manageable, estimable, deliverable-oriented subtasks. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

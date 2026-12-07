@@ -1,5 +1,5 @@
 ---
-title: "Skill Tester — Prompts Optimization & Quality Rubrics"
+title: "Skill Tester - Prompts Optimization & Quality Rubrics"
 description: "Use when validating, testing, or quality-scoring a skill package before publishing: check SKILL.md structure and frontmatter canon, run a skill's. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

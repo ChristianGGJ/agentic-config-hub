@@ -1,5 +1,5 @@
 ---
-title: "Plan Baseline Tracking — Project Planning & Requirements Elicitation"
+title: "Plan Baseline Tracking - Project Planning & Requirements Elicitation"
 description: "Use when tracking an approved project plan against reality -- diffing an immutable baseline plan.json against an append-only status.jsonl ledger to. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

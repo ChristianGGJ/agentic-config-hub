@@ -1,6 +1,6 @@
 ---
-title: "Project Planning & Elicitation Skills — Agent Skills & Codex Plugins"
-description: "10 project planning & elicitation skills — work breakdown, critical-path scheduling, plan critique and premortem, requirements elicitation, stakeholder analysis, and PM-tool export. Works with Claude Code, Codex CLI, Gemini CLI, and OpenClaw."
+title: "Project Planning & Elicitation Skills - Agent Skills & Codex Plugins"
+description: "10 project planning & elicitation skills - work breakdown, critical-path scheduling, plan critique and premortem, requirements elicitation, stakeholder analysis, and PM-tool export. Works with Claude Code, Codex CLI, Gemini CLI, and OpenClaw."
 ---
 
 <div class="domain-header" markdown>

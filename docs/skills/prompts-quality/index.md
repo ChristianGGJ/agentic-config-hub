@@ -1,6 +1,6 @@
 ---
-title: "Prompts & Quality Skills — Agent Skills & Codex Plugins"
-description: "7 prompts & quality skills — prompt engineering optimization, validation test suites, and quality scoring rubrics. Works with Claude Code, Codex CLI, Gemini CLI, and OpenClaw."
+title: "Prompts & Quality Skills - Agent Skills & Codex Plugins"
+description: "7 prompts & quality skills - prompt engineering optimization, validation test suites, and quality scoring rubrics. Works with Claude Code, Codex CLI, Gemini CLI, and OpenClaw."
 ---
 
 <div class="domain-header" markdown>

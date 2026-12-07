@@ -1,5 +1,5 @@
 ---
-title: "/audit-agent — Slash Command for AI Coding Agents"
+title: "/audit-agent - Slash Command for AI Coding Agents"
 description: "Audit an agent configuration against the loop-engineering rubric (100 points, categories A-E) and remediate failed checks until it scores >=90. Slash command for Claude Code, Codex CLI, Gemini CLI."
 ---
 

@@ -1,5 +1,5 @@
 ---
-title: "Agent Designer - Multi-Agent System Architecture — Core Agentic Design & Loop Safety"
+title: "Agent Designer - Multi-Agent System Architecture - Core Agentic Design & Loop Safety"
 description: "Use when the user asks to design a single agent's persona, system prompt, or tool schemas, or to architect multi-agent systems — selecting. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

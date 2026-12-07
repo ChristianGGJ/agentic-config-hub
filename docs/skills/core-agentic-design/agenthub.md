@@ -1,5 +1,5 @@
 ---
-title: "AgentHub — Multi-Agent Collaboration — Core Agentic Design & Loop Safety"
+title: "AgentHub — Multi-Agent Collaboration - Core Agentic Design & Loop Safety"
 description: "Multi-agent collaboration plugin that spawns N parallel subagents competing on the same task via git worktree isolation. Agents work independently. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

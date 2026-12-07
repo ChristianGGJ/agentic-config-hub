@@ -1,5 +1,5 @@
 ---
-title: "CrewAI Role Engineering — Core Agentic Design & Loop Safety"
+title: "CrewAI Role Engineering - Core Agentic Design & Loop Safety"
 description: "Use when building CrewAI multi-agent teams: authoring role/goal/backstory personas, scoping tasks with structured outputs and guardrails, wiring. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

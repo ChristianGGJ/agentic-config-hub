@@ -1,0 +1,10 @@
+{
+  "exp_id": "EXP-001",
+  "obs_id": "OBS-001",
+  "mode": "throwaway_code_spike",
+  "question": "Does per-allocation banker's rounding eliminate cumulative 0.01 drift across N:M credit splits compared to aggregate post-sum rounding?",
+  "budget": "15 turns / 30 min (isolated git-ignored scratch dir)",
+  "finding": "Measured across 1000 synthetic N:M allocation splits in scratch harness: per-allocation rounding with residual adjustment on the final line eliminated 0.01 aggregate drift while aggregate post-sum rounding drifted in 14.2% of odd-cent splits.",
+  "code_discarded": true,
+  "gate_ref": "GATE-SPIKE-001 (owner 2026-12-07)"
+}

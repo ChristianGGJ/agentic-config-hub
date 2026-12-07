@@ -1,6 +1,6 @@
 ---
-title: "Autonomy & Security Skills — Agent Skills & Codex Plugins"
-description: "6 autonomy & security skills — adversarial review, prompt injection mitigation, and skill package safety auditing. Works with Claude Code, Codex CLI, Gemini CLI, and OpenClaw."
+title: "Autonomy & Security Skills - Agent Skills & Codex Plugins"
+description: "6 autonomy & security skills - adversarial review, prompt injection mitigation, and skill package safety auditing. Works with Claude Code, Codex CLI, Gemini CLI, and OpenClaw."
 ---
 
 <div class="domain-header" markdown>

@@ -1,5 +1,5 @@
 ---
-title: "Stakeholder-Inference: From Brief to Classified Stakeholder Register — Project Planning & Requirements Elicitation"
+title: "Stakeholder-Inference: From Brief to Classified Stakeholder Register - Project Planning & Requirements Elicitation"
 description: "Use when a project brief or scope description must be turned into a classified stakeholder register - inferring users, operators, suppliers. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

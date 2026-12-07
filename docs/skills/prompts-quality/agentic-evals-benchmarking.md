@@ -1,5 +1,5 @@
 ---
-title: "Agentic Evals & Benchmarking — Prompts Optimization & Quality Rubrics"
+title: "Agentic Evals & Benchmarking - Prompts Optimization & Quality Rubrics"
 description: "Use when building evaluation suites for agents or LLM pipelines: scoring trajectories and tool calls, measuring faithfulness and relevance with. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

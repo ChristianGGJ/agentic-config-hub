@@ -1,5 +1,5 @@
 ---
-title: "Self-Improving Agent — Autonomous Guardrails & Threat Modeling"
+title: "Self-Improving Agent - Autonomous Guardrails & Threat Modeling"
 description: "Use when reviewing what Claude Code's auto-memory has learned about your project, graduating a proven pattern from MEMORY.md notes to enforced."
 ---
 

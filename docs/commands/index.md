@@ -1,5 +1,5 @@
 ---
-title: "Slash Commands — AI Coding Agent Commands"
+title: "Slash Commands - AI Coding Agent Commands"
 description: "6 slash commands for Claude Code, Codex CLI, and Gemini CLI."
 ---
 

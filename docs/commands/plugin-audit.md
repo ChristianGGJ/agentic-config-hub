@@ -1,5 +1,5 @@
 ---
-title: "/plugin-audit — Slash Command for AI Coding Agents"
+title: "/plugin-audit - Slash Command for AI Coding Agents"
 description: "Comprehensive audit pipeline for skills, plugins, agents, and commands. Validates structure, quality, security, marketplace compliance. Slash command for Claude Code, Codex CLI, Gemini CLI."
 ---
 

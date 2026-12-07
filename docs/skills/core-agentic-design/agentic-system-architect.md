@@ -1,5 +1,5 @@
 ---
-title: "Agentic System Architect - Four-Pillar Ecosystem Design — Core Agentic Design & Loop Safety"
+title: "Agentic System Architect - Four-Pillar Ecosystem Design - Core Agentic Design & Loop Safety"
 description: "Use when the user asks to design complete agentic configuration ecosystems (context, skills, agents, workflows), harden autonomous agents with. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 
@@ -364,6 +364,10 @@ Project documentation exists. Phase 1 absorbs it into context packs, and from th
 | File | Purpose |
 |------|---------|
 | `assets/agent-spec-template.md` | Template for agent specs with loop-safety, boundary, and output-contract sections pre-structured to score HARDENED |
+| `assets/operating-envelope-template.md` | Template for `context/operating-envelope.md`: design conditions, exit signals, minimal-risk condition, and the ties to boundaries, escalation and the human gate |
+| `assets/ecosystem-manifest-template.md` | Template for an ecosystem `MANIFEST.md`: verbatim request, component inventory with work class and S#, design decisions with rationale, fitness criteria, budget, rollback, words of record |
+| `assets/ecosystem-handoff-template.md` | Template for an ecosystem `HANDOFF.md` in the ten-section order, ending with proposed commits that no agent executes |
+| `assets/work-classes-pack-template.md` | Template for `context/work-classes.md`: the four work classes, resume test, six high-risk items, intent chain and three-layer definition of done |
 | `assets/workflow-template.md` | Template for gated workflows with an embedded canonical JSON definition that passes the validator |
 | `assets/context-pack-template.md` | Template for context packs: boundaries, vocabulary, constraints, never-do rules |
 | `assets/atomic-skill-template.md` | Template for atomic skills: single procedure, inputs, outputs, checks |

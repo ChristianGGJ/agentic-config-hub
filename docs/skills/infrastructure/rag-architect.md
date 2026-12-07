@@ -1,5 +1,5 @@
 ---
-title: "RAG Architect — MCP Servers & RAG Architectures"
+title: "RAG Architect - MCP Servers & RAG Architectures"
 description: "Use when the user asks to design RAG pipelines, optimize retrieval strategies, choose embedding models, implement vector search, or build knowledge. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

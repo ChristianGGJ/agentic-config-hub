@@ -1,5 +1,5 @@
 ---
-title: "Sequential Elicitation: Bounded Two-Way Scope Questioning — Project Planning & Requirements Elicitation"
+title: "Sequential Elicitation: Bounded Two-Way Scope Questioning - Project Planning & Requirements Elicitation"
 description: "Use when an underspecified idea or brief must become a validated scope record through a bounded two-way dialogue -- one question at a time derived. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

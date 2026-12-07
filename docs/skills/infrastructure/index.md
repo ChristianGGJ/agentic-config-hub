@@ -1,6 +1,6 @@
 ---
-title: "Infrastructure Skills — Agent Skills & Codex Plugins"
-description: "10 infrastructure skills — model-routing optimization, browser automation, and model context protocol server design. Works with Claude Code, Codex CLI, Gemini CLI, and OpenClaw."
+title: "Infrastructure Skills - Agent Skills & Codex Plugins"
+description: "10 infrastructure skills - model-routing optimization, browser automation, and model context protocol server design. Works with Claude Code, Codex CLI, Gemini CLI, and OpenClaw."
 ---
 
 <div class="domain-header" markdown>

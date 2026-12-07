@@ -1,5 +1,5 @@
 ---
-title: "Autoresearch Agent — Autonomous Guardrails & Threat Modeling"
+title: "Autoresearch Agent - Autonomous Guardrails & Threat Modeling"
 description: "Use when the user wants to optimize a file by a measurable metric via an autonomous experiment loop: code speed/latency, bundle or image size, test. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

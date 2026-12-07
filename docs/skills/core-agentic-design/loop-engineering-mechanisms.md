@@ -1,5 +1,5 @@
 ---
-title: "Loop Engineering Mechanisms — Core Agentic Design & Loop Safety"
+title: "Loop Engineering Mechanisms - Core Agentic Design & Loop Safety"
 description: "Use when implementing loop safety in Python code: wiring all six canonical exit conditions (max_iterations, no_progress, oscillation, budget. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

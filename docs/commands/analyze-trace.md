@@ -1,5 +1,5 @@
 ---
-title: "/analyze-trace — Slash Command for AI Coding Agents"
+title: "/analyze-trace - Slash Command for AI Coding Agents"
 description: "Analyze a ReAct execution trace JSON file for reasoning loop pathologies (D1-D7) and recommend specific loop-engineering mitigations. Usage. Slash command for Claude Code, Codex CLI, Gemini CLI."
 ---
 

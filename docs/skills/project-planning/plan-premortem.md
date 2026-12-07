@@ -1,5 +1,5 @@
 ---
-title: "Plan-Premortem: Prospective-Hindsight Plan Stress-Testing — Project Planning & Requirements Elicitation"
+title: "Plan-Premortem: Prospective-Hindsight Plan Stress-Testing - Project Planning & Requirements Elicitation"
 description: "Use when a plan must be stress-tested before execution by expanding stressor axes into adverse-future scenarios, writing prospective-hindsight. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

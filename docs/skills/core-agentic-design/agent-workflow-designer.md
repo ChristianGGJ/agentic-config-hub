@@ -1,5 +1,5 @@
 ---
-title: "Agent Workflow Designer — Core Agentic Design & Loop Safety"
+title: "Agent Workflow Designer - Core Agentic Design & Loop Safety"
 description: "Use when designing multi-step agent workflows: selecting a workflow pattern (sequential, parallel, router, orchestrator, evaluator), defining typed. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

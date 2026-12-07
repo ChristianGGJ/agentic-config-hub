@@ -1,5 +1,5 @@
 ---
-title: "Skill Security Auditor — Autonomous Guardrails & Threat Modeling"
+title: "Skill Security Auditor - Autonomous Guardrails & Threat Modeling"
 description: "Use when security-auditing an AI agent skill or agent config before installation: evaluating a skill from an untrusted source, auditing a skill."
 ---
 

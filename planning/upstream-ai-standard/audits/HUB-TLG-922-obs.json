@@ -1,0 +1,1254 @@
+{
+  "passed": true,
+  "script_contract": {
+    "passed": true,
+    "results": {
+      "files_checked": 123,
+      "errors": 0,
+      "warnings": 57,
+      "by_rule": {
+        "C7": 57
+      },
+      "failing_files": []
+    }
+  },
+  "python_compilation": {
+    "passed": true,
+    "results": [
+      {
+        "file": "ecosystems/autonomous-trading-system/skills/backtesting-engine/scripts/backtest_engine.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/autonomous-trading-system/skills/black-litterman-optimizer/scripts/bl_optimizer.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/autonomous-trading-system/skills/market-data-connector/scripts/data_connector.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/autonomous-trading-system/skills/market-regime-detector/scripts/regime_detector.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/autonomous-trading-system/skills/news-sentiment-rag/scripts/news_fetcher.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/autonomous-trading-system/skills/paper-broker-simulator/scripts/paper_broker.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/skills/game-feature-planning/scripts/plan_dag_validator.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/skills/game-feature-planning/scripts/scope_coverage_checker.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/skills/game-spec-authoring/scripts/spec_traceability_matrix.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/skills/game-spec-authoring/scripts/spec_validator.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/skills/godot-atomic-save-crypto/scripts/atomic_save_auditor.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/skills/godot-batching-texture-pipeline/scripts/draw_call_estimator.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/skills/godot-batching-texture-pipeline/scripts/import_settings_auditor.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/skills/godot-ci-export-pipeline/scripts/export_preset_validator.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/skills/godot-component-architecture/scripts/component_contract_linter.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/skills/godot-csharp-gdscript-interop/scripts/interop_boundary_scanner.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/skills/godot-decoupled-architecture/scripts/coupling_scanner.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/skills/godot-editor-tooling/scripts/tool_script_safety_linter.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/skills/godot-git-lfs-assets/scripts/lfs_attributes_auditor.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/skills/godot-gut-testing/scripts/gut_suite_linter.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/skills/godot-object-pooling/scripts/instantiation_churn_scanner.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/skills/godot-object-pooling/scripts/pool_sizing_calculator.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/skills/godot-profiling-frame-budget/scripts/frame_budget_analyzer.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/skills/godot-save-serialization/scripts/save_schema_migration_validator.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/skills/godot-shader-2d/scripts/shader_linter.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/skills/godot-state-machines/scripts/fsm_spec_validator.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/skills/godot-threading-async/scripts/thread_safety_linter.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/skills/godot-viewport-postfx/scripts/viewport_chain_validator.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "mcp_servers/__init__.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "mcp_servers/base_mcp.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "mcp_servers/sqlite_ledger_server.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "mcp_servers/worktree_manager_server.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "scripts/acceptance_checks.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "scripts/agent_compiler.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "scripts/audit_feedback.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "scripts/bsp_engine.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "scripts/claude_code_adapter.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "scripts/contract_check.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "scripts/contract_verifier.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "scripts/deliverable_compiler.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "scripts/design_package_compiler.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "scripts/design_package_validator.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "scripts/engine_preflight.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "scripts/friction_bench.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "scripts/generate-docs.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "scripts/harness_contract.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "scripts/harness_parity_check.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "scripts/ledger_export.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "scripts/manifest_tables.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "scripts/predev_bench.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "scripts/schema_lite.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "scripts/script_contract_linter.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "scripts/sync-codex-skills.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "scripts/sync-gemini-skills.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "scripts/team_dispatcher.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "scripts/validate_repo.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "scripts/workflow_monitor.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "scripts/workflow_runner.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/agent-self-optimization/scripts/correction_ledger.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/agent-workflow-designer/scripts/workflow_scaffolder.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/agenthub/scripts/board_manager.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/agenthub/scripts/dag_analyzer.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/agenthub/scripts/dry_run.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/agenthub/scripts/hub_init.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/agenthub/scripts/result_ranker.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/agenthub/scripts/session_manager.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/agentic-evals-benchmarking/scripts/eval_gate.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/agentic-guardrails-security/scripts/guardrail_eval.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/agentic-system-architect/scripts/ecosystem_scaffolder.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/agentic-system-architect/scripts/hitl_gate_validator.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/agentic-system-architect/scripts/loop_auditor.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/agentic-system-architect/scripts/react_trace_analyzer.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/agentic-system-architect/scripts/skill_overlap_check.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/ai-security/scripts/ai_threat_scanner.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/autoresearch-agent/scripts/calibrate_noise.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/autoresearch-agent/scripts/log_results.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/autoresearch-agent/scripts/run_experiment.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/autoresearch-agent/scripts/setup_experiment.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/blind-spot-audit/scripts/coverage_gap_scanner.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/browser-automation/scripts/anti_detection_checker.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/browser-automation/scripts/form_automation_builder.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/browser-automation/scripts/scraping_toolkit.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/crewai-role-engineering/scripts/crewai_runaway_auditor.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/critical-path-scheduler/scripts/cpm_scheduler.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/hybrid-rag-memory/scripts/memory_evictor.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/llm-cost-optimizer/scripts/cache_savings_calculator.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/loop-engineering-mechanisms/scripts/loop_guard.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/mcp-server-builder/scripts/mcp_validator.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/mcp-server-builder/scripts/openapi_to_mcp.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/microsoft-agent-framework/scripts/legacy_construct_scanner.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/multi-llm-routing/scripts/routing_config_validator.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/plan-baseline-tracking/scripts/baseline_variance.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/plan-critique/scripts/plan_audit.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/plan-premortem/scripts/premortem_register_validator.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/plan-premortem/scripts/scenario_matrix_expander.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/plan-ticket-export/scripts/ticket_payload_generator.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/prompt-governance/scripts/eval_runner.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/rag-architect/scripts/chunking_optimizer.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/rag-architect/scripts/rag_pipeline_designer.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/rag-architect/scripts/retrieval_evaluator.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/self-eval/scripts/score_history.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/senior-prompt-engineer/scripts/agent_orchestrator.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/senior-prompt-engineer/scripts/prompt_optimizer.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/senior-prompt-engineer/scripts/rag_evaluator.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/sequential-elicitation/scripts/elicitation_ledger.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/skill-security-auditor/scripts/manifest_auditor.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/skill-security-auditor/scripts/skill_security_auditor.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/skill-tester/scripts/quality_scorer.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/skill-tester/scripts/script_tester.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/skill-tester/scripts/security_scorer.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/skill-tester/scripts/skill_validator.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/slip-driven-replanning/scripts/replan_impact.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/slip-driven-replanning/scripts/slip_injector.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/spec-driven-workflow/scripts/spec_generator.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/spec-driven-workflow/scripts/spec_validator.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/spec-driven-workflow/scripts/test_extractor.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/stakeholder-inference/scripts/stakeholder_register_validator.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/subagent-briefing/scripts/briefing_lib.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/subagent-briefing/scripts/handoff_envelope_validator.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/subagent-briefing/scripts/owner_words_check.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/subagent-briefing/scripts/spawn_brief_builder.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/subagent-briefing/scripts/spawn_prompt_auditor.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "skills/wbs-decomposition/scripts/wbs_validator.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_acceptance_checks.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_agent_compiler.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_approval_binding.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_audit_feedback.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_bsp_engine.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_claude_code_adapter.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_contract_check.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_design_package_compiler.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_design_package_validator.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_ecosystem_scaffolder.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_engine_preflight.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_friction_bench.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_gate_conformance.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_harness_contract.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_harness_parity_check.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_ledger_and_budget.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_loop_auditor.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_mcp_servers.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_predev_bench.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_schema_lite.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_script_contract_linter.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_skill_cli_agenthub.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_skill_cli_ascii.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_skill_cli_research_rag.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_stale_rules.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_subagent_briefing.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_validate_repo_gates.py",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "tests/test_validate_repo_registration.py",
+        "passed": true,
+        "error": ""
+      }
+    ]
+  },
+  "agent_audits": {
+    "passed": true,
+    "results": [
+      {
+        "file": "agents/cs-agent-designer.md",
+        "passed": true,
+        "score": 100,
+        "grade": "HARDENED",
+        "error": ""
+      },
+      {
+        "file": "agents/cs-agent-security-auditor.md",
+        "passed": true,
+        "score": 100,
+        "grade": "HARDENED",
+        "error": ""
+      },
+      {
+        "file": "agents/cs-agentic-system-architect.md",
+        "passed": true,
+        "score": 100,
+        "grade": "HARDENED",
+        "error": ""
+      },
+      {
+        "file": "agents/cs-project-planner.md",
+        "passed": true,
+        "score": 100,
+        "grade": "HARDENED",
+        "error": ""
+      },
+      {
+        "file": "agents/cs-prompt-engineer.md",
+        "passed": true,
+        "score": 100,
+        "grade": "HARDENED",
+        "error": ""
+      },
+      {
+        "file": "agents/cs-solution-designer.md",
+        "passed": true,
+        "score": 100,
+        "grade": "HARDENED",
+        "error": ""
+      },
+      {
+        "file": "agents/cs-tooling-engineer.md",
+        "passed": true,
+        "score": 100,
+        "grade": "HARDENED",
+        "error": ""
+      },
+      {
+        "file": "ecosystems/autonomous-trading-system/agents/bearish-risk-auditor.md",
+        "passed": true,
+        "score": 100,
+        "grade": "HARDENED",
+        "error": ""
+      },
+      {
+        "file": "ecosystems/autonomous-trading-system/agents/bullish-researcher.md",
+        "passed": true,
+        "score": 100,
+        "grade": "HARDENED",
+        "error": ""
+      },
+      {
+        "file": "ecosystems/autonomous-trading-system/agents/paper-execution-agent.md",
+        "passed": true,
+        "score": 100,
+        "grade": "HARDENED",
+        "error": ""
+      },
+      {
+        "file": "ecosystems/autonomous-trading-system/agents/portfolio-strategist.md",
+        "passed": true,
+        "score": 100,
+        "grade": "HARDENED",
+        "error": ""
+      },
+      {
+        "file": "ecosystems/autonomous-trading-system/agents/risk-compliance-officer.md",
+        "passed": true,
+        "score": 100,
+        "grade": "HARDENED",
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/agents/godot-architecture-agent.md",
+        "passed": true,
+        "score": 100,
+        "grade": "HARDENED",
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/agents/godot-code-auditor.md",
+        "passed": true,
+        "score": 100,
+        "grade": "HARDENED",
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/agents/godot-devops-agent.md",
+        "passed": true,
+        "score": 100,
+        "grade": "HARDENED",
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/agents/godot-gameplay-agent.md",
+        "passed": true,
+        "score": 100,
+        "grade": "HARDENED",
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/agents/godot-graphics-agent.md",
+        "passed": true,
+        "score": 100,
+        "grade": "HARDENED",
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/agents/godot-performance-agent.md",
+        "passed": true,
+        "score": 100,
+        "grade": "HARDENED",
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/agents/godot-persistence-agent.md",
+        "passed": true,
+        "score": 100,
+        "grade": "HARDENED",
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/agents/godot-qa-agent.md",
+        "passed": true,
+        "score": 100,
+        "grade": "HARDENED",
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/agents/godot-tech-lead.md",
+        "passed": true,
+        "score": 100,
+        "grade": "HARDENED",
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/agents/godot-tooling-agent.md",
+        "passed": true,
+        "score": 100,
+        "grade": "HARDENED",
+        "error": ""
+      }
+    ]
+  },
+  "workflow_validation": {
+    "passed": true,
+    "results": [
+      {
+        "file": "workflows/design-ecosystem.md",
+        "passed": true,
+        "violations_count": 0,
+        "error": ""
+      },
+      {
+        "file": "workflows/diagnose-runaway.md",
+        "passed": true,
+        "violations_count": 0,
+        "error": ""
+      },
+      {
+        "file": "workflows/gate-multiagent-workflow.md",
+        "passed": true,
+        "violations_count": 0,
+        "error": ""
+      },
+      {
+        "file": "workflows/harden-agent.md",
+        "passed": true,
+        "violations_count": 0,
+        "error": ""
+      },
+      {
+        "file": "workflows/project-planning-pipeline.md",
+        "passed": true,
+        "violations_count": 0,
+        "error": ""
+      },
+      {
+        "file": "workflows/team-development.md",
+        "passed": true,
+        "violations_count": 0,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/autonomous-trading-system/workflows/weekly-rebalance-pipeline.md",
+        "passed": true,
+        "violations_count": 0,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/workflows/asset-import-lfs-onboarding.md",
+        "passed": true,
+        "violations_count": 0,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/workflows/bug-fix.md",
+        "passed": true,
+        "violations_count": 0,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/workflows/code-review.md",
+        "passed": true,
+        "violations_count": 0,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/workflows/editor-tool-plugin.md",
+        "passed": true,
+        "violations_count": 0,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/workflows/idea-to-spec-pipeline.md",
+        "passed": true,
+        "violations_count": 0,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/workflows/new-ai-behavior.md",
+        "passed": true,
+        "violations_count": 0,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/workflows/new-gameplay-feature.md",
+        "passed": true,
+        "violations_count": 0,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/workflows/performance-regression-hunt.md",
+        "passed": true,
+        "violations_count": 0,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/workflows/refactor-decoupling-pass.md",
+        "passed": true,
+        "violations_count": 0,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/workflows/release-build-pipeline.md",
+        "passed": true,
+        "violations_count": 0,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/workflows/save-system-change.md",
+        "passed": true,
+        "violations_count": 0,
+        "error": ""
+      },
+      {
+        "file": "ecosystems/godot-game-team/workflows/shader-vfx-feature.md",
+        "passed": true,
+        "violations_count": 0,
+        "error": ""
+      }
+    ]
+  },
+  "registration": {
+    "passed": true,
+    "results": [
+      {
+        "file": "agents/cs-agent-designer.md",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "agents/cs-agent-security-auditor.md",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "agents/cs-agentic-system-architect.md",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "agents/cs-project-planner.md",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "agents/cs-prompt-engineer.md",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "agents/cs-solution-designer.md",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "file": "agents/cs-tooling-engineer.md",
+        "passed": true,
+        "error": ""
+      }
+    ]
+  },
+  "spawn_tool": {
+    "passed": true,
+    "results": {
+      "holders": [
+        "cs-agentic-system-architect.md"
+      ],
+      "count_ok": true,
+      "error": "",
+      "agents": [
+        {
+          "file": "agents/cs-agent-designer.md",
+          "role": "implementation",
+          "has_agent_spawn": false,
+          "passed": true,
+          "error": ""
+        },
+        {
+          "file": "agents/cs-agent-security-auditor.md",
+          "role": "audit",
+          "has_agent_spawn": false,
+          "passed": true,
+          "error": ""
+        },
+        {
+          "file": "agents/cs-agentic-system-architect.md",
+          "role": "orchestrator",
+          "has_agent_spawn": true,
+          "passed": true,
+          "error": ""
+        },
+        {
+          "file": "agents/cs-project-planner.md",
+          "role": "implementation",
+          "has_agent_spawn": false,
+          "passed": true,
+          "error": ""
+        },
+        {
+          "file": "agents/cs-prompt-engineer.md",
+          "role": "implementation",
+          "has_agent_spawn": false,
+          "passed": true,
+          "error": ""
+        },
+        {
+          "file": "agents/cs-solution-designer.md",
+          "role": "implementation",
+          "has_agent_spawn": false,
+          "passed": true,
+          "error": ""
+        },
+        {
+          "file": "agents/cs-tooling-engineer.md",
+          "role": "implementation",
+          "has_agent_spawn": false,
+          "passed": true,
+          "error": ""
+        }
+      ]
+    }
+  },
+  "upstream_standard": {
+    "passed": true,
+    "results": {
+      "conformance_dir": "standards/upstream-agentic-standard/conformance",
+      "profile": "standards/upstream-agentic-standard/conformance/profiles/enterprise-erp.json",
+      "json_files_parsed": 14,
+      "valid_fixtures": [
+        {
+          "file": "standards/upstream-agentic-standard/conformance/tests/valid/coni-minimal-design-package.json",
+          "passed": true,
+          "error": ""
+        }
+      ],
+      "invalid_fixtures": [
+        {
+          "file": "standards/upstream-agentic-standard/conformance/tests/invalid/blocking-open-question.json",
+          "passed": true,
+          "expected_errors": [
+            "BLOCKING_OPEN_QUESTION",
+            "UNCONFIRMED_BUSINESS_FLOW"
+          ],
+          "actual_errors": [
+            "BLOCKING_OPEN_QUESTION",
+            "UNCONFIRMED_BUSINESS_FLOW"
+          ],
+          "error": ""
+        },
+        {
+          "file": "standards/upstream-agentic-standard/conformance/tests/invalid/fsm-deadend-and-missing-guard.json",
+          "passed": true,
+          "expected_errors": [
+            "FSM_DEAD_END",
+            "FSM_PROHIBITED_UNTESTED",
+            "FSM_TRANSITION_INCOMPLETE",
+            "FSM_UNREACHABLE_STATE"
+          ],
+          "actual_errors": [
+            "FSM_DEAD_END",
+            "FSM_PROHIBITED_UNTESTED",
+            "FSM_TRANSITION_INCOMPLETE",
+            "FSM_UNREACHABLE_STATE"
+          ],
+          "error": ""
+        },
+        {
+          "file": "standards/upstream-agentic-standard/conformance/tests/invalid/ownership-collision-r44.json",
+          "passed": true,
+          "expected_errors": [
+            "DOMAIN_WRITE_OWNER_COLLISION"
+          ],
+          "actual_errors": [
+            "DOMAIN_WRITE_OWNER_COLLISION"
+          ],
+          "error": ""
+        },
+        {
+          "file": "standards/upstream-agentic-standard/conformance/tests/invalid/pbi-tech-leak.json",
+          "passed": true,
+          "expected_errors": [
+            "PBI_TECH_LEAK"
+          ],
+          "actual_errors": [
+            "PBI_TECH_LEAK"
+          ],
+          "error": ""
+        },
+        {
+          "file": "standards/upstream-agentic-standard/conformance/tests/invalid/pdf-rule-contradiction.json",
+          "passed": true,
+          "expected_errors": [
+            "CROSS_REF_CONTRADICTION",
+            "ORPHAN_REFERENCE"
+          ],
+          "actual_errors": [
+            "CROSS_REF_CONTRADICTION",
+            "ORPHAN_REFERENCE"
+          ],
+          "error": ""
+        }
+      ],
+      "compiler_round_trips": [
+        {
+          "file": "standards/upstream-agentic-standard/conformance/tests/valid/coni-minimal-design-package.json",
+          "adapter": "consede-erp",
+          "passed": true,
+          "files_written": 10,
+          "files_checked": 10,
+          "error": ""
+        }
+      ],
+      "predev_bench": {
+        "mode": "json",
+        "target": "planning/upstream-ai-standard",
+        "passed": true,
+        "error": ""
+      },
+      "errors": [],
+      "error": ""
+    }
+  }
+}

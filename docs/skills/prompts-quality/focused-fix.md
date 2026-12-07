@@ -1,5 +1,5 @@
 ---
-title: "Focused Fix — Deep-Dive Feature Repair — Prompts Optimization & Quality Rubrics"
+title: "Focused Fix — Deep-Dive Feature Repair - Prompts Optimization & Quality Rubrics"
 description: "Use when the user asks to fix, debug, or make a specific feature/module/area work end-to-end. Triggers: 'make X work', 'fix the Y feature', 'the Z. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

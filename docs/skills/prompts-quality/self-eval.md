@@ -1,5 +1,5 @@
 ---
-title: "Self-Eval: Honest Work Evaluation — Prompts Optimization & Quality Rubrics"
+title: "Self-Eval: Honest Work Evaluation - Prompts Optimization & Quality Rubrics"
 description: "Use when you need an honest, calibrated evaluation of AI work quality after completing a task, code review, or work session -- rates task ambition. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

@@ -1,5 +1,5 @@
 ---
-title: "Skill: langgraph-state-design — MCP Servers & RAG Architectures"
+title: "Skill: langgraph-state-design - MCP Servers & RAG Architectures"
 description: "Use when designing LangGraph StateGraphs: typed state schemas and reducers, conditional edge routing, Command/Send handoffs, checkpointers and time. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

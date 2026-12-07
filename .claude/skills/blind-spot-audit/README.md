@@ -8,8 +8,9 @@ contract.
 Briefs written from the inside view cover product and marketing and
 systematically omit logistics, payments, returns, privacy prerequisites, and
 day-2 operations. This skill scans the artifact against version-controlled
-domain-profile taxonomies (five ship in `assets/profiles/`: ecommerce,
-data-privacy, legal-compliance, procurement-vendor, operations-support) and
+domain-profile taxonomies (six ship in `assets/profiles/`: ecommerce,
+data-privacy, legal-compliance, procurement-vendor, operations-support,
+enterprise-erp) and
 reports every concern as `covered`, `partial`, or `missing` - with quoted
 evidence, a severity, and, for prerequisite-class concerns, a note stating
 what must be true BEFORE the work starts (the canonical case: GDPR lawful

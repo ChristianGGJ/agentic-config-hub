@@ -1,5 +1,5 @@
 ---
-title: "Skill: microsoft-agent-framework — MCP Servers & RAG Architectures"
+title: "Skill: microsoft-agent-framework - MCP Servers & RAG Architectures"
 description: "Use when translating agentic-config-hub skills, agents, or workflows into Microsoft Agent Framework C# code (ChatClientAgent, AIFunction tools. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

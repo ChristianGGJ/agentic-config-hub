@@ -1,0 +1,113 @@
+﻿{
+ "engagement_dir": "planning/upstream-ai-standard",
+ "engagement_id": "upstream-ai-standard",
+ "metric_sources": {
+  "aidor_first_pass_rate": {
+   "detail": "no AI-DoR design reports supplied",
+   "sources": [],
+   "status": "n/a"
+  },
+  "blocking_open_questions": {
+   "detail": "no design package JSON found",
+   "sources": [],
+   "status": "n/a"
+  },
+  "class_escalation_rate": {
+   "detail": "escalated=0 items=14",
+   "sources": [
+    "planning/upstream-ai-standard\\manifest-w1.md",
+    "planning/upstream-ai-standard\\manifest-w2.md",
+    "planning/upstream-ai-standard\\specs\\HUB-AGT-921.md",
+    "planning/upstream-ai-standard\\specs\\HUB-AGT-922.md",
+    "planning/upstream-ai-standard\\specs\\HUB-ARC-911.md",
+    "planning/upstream-ai-standard\\specs\\HUB-CTX-921.md",
+    "planning/upstream-ai-standard\\specs\\HUB-PLN-921.md",
+    "planning/upstream-ai-standard\\specs\\HUB-SEC-912.md",
+    "planning/upstream-ai-standard\\specs\\HUB-TLG-911.md",
+    "planning/upstream-ai-standard\\specs\\HUB-TLG-912.md",
+    "planning/upstream-ai-standard\\specs\\HUB-TLG-913.md",
+    "planning/upstream-ai-standard\\specs\\HUB-TLG-921.md",
+    "planning/upstream-ai-standard\\specs\\HUB-TLG-922.md"
+   ],
+   "status": "observed"
+  },
+  "gate_review_rounds": {
+   "detail": "manifest_gates=3 audit_verdicts=3",
+   "sources": [
+    "planning/upstream-ai-standard\\audits\\HUB-SEC-911-c2-verdict.md",
+    "planning/upstream-ai-standard\\audits\\HUB-SEC-911-verdict.md",
+    "planning/upstream-ai-standard\\audits\\HUB-SEC-912-verdict.md",
+    "planning/upstream-ai-standard\\manifest-w1.md",
+    "planning/upstream-ai-standard\\manifest-w2.md"
+   ],
+   "status": "observed"
+  },
+  "owner_questions": {
+   "detail": "ids=12 section_items=0 hot_spots=0 elicitation=0",
+   "sources": [
+    "planning/upstream-ai-standard\\manifest-w1.md",
+    "planning/upstream-ai-standard\\manifest-w2.md",
+    "planning/upstream-ai-standard\\specs\\HUB-AGT-921.md",
+    "planning/upstream-ai-standard\\specs\\HUB-AGT-922.md",
+    "planning/upstream-ai-standard\\specs\\HUB-CTX-921.md",
+    "planning/upstream-ai-standard\\specs\\HUB-PLN-921.md",
+    "planning/upstream-ai-standard\\specs\\HUB-TLG-921.md"
+   ],
+   "status": "observed"
+  },
+  "post_handoff_design_defects": {
+   "detail": "handoff=0 audits=0 exec=n/a",
+   "sources": [
+    "planning/upstream-ai-standard\\audits\\HUB-AGT-921-report.md",
+    "planning/upstream-ai-standard\\audits\\HUB-AGT-922-report.md",
+    "planning/upstream-ai-standard\\audits\\HUB-PLN-921-report.md",
+    "planning/upstream-ai-standard\\audits\\HUB-SEC-911-c2-verdict.md",
+    "planning/upstream-ai-standard\\audits\\HUB-SEC-911-verdict.md",
+    "planning/upstream-ai-standard\\audits\\HUB-SEC-912-verdict.md",
+    "planning/upstream-ai-standard\\audits\\HUB-TLG-911-report.md",
+    "planning/upstream-ai-standard\\audits\\HUB-TLG-912-report.md",
+    "planning/upstream-ai-standard\\audits\\HUB-TLG-913-report.md",
+    "planning/upstream-ai-standard\\audits\\HUB-TLG-921-report.md",
+    "planning/upstream-ai-standard\\handoff-w1.md"
+   ],
+   "status": "observed"
+  },
+  "scope_deviations": {
+   "detail": "envelopes=0 handoff=0",
+   "sources": [
+    "planning/upstream-ai-standard\\audits\\HUB-AGT-921-report.md",
+    "planning/upstream-ai-standard\\audits\\HUB-AGT-922-report.md",
+    "planning/upstream-ai-standard\\audits\\HUB-PLN-921-report.md",
+    "planning/upstream-ai-standard\\audits\\HUB-TLG-911-report.md",
+    "planning/upstream-ai-standard\\audits\\HUB-TLG-912-report.md",
+    "planning/upstream-ai-standard\\audits\\HUB-TLG-913-report.md",
+    "planning/upstream-ai-standard\\audits\\HUB-TLG-921-report.md",
+    "planning/upstream-ai-standard\\handoff-w1.md"
+   ],
+   "status": "observed"
+  },
+  "spike_count": {
+   "detail": "no design packages or spike records found",
+   "sources": [],
+   "status": "n/a"
+  },
+  "spike_disposal_rate": {
+   "detail": "no design packages or spike records found",
+   "sources": [],
+   "status": "n/a"
+  }
+ },
+ "metrics": {
+  "aidor_first_pass_rate": "n/a",
+  "blocking_open_questions": "n/a",
+  "class_escalation_rate": 0.0,
+  "gate_review_rounds": 6,
+  "owner_questions": 12,
+  "post_handoff_design_defects": 0,
+  "scope_deviations": 0,
+  "spike_count": "n/a",
+  "spike_disposal_rate": "n/a"
+ },
+ "skipped": [],
+ "tool": "predev_bench"
+}

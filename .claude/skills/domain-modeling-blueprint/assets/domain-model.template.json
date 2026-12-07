@@ -1,0 +1,212 @@
+{
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "source_quote_id": "L1",
+      "ears_text": "WHEN a treasury analyst submits a bank match candidate IF the selected ledger entry is unposted and belongs to the active tenant THE SYSTEM SHALL record a proposed reconciliation mark under exclusive reconciliation ownership.",
+      "priority": "MUST"
+    }
+  ],
+  "business_rules": [
+    {
+      "id": "BR-001",
+      "description": "Only the Reconciliation bounded context may create or modify reconciliation match marks; sibling accounting entries react solely through emitted domain events.",
+      "req_ids": [
+        "REQ-001"
+      ]
+    }
+  ],
+  "business_flows": [
+    {
+      "id": "FL-001",
+      "title": "Submit Bank Match Candidate for Reconciliation",
+      "actors": [
+        "TreasuryAnalyst"
+      ],
+      "commands": [
+        "ProposeReconciliationMatch"
+      ],
+      "domain_events": [
+        "ReconciliationMatchProposed"
+      ],
+      "policies": [
+        "WHEN ReconciliationMatchProposed THEN NotifyApproverInbox"
+      ],
+      "main_steps": [
+        "TreasuryAnalyst selects an unreconciled bank statement line and a matching ledger item.",
+        "System verifies both items belong to the active tenant and fall within configured amount tolerance.",
+        "System records the proposed match and emits ReconciliationMatchProposed."
+      ],
+      "alternate_flows": [
+        "Analyst attaches a split-adjustment note when bank fees account for the minor difference."
+      ],
+      "exception_flows": [
+        "If the ledger item is already cleared by another match, reject the proposal with an explicit conflict message."
+      ],
+      "origen": "gathered"
+    }
+  ],
+  "pbi_drafts": [
+    {
+      "id": "PBI-RECON-001",
+      "title": "Propose Bank-to-Ledger Reconciliation Match",
+      "actor": "TreasuryAnalyst",
+      "want": "propose a match between an open bank movement and an eligible ledger item",
+      "so_that": "the approver can review and finalize period-end cash reconciliation without duplicate clearing",
+      "why": "Eliminates manual spreadsheet matching and prevents two departments from overwriting the same clearance mark.",
+      "flow_ids": [
+        "FL-001"
+      ],
+      "rule_ids": [
+        "BR-001"
+      ],
+      "ac_ids": [
+        "AC-001"
+      ]
+    }
+  ],
+  "ubiquitous_language": [
+    {
+      "term": "ReconciliationMatch",
+      "definition": "An auditable pairing between one bank statement movement and one or more eligible ledger items within a single tenant.",
+      "owner_context": "TreasuryReconciliation"
+    },
+    {
+      "term": "BankMovement",
+      "definition": "An imported, immutable statement line received from an external banking feed.",
+      "owner_context": "CashManagement"
+    }
+  ],
+  "context_map": [
+    {
+      "context": "CashManagement",
+      "relationship": "CustomerSupplier",
+      "ownership": "remote",
+      "composition_strategy": "C-TypedRef"
+    },
+    {
+      "context": "GeneralLedger",
+      "relationship": "OpenHost",
+      "ownership": "remote",
+      "composition_strategy": "E-AsyncProjection"
+    }
+  ],
+  "entities": [
+    {
+      "id": "ENT-RECON-MATCH",
+      "name": "ReconciliationMatch",
+      "role": "AggregateRoot",
+      "write_owner": "TreasuryReconciliation",
+      "mutable_fields": [
+        {
+          "field": "reconciliation_status",
+          "write_owner": "TreasuryReconciliation"
+        },
+        {
+          "field": "reviewer_note",
+          "write_owner": "TreasuryReconciliation"
+        }
+      ],
+      "tenant_policy": "TenantAwareEntity",
+      "migration_class": "additive",
+      "fields": [
+        {
+          "name": "id",
+          "logical_type": "uuid",
+          "nullable": false,
+          "constraints": [
+            "primary_key"
+          ],
+          "cross_aggregate_strategy": "None"
+        },
+        {
+          "name": "tenant_id",
+          "logical_type": "uuid",
+          "nullable": false,
+          "constraints": [
+            "indexed",
+            "tenant_discriminator"
+          ],
+          "cross_aggregate_strategy": "None"
+        },
+        {
+          "name": "bank_movement_id",
+          "logical_type": "uuid",
+          "nullable": false,
+          "constraints": [
+            "unique_when_active"
+          ],
+          "cross_aggregate_strategy": "TypedRef"
+        },
+        {
+          "name": "reconciliation_status",
+          "logical_type": "string",
+          "nullable": false,
+          "constraints": [
+            "enum:Proposed,Approved,Rejected,Reversed"
+          ],
+          "cross_aggregate_strategy": "None"
+        }
+      ],
+      "invariants": [
+        {
+          "id": "INV-001",
+          "rule_id": "BR-001",
+          "expression": "Only TreasuryReconciliation commands may mutate reconciliation_status after initial creation.",
+          "write_owner": "TreasuryReconciliation"
+        }
+      ]
+    },
+    {
+      "id": "ENT-RECON-LINE",
+      "name": "ReconciliationLine",
+      "role": "InternalEntity",
+      "write_owner": "TreasuryReconciliation",
+      "mutable_fields": [
+        {
+          "field": "allocated_amount",
+          "write_owner": "TreasuryReconciliation"
+        }
+      ],
+      "tenant_policy": "InheritedFromRoot",
+      "migration_class": "additive",
+      "fields": [
+        {
+          "name": "id",
+          "logical_type": "uuid",
+          "nullable": false,
+          "constraints": [
+            "primary_key"
+          ],
+          "cross_aggregate_strategy": "None"
+        },
+        {
+          "name": "match_id",
+          "logical_type": "uuid",
+          "nullable": false,
+          "constraints": [
+            "parent_fk"
+          ],
+          "cross_aggregate_strategy": "LocalFK"
+        },
+        {
+          "name": "allocated_amount",
+          "logical_type": "decimal(18,2)",
+          "nullable": false,
+          "constraints": [
+            "gt_zero"
+          ],
+          "cross_aggregate_strategy": "None"
+        }
+      ],
+      "invariants": [
+        {
+          "id": "INV-002",
+          "rule_id": "BR-001",
+          "expression": "allocated_amount must be strictly positive and belong to the parent match tenant.",
+          "write_owner": "TreasuryReconciliation"
+        }
+      ]
+    }
+  ]
+}

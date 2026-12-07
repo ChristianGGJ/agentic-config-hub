@@ -1,5 +1,5 @@
 ---
-title: "Agent Self-Optimization — Prompts Optimization & Quality Rubrics"
+title: "Agent Self-Optimization - Prompts Optimization & Quality Rubrics"
 description: "Use when automatically optimizing an agent's prompts or policy from an error, audit, or eval signal under a mandatory human gate: selecting a. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

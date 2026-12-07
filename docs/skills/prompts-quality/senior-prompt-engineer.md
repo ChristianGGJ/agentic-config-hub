@@ -1,5 +1,5 @@
 ---
-title: "Senior Prompt Engineer — Prompts Optimization & Quality Rubrics"
+title: "Senior Prompt Engineer - Prompts Optimization & Quality Rubrics"
 description: "Use when the user asks to optimize prompts, design prompt templates, evaluate LLM outputs, debug prompt failures (format drift, hallucination. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

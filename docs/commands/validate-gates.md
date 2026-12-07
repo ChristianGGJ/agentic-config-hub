@@ -1,5 +1,5 @@
 ---
-title: "/validate-gates — Slash Command for AI Coding Agents"
+title: "/validate-gates - Slash Command for AI Coding Agents"
 description: "Validate a workflow definition against defensive HITL gate rules R1-R6. Ensures no irreversible actions are executed without preceding gates. Usage. Slash command for Claude Code, Codex CLI, Gemini CLI."
 ---
 

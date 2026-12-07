@@ -1,5 +1,5 @@
 ---
-title: "LLM Cost Optimizer — MCP Servers & RAG Architectures"
+title: "LLM Cost Optimizer - MCP Servers & RAG Architectures"
 description: "Use when you need to reduce LLM API spend, control token usage, route between models by cost/quality, implement prompt caching, or build cost. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

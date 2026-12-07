@@ -1,5 +1,5 @@
 ---
-title: "AI Security — Autonomous Guardrails & Threat Modeling"
+title: "AI Security - Autonomous Guardrails & Threat Modeling"
 description: "Use when assessing AI/ML systems for prompt injection, jailbreak vulnerabilities, model inversion risk, data poisoning exposure, or agent tool abuse. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

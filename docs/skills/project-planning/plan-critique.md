@@ -1,5 +1,5 @@
 ---
-title: "Plan Critique: Hostile Pre-Execution Plan Review — Project Planning & Requirements Elicitation"
+title: "Plan Critique: Hostile Pre-Execution Plan Review - Project Planning & Requirements Elicitation"
 description: "Use when a preliminary plan needs hostile pre-execution review before the human gate -- audits plan.json for missing lifecycle phases, basis-free. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

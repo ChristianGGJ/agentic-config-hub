@@ -1,5 +1,5 @@
 ---
-title: "Adversarial Code Reviewer — Autonomous Guardrails & Threat Modeling"
+title: "Adversarial Code Reviewer - Autonomous Guardrails & Threat Modeling"
 description: "Use when you want a genuinely critical review of recent changes, before merging a PR, or when you suspect the reviewer is being too agreeable about. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

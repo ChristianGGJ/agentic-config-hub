@@ -1,5 +1,5 @@
 ---
-title: "Skill: ms-agent-framework-enterprise — MCP Servers & RAG Architectures"
+title: "Skill: ms-agent-framework-enterprise - MCP Servers & RAG Architectures"
 description: "Use when integrating Microsoft Agent Framework agents into enterprise ASP.NET Core/.NET applications: DI lifetimes and keyed agent registration. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

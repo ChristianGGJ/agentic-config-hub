@@ -1,5 +1,5 @@
 ---
-title: "Plan Ticket Export — Project Planning & Requirements Elicitation"
+title: "Plan Ticket Export - Project Planning & Requirements Elicitation"
 description: "Use when an approved plan.json (hub canonical tasks: id, title, description, depends_on) must become offline, dependency-ordered, tool-specific. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

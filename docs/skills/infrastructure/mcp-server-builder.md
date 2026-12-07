@@ -1,5 +1,5 @@
 ---
-title: "MCP Server Builder — MCP Servers & RAG Architectures"
+title: "MCP Server Builder - MCP Servers & RAG Architectures"
 description: "Use when building, scaffolding, or validating MCP servers - converting OpenAPI specs to MCP tools, choosing stdio vs Streamable HTTP transports."
 ---
 

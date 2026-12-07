@@ -1,5 +1,5 @@
 ---
-title: "Prompt Governance — Prompts Optimization & Quality Rubrics"
+title: "Prompt Governance - Prompts Optimization & Quality Rubrics"
 description: "Use when managing prompts in production at scale: versioning prompts, running A/B tests on prompts, building prompt registries, preventing prompt. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

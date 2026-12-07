@@ -1,9 +1,9 @@
 ---
-title: "Spec-Driven Workflow — Core Agentic Design & Loop Safety"
+title: "Spec-Driven Workflow — POWERFUL - Core Agentic Design & Loop Safety"
 description: "Use when the user asks to write specs before code, define acceptance criteria, plan features before implementation, generate tests from. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 
-# Spec-Driven Workflow
+# Spec-Driven Workflow — POWERFUL
 
 <div class="page-meta" markdown>
 <span class="meta-badge">:material-robot: Core Agentic Design</span>
@@ -186,9 +186,10 @@ python test_extractor.py --file spec.md --framework pytest --output tests/
 1. Each acceptance criterion becomes one or more test cases.
 2. Each edge case becomes a test case.
 3. Tests are stubs — they define the assertion but not the implementation.
-4. All tests MUST fail initially (red phase of TDD).
+4. All RED tests MUST fail initially (red phase of TDD); regression tests are the exception and pass from the start.
+5. Size the test set by the request, not by habit: one RED test per requested rule (a failing-first test covering the cases that rule names), one regression test per touched option (proof that each existing command, option or interface the change touches still behaves as before), and no further cases without a stated reason; contract checks and adversarial tests of a gate tool are always permitted.
 
-**Exit criteria:** You have a test file where every test fails with "not implemented" or equivalent.
+**Exit criteria:** You have a test file where every RED test fails with "not implemented" or equivalent, while the regression tests pass from the start.
 
 ### Phase 5: Implement
 
@@ -228,6 +229,22 @@ Before marking any implementation as done, verify ALL of the following:
 - [ ] **Non-functional requirements verified.** If the spec says < 500ms, you have evidence (benchmark, load test, profiling) that it meets the threshold.
 - [ ] **Data model matches.** Database schema matches the spec. No extra columns, no missing constraints.
 - [ ] **Out-of-scope items not built.** Double-check that nothing from the Out of Scope section leaked into the implementation.
+
+---
+
+## Closure Step
+
+**Goal:** A finished spec can be archived without losing anything the requirements taught you.
+
+A spec is a working document; once the work is done it rots if nobody says where its knowledge lives now. When the spec is done, record for each requirement where its `durable knowledge` now lives:
+
+- a **test** (the acceptance criterion became an executable check),
+- a **validator rule** (a tool now enforces it),
+- a **ground-truth document** (a standing project doc states it as a rule),
+- a **decision record** (an ADR explains why it was chosen),
+- or **none**, with the reason it needs no lasting home.
+
+Write one row per requirement: its id, then the pointer. A requirement with no pointer and no stated reason is not closed; either give it a home or write why it has none. Two conditions guard any purge. First, the spec has `exited`: its work is closed and nothing further will be written against it. Second, every row has a real `lasting home`: a `none` row counts only when its reason says why that requirement needs no lasting home (a bare "none" or "see notes" is not a reason). Once both hold, the spec may be archived or purged under your team's own retention policy; until then it stays as the only record.
 
 ---
 

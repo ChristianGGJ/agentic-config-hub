@@ -1,0 +1,135 @@
+{
+  "schema_version": "1.0.0",
+  "package_id": "DP-BROWNFIELD-SAMPLE",
+  "title": "Bounded Brownfield Reconnaissance Baseline",
+  "scale": "module_anchor",
+  "work_class": "M",
+  "profile": "enterprise-erp",
+  "target_ecosystem": "example-target-ecosystem",
+  "resume_test": {
+    "resumable_from_request_and_diff": false,
+    "high_risk_items": [
+      "security_rbac_or_tenant_isolation",
+      "cross_module_contract"
+    ],
+    "rationale": "Touches tenant-scoped state transitions and an API consumed by a sibling module; requires explicit Design Package and recon evidence."
+  },
+  "original_request": {
+    "l1_id": "L1",
+    "date": "2026-12-07",
+    "channel": "chat",
+    "verbatim": "Replace with exact verbatim owner request L1 without paraphrasing.",
+    "amendments": [
+      {
+        "id": "L2",
+        "date": "2026-12-07",
+        "channel": "gate_review",
+        "verbatim": "Replace with exact verbatim owner clarification L2 when resolving a hot spot."
+      }
+    ]
+  },
+  "as_is_inventory": [
+    {
+      "id": "ASIS-001",
+      "path": "src/Domain/Entities/SampleAggregate.cs",
+      "line": 14,
+      "summary": "Existing AggregateRoot declares Status enum and TenantId property; lacks explicit guard on transition to Approved."
+    },
+    {
+      "id": "ASIS-002",
+      "path": "src/Api/Endpoints/SampleEndpoints.cs",
+      "line": 42,
+      "summary": "POST /api/samples/{id}/approve requires policy 'samples.approve' and calls ApproveSampleCommand."
+    },
+    {
+      "id": "ASIS-003",
+      "path": "src/Web/Pages/SampleWorkbench.tsx",
+      "line": 88,
+      "summary": "Workbench screen renders list and approval button; does not check aggregated-view read-only mode."
+    }
+  ],
+  "hot_spots": [
+    {
+      "id": "HS-001",
+      "question": "Should approving a sample emit an integration event to Billing immediately or only after period lock?",
+      "owner": "product-owner",
+      "severity": "BLOCKING",
+      "status": "RESOLVED",
+      "resolution": "Resolved per L2: emit integration event immediately upon Approved transition."
+    },
+    {
+      "id": "HS-002",
+      "question": "Legacy CSV export endpoint uses deprecated date format in sibling Reports module (S9 observation at src/Reports/CsvExport.cs:31).",
+      "owner": "tech-lead",
+      "severity": "NON_BLOCKING",
+      "status": "DEFERRED",
+      "resolution": "Out of current scope per S9; logged as candidate follow-up item."
+    }
+  ],
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "source_quote_id": "L1",
+      "ears_text": "WHEN an authorized reviewer submits an approval request IF the record is in Submitted state THE SYSTEM SHALL transition the record to Approved and record the decision timestamp.",
+      "priority": "MUST"
+    }
+  ],
+  "out_of_scope": [
+    {
+      "id": "OOS-001",
+      "statement": "Refactor legacy CSV export formatting in the Reports module.",
+      "reason": "Discovered during recon (ASIS/HS-002); excluded under child rule S9 to keep change bounded."
+    }
+  ],
+  "recon_catalog": {
+    "evidence_budget": {
+      "max_batches": 4,
+      "max_files_per_batch": 12,
+      "files_inspected": 3,
+      "probe_mode": "read_only_probe"
+    },
+    "entities": [
+      {
+        "asis_id": "ASIS-001",
+        "name": "SampleAggregate",
+        "write_owner": "SampleModule",
+        "tenant_key": "TenantId",
+        "persistence_status": "existing"
+      }
+    ],
+    "api_endpoints": [
+      {
+        "asis_id": "ASIS-002",
+        "method": "POST",
+        "route": "/api/samples/{id}/approve",
+        "handler": "ApproveSampleCommand"
+      }
+    ],
+    "permissions": [
+      {
+        "asis_id": "ASIS-002",
+        "permission": "samples.approve",
+        "enforced_at": "Endpoint filter and application handler"
+      }
+    ],
+    "ui_routes": [
+      {
+        "asis_id": "ASIS-003",
+        "route": "/samples/workbench",
+        "aggregated_view_supported": true,
+        "readonly_guard_present": false
+      }
+    ],
+    "reconciliation_matrix": [
+      {
+        "req_id": "REQ-001",
+        "asis_ids": [
+          "ASIS-001",
+          "ASIS-002"
+        ],
+        "status": "EXISTS_DELTA",
+        "delta_summary": "Endpoint and permission exist; explicit FSM guard and audit timestamp validation need strengthening."
+      }
+    ]
+  }
+}

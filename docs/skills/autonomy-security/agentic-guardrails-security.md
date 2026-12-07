@@ -1,5 +1,5 @@
 ---
-title: "Agentic Guardrails & Security — Autonomous Guardrails & Threat Modeling"
+title: "Agentic Guardrails & Security - Autonomous Guardrails & Threat Modeling"
 description: "Use when adding input/output/tool-call guardrails to an LLM application: Llama Guard moderation, Guardrails AI validators, Presidio PII redaction. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

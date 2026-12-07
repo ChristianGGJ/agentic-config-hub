@@ -1,5 +1,5 @@
 ---
-title: "Critical-Path Scheduler — Project Planning & Requirements Elicitation"
+title: "Critical-Path Scheduler - Project Planning & Requirements Elicitation"
 description: "Use when a task plan with depends_on links and working-day durations needs calendar dates -- validates the dependency graph (cycles with the path. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 

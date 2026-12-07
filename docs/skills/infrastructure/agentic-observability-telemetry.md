@@ -1,5 +1,5 @@
 ---
-title: "Agentic Observability & Telemetry — MCP Servers & RAG Architectures"
+title: "Agentic Observability & Telemetry - MCP Servers & RAG Architectures"
 description: "Use when instrumenting agentic systems for observability: OpenTelemetry tracing of the chat client itself, structured logging with correlation IDs. Agent skill for Claude Code, Codex CLI, Gemini CLI, OpenClaw."
 ---
 
