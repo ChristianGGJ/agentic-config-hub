@@ -1,0 +1,57 @@
+{
+  "work_item": "HUB-AGT-942",
+  "modified": [
+    {
+      "path": "ecosystems/_local/consede-erp/agentic/agents/architect-agent.md",
+      "sha256": "8bcef4454800c77228bbeb2e2748172d908ea4b82518e921bd24410992f9a361"
+    },
+    {
+      "path": "ecosystems/_local/consede-erp/agentic/agents/pm-agent.md",
+      "sha256": "97a6159f83f1d1d23789fbe77a4668b19652766bb1a273b0dc24edc53bd4b754"
+    },
+    {
+      "path": "ecosystems/_local/consede-erp/agentic/workflows/pre-dev-to-implementation-plan.md",
+      "sha256": "2c9fb4376d472e9d01091c05086f33404348e18b579fbc1f8987754b57e93f1b"
+    }
+  ],
+  "loop_auditor": {
+    "architect-agent.md": 100,
+    "pm-agent.md": 100
+  },
+  "hitl_gate_validator": {
+    "pre-dev-to-implementation-plan.md": "PASS",
+    "steps": 12
+  },
+  "context_budget_check": {
+    "root": "ecosystems/_local/consede-erp",
+    "status": "PASS",
+    "rules": [
+      "CB1",
+      "CB2",
+      "CB3",
+      "CB4",
+      "CB5",
+      "CB6",
+      "CB7",
+      "CB8",
+      "CB9",
+      "CB10"
+    ],
+    "counts": {},
+    "findings": []
+  },
+  "ref_check": {
+    "mode": "check",
+    "root": ".",
+    "product_root": ".",
+    "status": "PASS",
+    "files_scanned": 2,
+    "counts": {},
+    "findings": [],
+    "exempted_count": 0,
+    "exempted": [],
+    "src_files_scanned": 0,
+    "warnings": [],
+    "warning_counts": {}
+  }
+}

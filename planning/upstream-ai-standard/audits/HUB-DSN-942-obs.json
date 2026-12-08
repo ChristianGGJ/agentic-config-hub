@@ -1,0 +1,45 @@
+{
+  "work_item": "HUB-DSN-942",
+  "modified": [
+    {
+      "path": "ecosystems/_local/consede-erp/docs/design/reconciliations/coni-us-01-pre-us-loop.json",
+      "sha256": "8be9936f70c483d95afa0da24f24590baf6ad557c3f71a268c14704d26a0432e"
+    },
+    {
+      "path": "ecosystems/_local/consede-erp/docs/design/reconciliations/module-anchor.json",
+      "sha256": "fb346788bf6a976612ab86dbb0b4651e26e4561e3c5ecfcc54d0d8465d92ec0e"
+    },
+    {
+      "path": "ecosystems/_local/consede-erp/docs/design/reconciliations/telemetry/predev-events.jsonl",
+      "sha256": "776a99f3c3b9ee62560b87ac06084bcd05fb15e112e136b1864238665a1b8244"
+    }
+  ],
+  "validations": {
+    "module_anchor": {
+      "passed": true,
+      "errors": 0,
+      "warnings": 0
+    },
+    "coni_us_01": {
+      "passed": true,
+      "errors": 0,
+      "warnings": 0
+    }
+  },
+  "compiled_check_counts": {
+    "module_anchor": 15,
+    "coni_us_01": 11
+  },
+  "predev_bench_metrics": {
+    "aidor_first_pass_rate": "n/a",
+    "blocking_open_questions": 0,
+    "class_escalation_rate": "n/a",
+    "gate_review_rounds": "n/a",
+    "owner_questions": 7,
+    "post_handoff_design_defects": "n/a",
+    "scope_deviations": "n/a",
+    "spike_count": 2,
+    "spike_disposal_rate": "n/a"
+  },
+  "sod_verified": true
+}

@@ -1,0 +1,38 @@
+{
+  "work_item": "HUB-TLG-942",
+  "modified": [
+    {
+      "path": "ecosystems/_local/consede-erp/agentic/tools/design_package_compiler.py",
+      "sha256": "0208f08053cd5da25619d48e4b911d107905d55ed6a6295db912f8d21bd950c4"
+    },
+    {
+      "path": "ecosystems/_local/consede-erp/agentic/tools/design_package_validator.py",
+      "sha256": "68bd9c87766e8637485746529acc1a24eb971d32390f96b65e15e6e71bb3857c"
+    },
+    {
+      "path": "ecosystems/_local/consede-erp/agentic/tools/predev-schemas/enterprise-erp.profile.json",
+      "sha256": "7d597dcce4d58cf2287938e8d2883235b01314d3f9891855b6a9b2682a710e05"
+    },
+    {
+      "path": "ecosystems/_local/consede-erp/agentic/tools/predev_bench.py",
+      "sha256": "6657687a940ffd6bcf1b23b74a4109ad130f1ec8e6ec8ec7473cd8a4f15bdd23"
+    },
+    {
+      "path": "ecosystems/_local/consede-erp/agentic/tools/tests/test_predev_pack.py",
+      "sha256": "aca56cf9651251bd01794ed865f8122cbb2323e433f43a9823620aa0e9b8b440"
+    }
+  ],
+  "script_contract_linter": [
+    "[PASS] ecosystems/_local/consede-erp/agentic/tools/schema_lite.py",
+    "[PASS] ecosystems/_local/consede-erp/agentic/tools/tests/test_predev_pack.py",
+    "======================================================================",
+    "Files: 5   Errors: 0   Warnings: 0",
+    "RESULT: PASS"
+  ],
+  "unittest_summary": [
+    "Ran 232 tests in 30.739s",
+    "",
+    "OK"
+  ],
+  "pycache_dirs": 0
+}
