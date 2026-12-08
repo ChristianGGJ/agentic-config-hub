@@ -1,0 +1,23 @@
+# HUB-SEC-941 Core Deliverable Digest Manifest (22 files)
+e5ef9bb5a49535cf1a48d20c1d90d6560775ba5af15280063c025cc6821c382d     3684  ecosystems/_local/consede-erp/AGENTS.md
+4d2fa1e22f4580db06b0365c51c2a1631be908ab09157c968af3dd73130d9d99     4220  ecosystems/_local/consede-erp/agentic/context/predev-charter.md
+e51a19aaf91348d9135b54ee11735ced8ec71832b4dec4a8ffb91b1208d68848    45927  ecosystems/_local/consede-erp/agentic/context/spawn-contract.md
+ebba8a76da83a5350a5f7d4904f7b75c359749ebc15c1dd15b456a57c11725de    15036  ecosystems/_local/consede-erp/agentic/agents/business-analyst-agent.md
+6b076385c1487c0ee7a8493a5ef88718eeed6154791f4549b987c5e5e87a2195    34674  ecosystems/_local/consede-erp/agentic/agents/tech-lead-agent.md
+434f8b00422cf5ea78c235910109a015fe88ee2e9860814456ed52247b44ff31    51791  ecosystems/_local/consede-erp/agentic/agents/architect-agent.md
+ba25c544ad353fad358f80c825c99da89b67ef3666d383deee2860aa83b7dc4d    65289  ecosystems/_local/consede-erp/agentic/agents/pm-agent.md
+44a20ab4e64f14186bee2d07c3680f8b95679e63f015d290e85184bacf797c31     9273  ecosystems/_local/consede-erp/agentic/skills/pre-dev-shaping/SKILL.md
+4d98752bb7b8bfaf62bc57907864a9d0db73fc50fdc4f2d270be20c2fb20c6c7    17691  ecosystems/_local/consede-erp/agentic/workflows/pre-dev-to-implementation-plan.md
+3fb804949b36c52575a03de72cdf557fb1370575efd04ca121efe72fa1e4e998     5786  ecosystems/_local/consede-erp/agentic/harness/settings.json
+b72c06cc57ddc8c41ca9699f9d5cb3affd4252a1fc72f7822d49eea20f73348f   103521  ecosystems/_local/consede-erp/agentic/tools/design_package_validator.py
+5879e6c8377f7f1d9c9c8f2eb55f8b588a9078f15df3610e2971a966cb94a98a    80546  ecosystems/_local/consede-erp/agentic/tools/design_package_compiler.py
+ef6b2670c9e9d5abc3d2de4296561f1e3e253284387aff3d7b94862e52e0b234    32231  ecosystems/_local/consede-erp/agentic/tools/predev_bench.py
+04a0bcc8a805355b2b76762f5f643dc227443452b10c2619da36c678e696e865    71380  ecosystems/_local/consede-erp/docs/design/reconciliations/module-anchor.json
+859b5500d33ae2f28d37a1992f5f630f5cb21a6d59069554cb10649f5824c3b4    39184  ecosystems/_local/consede-erp/docs/design/reconciliations/coni-us-01-pre-us-loop.json
+579b6cd83fb07f54940acc2ae21803da485da30eac4d9de3fb915aed8061ad94     3546  ecosystems/_local/consede-erp/docs/design/reconciliations/telemetry/predev-events.jsonl
+e74366393b2f4e10855676d75119ff351c2963d5a070313faffb362b305d0096    13600  ecosystems/_local/consede-erp/docs/design/reconciliations/compiled/module-anchor/business-review.md
+bd59e7c2410e7cf0162fc90528133c38c65aa3e80b01cd93bbe9d48d6f399b5f    34162  ecosystems/_local/consede-erp/docs/design/reconciliations/compiled/module-anchor/technical-review.md
+bbe65839d4d13ebcc2287f24ada64e5807948713226f7f7725deee1f58be6fac    22220  planning/upstream-ai-standard/manifest-w4.md
+b46d56d4ce9981d2469f45628a985b8830f454fdc52426bf98927d644a1e2fe6     5154  planning/upstream-ai-standard/audits/HUB-CTX-941-bench.json
+1f6eb85a920d7e4c2d06f0dbeb96ee6c93a4ea11ebdd5f64e8878cbfe65e970b     3057  planning/upstream-ai-standard/audits/HUB-CTX-941-obs.json
+b050bd445ca5a74a6168c0ad136fb68d87daacabcd451fd8b71fd7d43db26788     4919  planning/upstream-ai-standard/audits/HUB-DSN-941-obs.json

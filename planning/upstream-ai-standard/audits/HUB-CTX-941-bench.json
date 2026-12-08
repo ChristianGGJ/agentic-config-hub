@@ -1,0 +1,134 @@
+{
+  "work_item": "HUB-CTX-941",
+  "predev_bench": {
+    "engagement_dir": "C:\\Users\\Chris\\Documents\\!_IA_Proyects\\Git\\agentic-config-hub\\ecosystems\\_local\\consede-erp\\docs",
+    "engagement_id": "docs",
+    "execution_comparison": {
+      "docs": {
+        "available_engagements": [
+          "upstream-ai-standard"
+        ],
+        "execution": "n/a",
+        "execution_report": "C:\\Users\\Chris\\AppData\\Local\\Temp\\tmpmx1xfn7a\\friction.json",
+        "matched": false,
+        "predev": {
+          "aidor_first_pass_rate": "n/a",
+          "blocking_open_questions": 0,
+          "class_escalation_rate": "n/a",
+          "gate_review_rounds": "n/a",
+          "owner_questions": 10,
+          "post_handoff_design_defects": "n/a",
+          "scope_deviations": "n/a",
+          "spike_count": 2,
+          "spike_disposal_rate": "n/a"
+        }
+      }
+    },
+    "metric_sources": {
+      "aidor_first_pass_rate": {
+        "detail": "no AI-DoR design reports supplied",
+        "sources": [],
+        "status": "n/a"
+      },
+      "blocking_open_questions": {
+        "detail": "blocking hot_spots with status != RESOLVED across 2 package(s)",
+        "sources": [
+          "C:\\Users\\Chris\\Documents\\!_IA_Proyects\\Git\\agentic-config-hub\\ecosystems\\_local\\consede-erp\\docs\\design\\reconciliations\\coni-us-01-pre-us-loop.json",
+          "C:\\Users\\Chris\\Documents\\!_IA_Proyects\\Git\\agentic-config-hub\\ecosystems\\_local\\consede-erp\\docs\\design\\reconciliations\\module-anchor.json"
+        ],
+        "status": "observed"
+      },
+      "class_escalation_rate": {
+        "detail": "no specs or manifests found",
+        "sources": [],
+        "status": "n/a"
+      },
+      "gate_review_rounds": {
+        "detail": "no manifests or audit verdict files",
+        "sources": [],
+        "status": "n/a"
+      },
+      "owner_questions": {
+        "detail": "ids=0 section_items=0 hot_spots=7 elicitation=3",
+        "sources": [
+          "C:\\Users\\Chris\\Documents\\!_IA_Proyects\\Git\\agentic-config-hub\\ecosystems\\_local\\consede-erp\\docs\\design\\reconciliations\\coni-us-01-pre-us-loop.json",
+          "C:\\Users\\Chris\\Documents\\!_IA_Proyects\\Git\\agentic-config-hub\\ecosystems\\_local\\consede-erp\\docs\\design\\reconciliations\\module-anchor.json",
+          "C:\\Users\\Chris\\Documents\\!_IA_Proyects\\Git\\agentic-config-hub\\ecosystems\\_local\\consede-erp\\docs\\design\\reconciliations\\telemetry\\predev-events.jsonl"
+        ],
+        "status": "observed"
+      },
+      "post_handoff_design_defects": {
+        "detail": "no handoff, audit verdict/report, or execution defect data",
+        "sources": [],
+        "status": "n/a"
+      },
+      "scope_deviations": {
+        "detail": "no audit report envelopes or handoff files",
+        "sources": [],
+        "status": "n/a"
+      },
+      "spike_count": {
+        "detail": "spikes=2",
+        "sources": [
+          "C:\\Users\\Chris\\Documents\\!_IA_Proyects\\Git\\agentic-config-hub\\ecosystems\\_local\\consede-erp\\docs\\design\\reconciliations\\coni-us-01-pre-us-loop.json",
+          "C:\\Users\\Chris\\Documents\\!_IA_Proyects\\Git\\agentic-config-hub\\ecosystems\\_local\\consede-erp\\docs\\design\\reconciliations\\module-anchor.json"
+        ],
+        "status": "observed"
+      },
+      "spike_disposal_rate": {
+        "detail": "zero throwaway_code_spike records observed",
+        "sources": [
+          "C:\\Users\\Chris\\Documents\\!_IA_Proyects\\Git\\agentic-config-hub\\ecosystems\\_local\\consede-erp\\docs\\design\\reconciliations\\coni-us-01-pre-us-loop.json",
+          "C:\\Users\\Chris\\Documents\\!_IA_Proyects\\Git\\agentic-config-hub\\ecosystems\\_local\\consede-erp\\docs\\design\\reconciliations\\module-anchor.json"
+        ],
+        "status": "n/a"
+      }
+    },
+    "metrics": {
+      "aidor_first_pass_rate": "n/a",
+      "blocking_open_questions": 0,
+      "class_escalation_rate": "n/a",
+      "gate_review_rounds": "n/a",
+      "owner_questions": 10,
+      "post_handoff_design_defects": "n/a",
+      "scope_deviations": "n/a",
+      "spike_count": 2,
+      "spike_disposal_rate": "n/a"
+    },
+    "skipped": [],
+    "tool": "predev_bench"
+  },
+  "friction_bench_hub_upstream_ai_standard": {
+    "engagements": [
+      {
+        "metrics": {
+          "child_turns": "n/a",
+          "cost_usd": "n/a",
+          "decisions": 5,
+          "dispatches": 21,
+          "duration_s": "n/a",
+          "escalations": 0,
+          "items_without_verdict": 0,
+          "remediation_cycles": 0,
+          "verdicts": {
+            "FAIL": 1,
+            "PASS": 1,
+            "PASS_WITH_RISKS": 4
+          },
+          "verdicts_unclassified": 0,
+          "work_classes": {
+            "IRREVERSIBLE": 0,
+            "L": 18,
+            "M": 7,
+            "S": 0,
+            "undeclared": 1
+          }
+        },
+        "name": "upstream-ai-standard"
+      }
+    ],
+    "planning": "planning",
+    "skipped": [],
+    "tool": "friction_bench"
+  }
+}

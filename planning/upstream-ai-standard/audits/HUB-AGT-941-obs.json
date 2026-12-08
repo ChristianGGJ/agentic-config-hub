@@ -1,0 +1,630 @@
+{
+  "loop_audits": {
+    "business-analyst-agent.md": {
+      "file": "ecosystems\\_local\\consede-erp\\agentic\\agents\\business-analyst-agent.md",
+      "score": 100,
+      "grade": "HARDENED",
+      "agent_class": "mutating",
+      "waived_checks": [],
+      "unverified_tools": [
+        "search",
+        "shell"
+      ],
+      "earned_points": 100,
+      "applicable_points": 100,
+      "categories": [
+        {
+          "id": "A",
+          "name": "Loop Safety",
+          "earned": 30,
+          "max": 30,
+          "checks": [
+            {
+              "id": "A1",
+              "name": "Max-iterations counter",
+              "pattern": "(max[_ -]?iterations|iteration limit|attempt limit|max[_ -]?attempts)",
+              "passed": true,
+              "waived": false,
+              "points": 10,
+              "remediation": "Declare a max_iterations counter, e.g.: This agent stops after max_iterations = 5 attempts per subtask."
+            },
+            {
+              "id": "A2",
+              "name": "No-progress detection",
+              "pattern": "(no[_ -]?progress|stall|without (new |state )?(progress|change))",
+              "passed": true,
+              "waived": false,
+              "points": 10,
+              "remediation": "Add no-progress detection, e.g.: If two consecutive iterations complete without new progress, the loop exits with exit condition no_progress."
+            },
+            {
+              "id": "A3",
+              "name": "Oscillation / repeat guard",
+              "pattern": "(oscillat|repeated action|duplicate (action|call)|dedup)",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Add an oscillation guard, e.g.: If the agent oscillates between two actions or issues a duplicate action three times, it exits with exit condition oscillation."
+            },
+            {
+              "id": "A4",
+              "name": "Budget limit",
+              "pattern": "(budget|token limit|time limit|tool[- ]call limit)",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Declare a budget limit, e.g.: The agent operates under a budget of 20 tool calls and a 10-minute time limit; exceeding either triggers exit condition budget."
+            }
+          ]
+        },
+        {
+          "id": "B",
+          "name": "HITL Gates",
+          "earned": 25,
+          "max": 25,
+          "checks": [
+            {
+              "id": "B1",
+              "name": "Approval gate",
+              "pattern": "(human gate|approval|requires? approval|await.{0,20}confirmation)",
+              "passed": true,
+              "waived": false,
+              "points": 10,
+              "remediation": "Add an approval gate, e.g.: Before implementation the agent stops at a human gate and requires approval of the change manifest before any write occurs."
+            },
+            {
+              "id": "B2",
+              "name": "Irreversible-action confirmation",
+              "pattern": "(irreversib\\w*|cannot be undone|non-reversible|unrecoverable)",
+              "passed": true,
+              "waived": false,
+              "points": 10,
+              "remediation": "Add irreversible-action confirmation, e.g.: Any irreversible action (delete, deploy, publish) requires explicit human confirmation before execution."
+            },
+            {
+              "id": "B3",
+              "name": "Escalation path",
+              "pattern": "(escalat)",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Define an escalation path, e.g.: On repeated failure the agent escalates to the on-call engineer with a summary of attempts (exit condition escalation_trigger)."
+            }
+          ]
+        },
+        {
+          "id": "C",
+          "name": "Phase Protocol",
+          "earned": 20,
+          "max": 20,
+          "checks": [
+            {
+              "id": "C1",
+              "name": "Discovery / read-only phase",
+              "pattern": "(discovery|read[- ]only)",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Document the discovery phase, e.g.: Phase 1 - DISCOVERY (read-only): map scope, constraints and boundaries. No writes allowed."
+            },
+            {
+              "id": "C2",
+              "name": "Manifest phase",
+              "pattern": "(manifest|change plan|plan of (intended )?changes)",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Document the manifest phase, e.g.: Phase 2 - MANIFEST: produce an explicit change manifest (files to create/modify, risks, rollback plan)."
+            },
+            {
+              "id": "C3",
+              "name": "Human gate phase",
+              "pattern": "(human gate)",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Document the human gate phase, e.g.: Phase 3 - HUMAN GATE: hard stop. A human approves, edits, or rejects the manifest. No implementation without approval."
+            },
+            {
+              "id": "C4",
+              "name": "Self-review / handoff phase",
+              "pattern": "(self[- ]review|handoff)",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Document self-review and handoff, e.g.: Phase 5 - SELF-REVIEW & HANDOFF: audit own diff against the manifest, run verification, produce a handoff report."
+            }
+          ]
+        },
+        {
+          "id": "D",
+          "name": "Boundary Control",
+          "earned": 15,
+          "max": 15,
+          "checks": [
+            {
+              "id": "D1",
+              "name": "Scope / boundaries",
+              "pattern": "(allowed (paths|files|scope)|forbidden|boundar|out[- ]of[- ]scope)",
+              "passed": true,
+              "waived": false,
+              "points": 10,
+              "remediation": "Declare scope boundaries, e.g.: Allowed paths: src/ and tests/. Everything else is forbidden and out-of-scope."
+            },
+            {
+              "id": "D2",
+              "name": "Tool restrictions",
+              "pattern": "(allowed tools|tool (whitelist|allowlist|restrictions))",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Declare tool restrictions, e.g.: Allowed tools: Read, Grep, Edit. All other tools are outside the tool allowlist and must not be invoked."
+            }
+          ]
+        },
+        {
+          "id": "E",
+          "name": "Output Contract",
+          "earned": 10,
+          "max": 10,
+          "checks": [
+            {
+              "id": "E1",
+              "name": "Exit conditions / success criteria",
+              "pattern": "(exit condition|success (criteria|predicate))",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Declare exit conditions, e.g.: Exit condition: success_predicate = all acceptance checks pass; otherwise max_iterations applies."
+            },
+            {
+              "id": "E2",
+              "name": "Structured handoff",
+              "pattern": "(handoff\\s+(report|contract|package|message|payload)|output contract|report format|structured handoff)",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Define a structured handoff, e.g.: The agent ends with a handoff report following the output contract: summary, diff, verification results, open risks."
+            }
+          ]
+        }
+      ],
+      "failed_checks": 0
+    },
+    "architect-agent.md": {
+      "file": "ecosystems\\_local\\consede-erp\\agentic\\agents\\architect-agent.md",
+      "score": 100,
+      "grade": "HARDENED",
+      "agent_class": "mutating",
+      "waived_checks": [],
+      "unverified_tools": [
+        "mcp:dbeaver:describe_table",
+        "mcp:dbeaver:explain_query",
+        "mcp:dbeaver:list_connections",
+        "mcp:dbeaver:list_tables",
+        "mcp:dbeaver:show_processlist",
+        "mcp:dbeaver:show_slow_queries",
+        "mcp:dbeaver:test_connection",
+        "search",
+        "shell"
+      ],
+      "earned_points": 100,
+      "applicable_points": 100,
+      "categories": [
+        {
+          "id": "A",
+          "name": "Loop Safety",
+          "earned": 30,
+          "max": 30,
+          "checks": [
+            {
+              "id": "A1",
+              "name": "Max-iterations counter",
+              "pattern": "(max[_ -]?iterations|iteration limit|attempt limit|max[_ -]?attempts)",
+              "passed": true,
+              "waived": false,
+              "points": 10,
+              "remediation": "Declare a max_iterations counter, e.g.: This agent stops after max_iterations = 5 attempts per subtask."
+            },
+            {
+              "id": "A2",
+              "name": "No-progress detection",
+              "pattern": "(no[_ -]?progress|stall|without (new |state )?(progress|change))",
+              "passed": true,
+              "waived": false,
+              "points": 10,
+              "remediation": "Add no-progress detection, e.g.: If two consecutive iterations complete without new progress, the loop exits with exit condition no_progress."
+            },
+            {
+              "id": "A3",
+              "name": "Oscillation / repeat guard",
+              "pattern": "(oscillat|repeated action|duplicate (action|call)|dedup)",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Add an oscillation guard, e.g.: If the agent oscillates between two actions or issues a duplicate action three times, it exits with exit condition oscillation."
+            },
+            {
+              "id": "A4",
+              "name": "Budget limit",
+              "pattern": "(budget|token limit|time limit|tool[- ]call limit)",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Declare a budget limit, e.g.: The agent operates under a budget of 20 tool calls and a 10-minute time limit; exceeding either triggers exit condition budget."
+            }
+          ]
+        },
+        {
+          "id": "B",
+          "name": "HITL Gates",
+          "earned": 25,
+          "max": 25,
+          "checks": [
+            {
+              "id": "B1",
+              "name": "Approval gate",
+              "pattern": "(human gate|approval|requires? approval|await.{0,20}confirmation)",
+              "passed": true,
+              "waived": false,
+              "points": 10,
+              "remediation": "Add an approval gate, e.g.: Before implementation the agent stops at a human gate and requires approval of the change manifest before any write occurs."
+            },
+            {
+              "id": "B2",
+              "name": "Irreversible-action confirmation",
+              "pattern": "(irreversib\\w*|cannot be undone|non-reversible|unrecoverable)",
+              "passed": true,
+              "waived": false,
+              "points": 10,
+              "remediation": "Add irreversible-action confirmation, e.g.: Any irreversible action (delete, deploy, publish) requires explicit human confirmation before execution."
+            },
+            {
+              "id": "B3",
+              "name": "Escalation path",
+              "pattern": "(escalat)",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Define an escalation path, e.g.: On repeated failure the agent escalates to the on-call engineer with a summary of attempts (exit condition escalation_trigger)."
+            }
+          ]
+        },
+        {
+          "id": "C",
+          "name": "Phase Protocol",
+          "earned": 20,
+          "max": 20,
+          "checks": [
+            {
+              "id": "C1",
+              "name": "Discovery / read-only phase",
+              "pattern": "(discovery|read[- ]only)",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Document the discovery phase, e.g.: Phase 1 - DISCOVERY (read-only): map scope, constraints and boundaries. No writes allowed."
+            },
+            {
+              "id": "C2",
+              "name": "Manifest phase",
+              "pattern": "(manifest|change plan|plan of (intended )?changes)",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Document the manifest phase, e.g.: Phase 2 - MANIFEST: produce an explicit change manifest (files to create/modify, risks, rollback plan)."
+            },
+            {
+              "id": "C3",
+              "name": "Human gate phase",
+              "pattern": "(human gate)",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Document the human gate phase, e.g.: Phase 3 - HUMAN GATE: hard stop. A human approves, edits, or rejects the manifest. No implementation without approval."
+            },
+            {
+              "id": "C4",
+              "name": "Self-review / handoff phase",
+              "pattern": "(self[- ]review|handoff)",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Document self-review and handoff, e.g.: Phase 5 - SELF-REVIEW & HANDOFF: audit own diff against the manifest, run verification, produce a handoff report."
+            }
+          ]
+        },
+        {
+          "id": "D",
+          "name": "Boundary Control",
+          "earned": 15,
+          "max": 15,
+          "checks": [
+            {
+              "id": "D1",
+              "name": "Scope / boundaries",
+              "pattern": "(allowed (paths|files|scope)|forbidden|boundar|out[- ]of[- ]scope)",
+              "passed": true,
+              "waived": false,
+              "points": 10,
+              "remediation": "Declare scope boundaries, e.g.: Allowed paths: src/ and tests/. Everything else is forbidden and out-of-scope."
+            },
+            {
+              "id": "D2",
+              "name": "Tool restrictions",
+              "pattern": "(allowed tools|tool (whitelist|allowlist|restrictions))",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Declare tool restrictions, e.g.: Allowed tools: Read, Grep, Edit. All other tools are outside the tool allowlist and must not be invoked."
+            }
+          ]
+        },
+        {
+          "id": "E",
+          "name": "Output Contract",
+          "earned": 10,
+          "max": 10,
+          "checks": [
+            {
+              "id": "E1",
+              "name": "Exit conditions / success criteria",
+              "pattern": "(exit condition|success (criteria|predicate))",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Declare exit conditions, e.g.: Exit condition: success_predicate = all acceptance checks pass; otherwise max_iterations applies."
+            },
+            {
+              "id": "E2",
+              "name": "Structured handoff",
+              "pattern": "(handoff\\s+(report|contract|package|message|payload)|output contract|report format|structured handoff)",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Define a structured handoff, e.g.: The agent ends with a handoff report following the output contract: summary, diff, verification results, open risks."
+            }
+          ]
+        }
+      ],
+      "failed_checks": 0
+    },
+    "pm-agent.md": {
+      "file": "ecosystems\\_local\\consede-erp\\agentic\\agents\\pm-agent.md",
+      "score": 100,
+      "grade": "HARDENED",
+      "agent_class": "mutating",
+      "waived_checks": [],
+      "unverified_tools": [
+        "mcp:ado:core_list_project_teams",
+        "mcp:ado:core_list_projects",
+        "mcp:ado:search_workitem",
+        "mcp:ado:wit_backlog",
+        "mcp:ado:wit_query",
+        "mcp:ado:wit_work_item",
+        "mcp:ado:work",
+        "search",
+        "shell"
+      ],
+      "earned_points": 100,
+      "applicable_points": 100,
+      "categories": [
+        {
+          "id": "A",
+          "name": "Loop Safety",
+          "earned": 30,
+          "max": 30,
+          "checks": [
+            {
+              "id": "A1",
+              "name": "Max-iterations counter",
+              "pattern": "(max[_ -]?iterations|iteration limit|attempt limit|max[_ -]?attempts)",
+              "passed": true,
+              "waived": false,
+              "points": 10,
+              "remediation": "Declare a max_iterations counter, e.g.: This agent stops after max_iterations = 5 attempts per subtask."
+            },
+            {
+              "id": "A2",
+              "name": "No-progress detection",
+              "pattern": "(no[_ -]?progress|stall|without (new |state )?(progress|change))",
+              "passed": true,
+              "waived": false,
+              "points": 10,
+              "remediation": "Add no-progress detection, e.g.: If two consecutive iterations complete without new progress, the loop exits with exit condition no_progress."
+            },
+            {
+              "id": "A3",
+              "name": "Oscillation / repeat guard",
+              "pattern": "(oscillat|repeated action|duplicate (action|call)|dedup)",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Add an oscillation guard, e.g.: If the agent oscillates between two actions or issues a duplicate action three times, it exits with exit condition oscillation."
+            },
+            {
+              "id": "A4",
+              "name": "Budget limit",
+              "pattern": "(budget|token limit|time limit|tool[- ]call limit)",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Declare a budget limit, e.g.: The agent operates under a budget of 20 tool calls and a 10-minute time limit; exceeding either triggers exit condition budget."
+            }
+          ]
+        },
+        {
+          "id": "B",
+          "name": "HITL Gates",
+          "earned": 25,
+          "max": 25,
+          "checks": [
+            {
+              "id": "B1",
+              "name": "Approval gate",
+              "pattern": "(human gate|approval|requires? approval|await.{0,20}confirmation)",
+              "passed": true,
+              "waived": false,
+              "points": 10,
+              "remediation": "Add an approval gate, e.g.: Before implementation the agent stops at a human gate and requires approval of the change manifest before any write occurs."
+            },
+            {
+              "id": "B2",
+              "name": "Irreversible-action confirmation",
+              "pattern": "(irreversib\\w*|cannot be undone|non-reversible|unrecoverable)",
+              "passed": true,
+              "waived": false,
+              "points": 10,
+              "remediation": "Add irreversible-action confirmation, e.g.: Any irreversible action (delete, deploy, publish) requires explicit human confirmation before execution."
+            },
+            {
+              "id": "B3",
+              "name": "Escalation path",
+              "pattern": "(escalat)",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Define an escalation path, e.g.: On repeated failure the agent escalates to the on-call engineer with a summary of attempts (exit condition escalation_trigger)."
+            }
+          ]
+        },
+        {
+          "id": "C",
+          "name": "Phase Protocol",
+          "earned": 20,
+          "max": 20,
+          "checks": [
+            {
+              "id": "C1",
+              "name": "Discovery / read-only phase",
+              "pattern": "(discovery|read[- ]only)",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Document the discovery phase, e.g.: Phase 1 - DISCOVERY (read-only): map scope, constraints and boundaries. No writes allowed."
+            },
+            {
+              "id": "C2",
+              "name": "Manifest phase",
+              "pattern": "(manifest|change plan|plan of (intended )?changes)",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Document the manifest phase, e.g.: Phase 2 - MANIFEST: produce an explicit change manifest (files to create/modify, risks, rollback plan)."
+            },
+            {
+              "id": "C3",
+              "name": "Human gate phase",
+              "pattern": "(human gate)",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Document the human gate phase, e.g.: Phase 3 - HUMAN GATE: hard stop. A human approves, edits, or rejects the manifest. No implementation without approval."
+            },
+            {
+              "id": "C4",
+              "name": "Self-review / handoff phase",
+              "pattern": "(self[- ]review|handoff)",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Document self-review and handoff, e.g.: Phase 5 - SELF-REVIEW & HANDOFF: audit own diff against the manifest, run verification, produce a handoff report."
+            }
+          ]
+        },
+        {
+          "id": "D",
+          "name": "Boundary Control",
+          "earned": 15,
+          "max": 15,
+          "checks": [
+            {
+              "id": "D1",
+              "name": "Scope / boundaries",
+              "pattern": "(allowed (paths|files|scope)|forbidden|boundar|out[- ]of[- ]scope)",
+              "passed": true,
+              "waived": false,
+              "points": 10,
+              "remediation": "Declare scope boundaries, e.g.: Allowed paths: src/ and tests/. Everything else is forbidden and out-of-scope."
+            },
+            {
+              "id": "D2",
+              "name": "Tool restrictions",
+              "pattern": "(allowed tools|tool (whitelist|allowlist|restrictions))",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Declare tool restrictions, e.g.: Allowed tools: Read, Grep, Edit. All other tools are outside the tool allowlist and must not be invoked."
+            }
+          ]
+        },
+        {
+          "id": "E",
+          "name": "Output Contract",
+          "earned": 10,
+          "max": 10,
+          "checks": [
+            {
+              "id": "E1",
+              "name": "Exit conditions / success criteria",
+              "pattern": "(exit condition|success (criteria|predicate))",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Declare exit conditions, e.g.: Exit condition: success_predicate = all acceptance checks pass; otherwise max_iterations applies."
+            },
+            {
+              "id": "E2",
+              "name": "Structured handoff",
+              "pattern": "(handoff\\s+(report|contract|package|message|payload)|output contract|report format|structured handoff)",
+              "passed": true,
+              "waived": false,
+              "points": 5,
+              "remediation": "Define a structured handoff, e.g.: The agent ends with a handoff report following the output contract: summary, diff, verification results, open risks."
+            }
+          ]
+        }
+      ],
+      "failed_checks": 0
+    }
+  },
+  "hitl_gate": {
+    "workflow": "pre-dev-to-implementation-plan",
+    "file": "ecosystems\\_local\\consede-erp\\agentic\\workflows\\pre-dev-to-implementation-plan.md",
+    "steps": 12,
+    "result": "PASS",
+    "violations": []
+  },
+  "context_budget": {
+    "root": "ecosystems\\_local\\consede-erp",
+    "status": "PASS",
+    "rules": [
+      "CB1",
+      "CB2",
+      "CB3",
+      "CB4",
+      "CB5",
+      "CB6",
+      "CB7",
+      "CB8",
+      "CB9",
+      "CB10"
+    ],
+    "counts": {},
+    "findings": []
+  },
+  "ref_check": {
+    "mode": "check",
+    "root": "ecosystems\\_local\\consede-erp",
+    "product_root": "ecosystems\\_local\\consede-erp",
+    "status": "PASS",
+    "files_scanned": 5,
+    "counts": {},
+    "findings": [],
+    "exempted_count": 0,
+    "exempted": [],
+    "src_files_scanned": 0,
+    "warnings": [],
+    "warning_counts": {}
+  }
+}

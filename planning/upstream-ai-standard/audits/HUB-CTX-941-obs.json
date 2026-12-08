@@ -1,0 +1,89 @@
+{
+  "work_item": "HUB-CTX-941",
+  "compiled_checks": {
+    "module_anchor": 15,
+    "coni_us_01": 11
+  },
+  "registration_check": {
+    "verdict": "PASS",
+    "agents": 10,
+    "skills": 11,
+    "findings": []
+  },
+  "context_budget_check": {
+    "root": "C:\\Users\\Chris\\Documents\\!_IA_Proyects\\Git\\agentic-config-hub\\ecosystems\\_local\\consede-erp",
+    "status": "PASS",
+    "rules": [
+      "CB1",
+      "CB2",
+      "CB3",
+      "CB4",
+      "CB5",
+      "CB6",
+      "CB7",
+      "CB8",
+      "CB9",
+      "CB10"
+    ],
+    "counts": {},
+    "findings": []
+  },
+  "loop_auditor_agents": {
+    "architect-agent.md": 100,
+    "backend-agent.md": 100,
+    "business-analyst-agent.md": 100,
+    "consedeusers-bridge-agent.md": 100,
+    "devops-agent.md": 100,
+    "frontend-agent.md": 100,
+    "pm-agent.md": 100,
+    "qa-agent.md": 100,
+    "security-agent.md": 100,
+    "tech-lead-agent.md": 100
+  },
+  "hitl_gate_validator_workflows": {
+    "bug-fix.md": "PASS",
+    "close-workitem-distill-adr.md": "PASS",
+    "code-review.md": "PASS",
+    "design-change-proposal.md": "PASS",
+    "execute-implementation-plan.md": "PASS",
+    "new-erp-catalog-screen.md": "PASS",
+    "new-erp-module.md": "PASS",
+    "new-feature.md": "PASS",
+    "pre-dev-to-implementation-plan.md": "PASS",
+    "release-deploy.md": "PASS",
+    "sprint-planning.md": "PASS"
+  },
+  "ref_check_w4_files": {
+    "mode": "check",
+    "root": ".",
+    "product_root": ".",
+    "status": "PASS",
+    "files_scanned": 6,
+    "counts": {},
+    "findings": [],
+    "exempted_count": 0,
+    "exempted": [],
+    "src_files_scanned": 0,
+    "warnings": [],
+    "warning_counts": {}
+  },
+  "unittest_summary": [
+    "Ran 228 tests in 28.286s",
+    "",
+    "OK"
+  ],
+  "validate_repo_exit": 0,
+  "validate_repo_tail": [
+    "[PASS] invalid: standards/upstream-agentic-standard/conformance/tests/invalid/blocking-open-question.json (expected=BLOCKING_OPEN_QUESTION,UNCONFIRMED_BUSINESS_FLOW)",
+    "[PASS] invalid: standards/upstream-agentic-standard/conformance/tests/invalid/fsm-deadend-and-missing-guard.json (expected=FSM_DEAD_END,FSM_PROHIBITED_UNTESTED,FSM_TRANSITION_INCOMPLETE,FSM_UNREACHABLE_STATE)",
+    "[PASS] invalid: standards/upstream-agentic-standard/conformance/tests/invalid/ownership-collision-r44.json (expected=DOMAIN_WRITE_OWNER_COLLISION)",
+    "[PASS] invalid: standards/upstream-agentic-standard/conformance/tests/invalid/pbi-tech-leak.json (expected=PBI_TECH_LEAK)",
+    "[PASS] invalid: standards/upstream-agentic-standard/conformance/tests/invalid/pdf-rule-contradiction.json (expected=CROSS_REF_CONTRADICTION,ORPHAN_REFERENCE)",
+    "[PASS] round-trip (consede-erp): standards/upstream-agentic-standard/conformance/tests/valid/coni-minimal-design-package.json",
+    "[PASS] predev_bench (json): planning/upstream-ai-standard",
+    "[PASS] upstream standard",
+    "",
+    "OVERALL (incl. script contract): PASS"
+  ],
+  "hub_non_planning_git_diff_vs_presnap": "UNCHANGED"
+}

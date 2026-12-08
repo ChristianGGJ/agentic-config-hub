@@ -1,0 +1,84 @@
+{
+  "added": [
+    "ecosystems/_local/consede-erp/agentic/tools/design_package_compiler.py",
+    "ecosystems/_local/consede-erp/agentic/tools/design_package_validator.py",
+    "ecosystems/_local/consede-erp/agentic/tools/predev-schemas/aidor-report.schema.json",
+    "ecosystems/_local/consede-erp/agentic/tools/predev-schemas/contracts-ui.schema.json",
+    "ecosystems/_local/consede-erp/agentic/tools/predev-schemas/design-package.schema.json",
+    "ecosystems/_local/consede-erp/agentic/tools/predev-schemas/domain-data-model.schema.json",
+    "ecosystems/_local/consede-erp/agentic/tools/predev-schemas/enterprise-erp.profile.json",
+    "ecosystems/_local/consede-erp/agentic/tools/predev-schemas/profile.schema.json",
+    "ecosystems/_local/consede-erp/agentic/tools/predev-schemas/spike-record.schema.json",
+    "ecosystems/_local/consede-erp/agentic/tools/predev-schemas/state-machine.schema.json",
+    "ecosystems/_local/consede-erp/agentic/tools/predev_bench.py",
+    "ecosystems/_local/consede-erp/agentic/tools/schema_lite.py",
+    "ecosystems/_local/consede-erp/agentic/tools/tests/test_predev_pack.py"
+  ],
+  "changed": [
+    "ecosystems/_local/consede-erp/.claude/settings.json",
+    "ecosystems/_local/consede-erp/agentic/harness/settings.json"
+  ],
+  "settings_sha256": "3fb804949b36c52575a03de72cdf557fb1370575efd04ca121efe72fa1e4e998",
+  "linter": {
+    "passed": true,
+    "files_checked": 5,
+    "empty_targets": [],
+    "violations": 0,
+    "errors": 0,
+    "warnings": 0,
+    "by_rule": {},
+    "results": [
+      {
+        "file": "ecosystems/_local/consede-erp/agentic/tools/design_package_compiler.py",
+        "passed": true,
+        "errors": 0,
+        "warnings": 0,
+        "is_cli": true,
+        "findings": [],
+        "notes": []
+      },
+      {
+        "file": "ecosystems/_local/consede-erp/agentic/tools/design_package_validator.py",
+        "passed": true,
+        "errors": 0,
+        "warnings": 0,
+        "is_cli": true,
+        "findings": [],
+        "notes": []
+      },
+      {
+        "file": "ecosystems/_local/consede-erp/agentic/tools/predev_bench.py",
+        "passed": true,
+        "errors": 0,
+        "warnings": 0,
+        "is_cli": true,
+        "findings": [],
+        "notes": []
+      },
+      {
+        "file": "ecosystems/_local/consede-erp/agentic/tools/schema_lite.py",
+        "passed": true,
+        "errors": 0,
+        "warnings": 0,
+        "is_cli": false,
+        "findings": [],
+        "notes": []
+      },
+      {
+        "file": "ecosystems/_local/consede-erp/agentic/tools/tests/test_predev_pack.py",
+        "passed": true,
+        "errors": 0,
+        "warnings": 0,
+        "is_cli": false,
+        "findings": [],
+        "notes": []
+      }
+    ]
+  },
+  "unittest_exit": 0,
+  "unittest_tail": [
+    "Ran 206 tests in 25.651s",
+    "",
+    "OK"
+  ]
+}

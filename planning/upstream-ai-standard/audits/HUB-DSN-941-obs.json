@@ -1,0 +1,147 @@
+{
+  "work_item": "HUB-DSN-941",
+  "added": [
+    "ecosystems/_local/consede-erp/docs/design/reconciliations/coni-us-01-pre-us-loop.json",
+    "ecosystems/_local/consede-erp/docs/design/reconciliations/module-anchor.json",
+    "ecosystems/_local/consede-erp/docs/design/reconciliations/telemetry/predev-events.jsonl"
+  ],
+  "removed": [],
+  "modified": [],
+  "specs_files": [
+    "agentic/specs/.gitignore",
+    "agentic/specs/TEMPLATE.md"
+  ],
+  "validations": {
+    "module_anchor": {
+      "passed": true,
+      "package_id": "DP-RECON-ANCHOR-001",
+      "package_sha256": "04a0bcc8a805355b2b76762f5f643dc227443452b10c2619da36c678e696e865",
+      "work_class": "L",
+      "profile": "enterprise-erp",
+      "profile_sha256": "b5d88dd77227f0d86fe40801ee4939b846d38491fe31b457792ac89c939ff32e",
+      "checks_run": [
+        "schema",
+        "odd_discovery",
+        "pbi_tech_leak",
+        "domain_ownership",
+        "state_machines",
+        "ux_contracts",
+        "cross_refs_and_traceability",
+        "slice_dag",
+        "profile"
+      ],
+      "errors": [],
+      "warnings": []
+    },
+    "coni_us_01": {
+      "passed": true,
+      "package_id": "DP-CONI-US01",
+      "package_sha256": "859b5500d33ae2f28d37a1992f5f630f5cb21a6d59069554cb10649f5824c3b4",
+      "work_class": "L",
+      "profile": "enterprise-erp",
+      "profile_sha256": "b5d88dd77227f0d86fe40801ee4939b846d38491fe31b457792ac89c939ff32e",
+      "checks_run": [
+        "schema",
+        "odd_discovery",
+        "pbi_tech_leak",
+        "domain_ownership",
+        "state_machines",
+        "ux_contracts",
+        "cross_refs_and_traceability",
+        "slice_dag",
+        "profile"
+      ],
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "compilations": {
+    "module_anchor": {
+      "adapter": "consede-erp",
+      "errors": [],
+      "files_checked": [
+        "ado-briefs/INDEX.md",
+        "ado-briefs/PBI-CONE-01.md",
+        "ado-briefs/PBI-CONI-01.md",
+        "ado-briefs/PBI-RECON-01.md",
+        "ado-briefs/SL-001-tasks.md",
+        "ado-briefs/SL-002-tasks.md",
+        "ado-briefs/SL-003-tasks.md",
+        "adr-drafts/ADR-CONI-001.md",
+        "adr-drafts/ADR-CONI-002.md",
+        "adr-drafts/INDEX.md",
+        "business-review.md",
+        "compile-manifest.json",
+        "implementation-plan.md",
+        "slice-acceptance-checklist.md",
+        "technical-review.md"
+      ],
+      "mismatches": [],
+      "mode": "check",
+      "output_dir": "C:\\Users\\Chris\\AppData\\Local\\Temp\\tmpjs1863kh\\module_anchor",
+      "package_id": "DP-RECON-ANCHOR-001",
+      "package_sha256": "04a0bcc8a805355b2b76762f5f643dc227443452b10c2619da36c678e696e865",
+      "passed": true,
+      "profile": "enterprise-erp",
+      "profile_sha256": "b5d88dd77227f0d86fe40801ee4939b846d38491fe31b457792ac89c939ff32e",
+      "warnings": []
+    },
+    "coni_us_01": {
+      "adapter": "consede-erp",
+      "errors": [],
+      "files_checked": [
+        "ado-briefs/INDEX.md",
+        "ado-briefs/PBI-CONI-01.md",
+        "ado-briefs/SL-001-tasks.md",
+        "adr-drafts/ADR-CONI-001.md",
+        "adr-drafts/ADR-CONI-002.md",
+        "adr-drafts/INDEX.md",
+        "business-review.md",
+        "compile-manifest.json",
+        "implementation-plan.md",
+        "slice-acceptance-checklist.md",
+        "technical-review.md"
+      ],
+      "mismatches": [],
+      "mode": "check",
+      "output_dir": "C:\\Users\\Chris\\AppData\\Local\\Temp\\tmpfs73doh0\\coni_us_01",
+      "package_id": "DP-CONI-US01",
+      "package_sha256": "859b5500d33ae2f28d37a1992f5f630f5cb21a6d59069554cb10649f5824c3b4",
+      "passed": true,
+      "profile": "enterprise-erp",
+      "profile_sha256": "b5d88dd77227f0d86fe40801ee4939b846d38491fe31b457792ac89c939ff32e",
+      "warnings": []
+    }
+  },
+  "file_guards": {
+    "ecosystems/_local/consede-erp/docs/design/reconciliations/coni-us-01-pre-us-loop.json": {
+      "bytes": 39184,
+      "sha256": "859b5500d33ae2f28d37a1992f5f630f5cb21a6d59069554cb10649f5824c3b4",
+      "cr": 0,
+      "non_ascii": 0,
+      "has_forbidden": false
+    },
+    "ecosystems/_local/consede-erp/docs/design/reconciliations/module-anchor.json": {
+      "bytes": 71380,
+      "sha256": "04a0bcc8a805355b2b76762f5f643dc227443452b10c2619da36c678e696e865",
+      "cr": 0,
+      "non_ascii": 0,
+      "has_forbidden": false
+    },
+    "ecosystems/_local/consede-erp/docs/design/reconciliations/telemetry/predev-events.jsonl": {
+      "bytes": 3546,
+      "sha256": "579b6cd83fb07f54940acc2ae21803da485da30eac4d9de3fb915aed8061ad94",
+      "cr": 0,
+      "non_ascii": 0,
+      "has_forbidden": false
+    }
+  },
+  "telemetry_events": 12,
+  "telemetry_event_types": [
+    "aidor_check",
+    "class_escalation",
+    "exploratory_probe",
+    "gate_check",
+    "owner_question"
+  ]
+}
