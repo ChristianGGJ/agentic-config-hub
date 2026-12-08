@@ -1,0 +1,76 @@
+{
+  "temp_root": "C:\\Users\\Chris\\AppData\\Local\\Temp\\parent-tlg931-obs-u5dk8h3o",
+  "temp_cleaned": true,
+  "runs": {
+    "pre-dev-studio": {
+      "scaffolder_exit": 0,
+      "mode": "pre-dev-studio",
+      "created_count": 16,
+      "created": [
+        "README.md",
+        "MANIFEST.md",
+        "HANDOFF.md",
+        "context/README.md",
+        "context/architecture.md",
+        "context/boundaries.md",
+        "context/glossary.md",
+        "skills/example-skill/SKILL.md",
+        "agents/example-agent.md",
+        "workflows/example-workflow.md",
+        "context/operating-envelope.md",
+        "context/work-classes.md",
+        "context/predev-charter.md",
+        "agents/solution-designer.md",
+        "workflows/idea-to-design-package.md",
+        "design/README.md"
+      ],
+      "loop_auditor": {
+        "agent": "agents/solution-designer.md",
+        "score": 100,
+        "grade": "HARDENED",
+        "failed_checks": 0
+      },
+      "hitl_gate_validator": {
+        "workflow": "workflows/idea-to-design-package.md",
+        "steps": 11,
+        "result": "PASS",
+        "violations": []
+      }
+    },
+    "pre-dev-pack": {
+      "scaffolder_exit": 0,
+      "mode": "pre-dev-pack",
+      "created_count": 16,
+      "created": [
+        "README.md",
+        "MANIFEST.md",
+        "HANDOFF.md",
+        "context/README.md",
+        "context/architecture.md",
+        "context/boundaries.md",
+        "context/glossary.md",
+        "skills/example-skill/SKILL.md",
+        "agents/example-agent.md",
+        "workflows/example-workflow.md",
+        "context/operating-envelope.md",
+        "context/work-classes.md",
+        "context/predev-charter.md",
+        "agents/business-analyst-agent.md",
+        "workflows/pre-us-design-loop.md",
+        "design/README.md"
+      ],
+      "loop_auditor": {
+        "agent": "agents/business-analyst-agent.md",
+        "score": 100,
+        "grade": "HARDENED",
+        "failed_checks": 0
+      },
+      "hitl_gate_validator": {
+        "workflow": "workflows/pre-us-design-loop.md",
+        "steps": 11,
+        "result": "PASS",
+        "violations": []
+      }
+    }
+  }
+}

@@ -8,7 +8,7 @@
 | Orchestrator | `cs-agentic-system-architect` (sole writer of this manifest and its ledger) |
 | Origin | `planning/upstream-ai-standard/blueprint.md` v0.1.0 and `planning/upstream-ai-standard/handoff-w1.md` (`SEC912-02`..`04` backlog) |
 | Prerequisite | Wave 1 `manifest-w1.md` `CLOSED_APPROVED` (`2026-12-07`) |
-| State | `AWAITING_FINAL_GATE` (Phase 5 HANDOFF; `8/8` dispatches used; Cycle 2 `PASS_WITH_RISKS` `LOW`-only) |
+| State | `CLOSED_APPROVED` (Final Gate approved 2026-12-07: "Listo vamos con Wave 3"; verified commits on main: `36cd53a`, `c65033b`, `486cb48`) |
 
 ---
 
@@ -35,6 +35,7 @@ Every quote in Section 0 of a work-item spec for this engagement must appear her
 | 2026-12-07 | gate G1 | "ok procede con las recomendaciones" |
 | 2026-12-07 | chat (W1 Final Gate) | "Confirmo, ejecuta los comits y procede con la Wave 2" |
 | 2026-12-07 | gate G1 | "aprovado y comits hechos" |
+| 2026-12-07 | chat (W2 Final Gate) | "Listo vamos con Wave 3" |
 
 ---
 
