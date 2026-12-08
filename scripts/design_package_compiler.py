@@ -514,37 +514,69 @@ def _render_fsm_mermaid(fsm: Dict[str, Any]) -> List[str]:
     return lines
 
 
+def _tokenize_domain_words(text: Any) -> Set[str]:
+    """Split CamelCase and separator boundaries into normalized lowercase tokens."""
+    raw = str(text if text is not None else "")
+    spaced = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1 \2", raw)
+    spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", spaced)
+    tokens: Set[str] = set()
+    for part in re.split(r"[^A-Za-z0-9]+", spaced):
+        if not part:
+            continue
+        tok = part.lower()
+        if len(tok) >= 4:
+            if tok.endswith(("sses", "shes", "ches", "xes", "zes")):
+                tok = tok[:-2]
+            elif tok.endswith("s") and not tok.endswith(("ss", "us", "is")):
+                tok = tok[:-1]
+        tokens.add(tok)
+    return tokens
+
+
 def _resolve_cm_target_entity(
     cm: Dict[str, Any],
     entity_name_by_id: Dict[str, str],
     all_entity_names: Set[str],
-    aggregate_roots: List[str],
+    aggregate_roots: List[Any],
     primary_entity_name: str,
 ) -> str:
-    """Infer owning AggregateRoot for a context_map edge across multi-root packages."""
+    """Resolve owning AggregateRoot for a context_map edge across multi-root packages."""
     explicit = cm.get("target_entity")
     if isinstance(explicit, str) and explicit.strip():
         raw_target = explicit.strip()
         if raw_target in entity_name_by_id:
             return entity_name_by_id[raw_target]
-        sanitized = _mermaid_id(raw_target, primary_entity_name)
-        if sanitized in all_entity_names:
+        if raw_target in all_entity_names:
+            return raw_target
+        sanitized = _mermaid_id(raw_target, "")
+        if sanitized and sanitized in all_entity_names:
             return sanitized
-        return sanitized
+        return primary_entity_name
 
-    blob = ("%s %s" % (cm.get("context", ""), cm.get("relationship", ""))).lower()
-    if "income" in blob or "invoice" in blob:
-        if "IncomeReconciliation" in all_entity_names:
-            return "IncomeReconciliation"
-        for root in aggregate_roots:
-            if "income" in root.lower():
-                return root
-    if "expense" in blob or "disbursement" in blob:
-        if "ExpenseReconciliation" in all_entity_names:
-            return "ExpenseReconciliation"
-        for root in aggregate_roots:
-            if "expense" in root.lower():
-                return root
+    cm_tokens = _tokenize_domain_words(
+        "%s %s" % (cm.get("context", ""), cm.get("relationship", ""))
+    )
+    if not cm_tokens:
+        return primary_entity_name
+
+    best_score = 0
+    best_roots: List[str] = []
+    for root in aggregate_roots:
+        if isinstance(root, tuple):
+            root_name = str(root[0])
+            write_owner = str(root[1]) if len(root) > 1 else ""
+        else:
+            root_name = str(root)
+            write_owner = ""
+        root_tokens = _tokenize_domain_words("%s %s" % (root_name, write_owner))
+        overlap = len(cm_tokens & root_tokens)
+        if overlap > best_score:
+            best_score = overlap
+            best_roots = [root_name]
+        elif overlap == best_score and overlap > 0 and root_name not in best_roots:
+            best_roots.append(root_name)
+    if best_score > 0 and len(best_roots) == 1:
+        return best_roots[0]
     return primary_entity_name
 
 
@@ -557,7 +589,7 @@ def _render_er_mermaid(ddm: Dict[str, Any], cui: Dict[str, Any]) -> List[str]:
     lines = ["```mermaid", "erDiagram"]
     entity_name_by_id: Dict[str, str] = {}
     all_entity_names: Set[str] = set()
-    aggregate_roots: List[str] = []
+    aggregate_roots: List[Tuple[str, str]] = []
     first_entity_name: Optional[str] = None
 
     for ent in entities:
@@ -568,7 +600,7 @@ def _render_er_mermaid(ddm: Dict[str, Any], cui: Dict[str, Any]) -> List[str]:
         if first_entity_name is None:
             first_entity_name = ename
         if ent.get("role") == "AggregateRoot":
-            aggregate_roots.append(ename)
+            aggregate_roots.append((ename, str(ent.get("write_owner", ""))))
         lines.append("    %s {" % ename)
         for fld in ent.get("fields", []):
             ltype = _mermaid_id(str(fld.get("logical_type", "string")), "string")
@@ -589,7 +621,11 @@ def _render_er_mermaid(ddm: Dict[str, Any], cui: Dict[str, Any]) -> List[str]:
         lines.append("    }")
         primary_entity_name = "DesignScope"
     else:
-        primary_entity_name = aggregate_roots[0] if aggregate_roots else (first_entity_name or "DesignScope")
+        primary_entity_name = (
+            aggregate_roots[0][0]
+            if aggregate_roots
+            else (first_entity_name or "DesignScope")
+        )
 
     seen_edges: Set[str] = set()
     for cm in context_map:
@@ -1236,8 +1272,11 @@ def _render_ado_briefs(
                 continue
             origen_val = str(fl.get("origen") or "POR_DEFINIR")
             origen_detail = fl.get("origen_detail")
-            if isinstance(origen_detail, str) and origen_detail.strip():
-                origen_text = "%s (%s)" % (origen_val, origen_detail.strip())
+            cleaned_detail = (
+                " ".join(origen_detail.split()) if isinstance(origen_detail, str) else ""
+            )
+            if cleaned_detail:
+                origen_text = "%s (%s)" % (origen_val, cleaned_detail)
             else:
                 l1_id = str(orig.get("l1_id") or "L1")
                 l1_date = str(orig.get("date") or "").strip()

@@ -334,20 +334,25 @@ def measure_owner_questions(manifests, specs, json_art):
         dp_pkg = str(dp.get("package_id") or "").strip().upper()
         hs = dp.get("hot_spots")
         if isinstance(hs, list):
-            hot_spot_count += len(hs)
             for item in hs:
-                if isinstance(item, dict):
-                    raw_id = item.get("id")
-                    if isinstance(raw_id, str) and raw_id.strip():
-                        norm_id = raw_id.strip().upper()
-                        hot_spot_ids.add(norm_id)
-                        if dp_pkg:
-                            hot_spot_pkg_ids.add((dp_pkg, norm_id))
-                        else:
-                            unscoped_hot_spot_ids.add(norm_id)
+                if not isinstance(item, dict):
+                    continue
+                raw_id = item.get("id")
+                if isinstance(raw_id, str) and raw_id.strip():
+                    norm_id = raw_id.strip().upper()
+                    hot_spot_ids.add(norm_id)
+                    if dp_pkg:
+                        if (dp_pkg, norm_id) in hot_spot_pkg_ids:
+                            continue
+                        hot_spot_pkg_ids.add((dp_pkg, norm_id))
+                    else:
+                        unscoped_hot_spot_ids.add(norm_id)
+                hot_spot_count += 1
 
     elicitation_count = 0
-    seen_telemetry_hs = set()
+    seen_telemetry_by_pkg = set()
+    seen_unscoped_telemetry_hs = set()
+    seen_telemetry_any_hs = set()
     for eq in json_art["elicitation_questions"]:
         raw_hs_id = eq.get("hot_spot_id")
         if not (isinstance(raw_hs_id, str) and raw_hs_id.strip()):
@@ -364,10 +369,20 @@ def measure_owner_questions(manifests, specs, json_art):
                 already_in_dp = norm_hs_id in hot_spot_ids
             if already_in_dp:
                 continue
-            dedup_key = (pkg_key, norm_hs_id)
-            if dedup_key in seen_telemetry_hs:
-                continue
-            seen_telemetry_hs.add(dedup_key)
+            if pkg_key == "":
+                if norm_hs_id in seen_telemetry_any_hs:
+                    continue
+                seen_unscoped_telemetry_hs.add(norm_hs_id)
+                seen_telemetry_any_hs.add(norm_hs_id)
+            else:
+                dedup_key = (pkg_key, norm_hs_id)
+                if (
+                    dedup_key in seen_telemetry_by_pkg
+                    or norm_hs_id in seen_unscoped_telemetry_hs
+                ):
+                    continue
+                seen_telemetry_by_pkg.add(dedup_key)
+                seen_telemetry_any_hs.add(norm_hs_id)
         elicitation_count += 1
 
     sources.extend(json_art["design_sources"])

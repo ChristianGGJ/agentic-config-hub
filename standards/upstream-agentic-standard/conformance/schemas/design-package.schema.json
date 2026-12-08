@@ -158,7 +158,8 @@
           "main_steps": { "type": "array", "items": { "type": "string" } },
           "alternate_flows": { "type": "array", "items": { "type": "string" } },
           "exception_flows": { "type": "array", "items": { "type": "string" } },
-          "origen": { "type": "string", "enum": ["gathered", "proposed_validated", "POR_DEFINIR"] }
+          "origen": { "type": "string", "enum": ["gathered", "proposed_validated", "POR_DEFINIR"] },
+          "origen_detail": { "type": "string", "minLength": 1 }
         }
       }
     },

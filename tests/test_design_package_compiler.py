@@ -111,6 +111,10 @@ class TestDesignPackageCompilerCLI(unittest.TestCase):
     def test_compile_consede_erp_outputs_clean_business_and_mermaid_views(self):
         profile = _load_json(PROFILE_PATH)
         forbidden_regexes = [re.compile(p) for p in profile["pbi_forbidden_patterns"]]
+        prose_forbidden_regexes = [
+            re.compile(p) for p in profile.get("pbi_prose_forbidden_patterns", [])
+        ]
+        self.assertGreater(len(prose_forbidden_regexes), 0)
 
         with tempfile.TemporaryDirectory() as tmpdir:
             out_dir = os.path.join(tmpdir, "compiled")
@@ -196,7 +200,7 @@ class TestDesignPackageCompilerCLI(unittest.TestCase):
             self.assertIn("L1", pbi_text)
             self.assertIn("BR-001", pbi_text)
             self.assertIn("AC-001", pbi_text)
-            for rx in forbidden_regexes:
+            for rx in forbidden_regexes + prose_forbidden_regexes:
                 self.assertIsNone(
                     rx.search(pbi_text),
                     "Forbidden technical token matched %s in PBI brief" % rx.pattern,
@@ -544,7 +548,7 @@ class TestDesignPackageCompilerCLI(unittest.TestCase):
     def test_compiled_pbi_brief_origen_detail_and_hub_banner(self):
         base = _load_json(VALID_FIXTURE)
         pkg = copy.deepcopy(base)
-        pkg["business_flows"][0]["origen_detail"] = "workshop Treasury 2026-12-07"
+        pkg["business_flows"][0]["origen_detail"] = "  workshop\t  Treasury   2026-12-07  "
 
         with tempfile.TemporaryDirectory() as tmpdir:
             pkg_path = os.path.join(tmpdir, "pkg.json")
@@ -581,6 +585,19 @@ class TestDesignPackageCompilerCLI(unittest.TestCase):
             ])
             self.assertEqual(chk.returncode, 0, chk.stdout + chk.stderr)
             self.assertTrue(json.loads(chk.stdout)["passed"])
+
+        # Direct build_compiled_outputs also collapses embedded newlines/CRs cleanly.
+        pkg_nl = copy.deepcopy(base)
+        pkg_nl["business_flows"][0]["origen_detail"] = "workshop\r\n  Treasury\t2026-12-07"
+        byte_files, _ = design_package_compiler.build_compiled_outputs(
+            pkg=pkg_nl,
+            package_sha256="0" * 64,
+            profile_name="enterprise-erp",
+            profile_sha256="1" * 64,
+            adapter="consede-erp",
+        )
+        direct_pbi = byte_files["ado-briefs/PBI-CONI-01.md"].decode("utf-8")
+        self.assertIn("- **Origen:** gathered (workshop Treasury 2026-12-07)", direct_pbi)
 
     def test_multi_root_er_mermaid_routes_contexts_to_matching_root(self):
         base = _load_json(VALID_FIXTURE)
@@ -631,6 +648,7 @@ class TestDesignPackageCompilerCLI(unittest.TestCase):
             },
             {
                 "context": "Disbursements",
+                "target_entity": "ExpenseReconciliation",
                 "relationship": "CustomerSupplier",
                 "ownership": "local",
                 "composition_strategy": "D_LocalJoin_And_Events",
@@ -682,6 +700,129 @@ class TestDesignPackageCompilerCLI(unittest.TestCase):
             ])
             self.assertEqual(chk.returncode, 0, chk.stdout + chk.stderr)
             self.assertTrue(json.loads(chk.stdout)["passed"])
+
+    def test_generic_multi_root_er_mermaid_and_unresolved_target_fallback(self):
+        base = _load_json(VALID_FIXTURE)
+        pkg = copy.deepcopy(base)
+        order_ent = copy.deepcopy(pkg["domain_data_model"]["entities"][0])
+        order_ent["id"] = "ENT-ORDER"
+        order_ent["name"] = "OrderFulfillment"
+        order_ent["write_owner"] = "Fulfillment"
+        order_ent["mutable_fields"] = [
+            {"field": "OrderStatus", "write_owner": "Fulfillment"}
+        ]
+        order_ent["invariants"][0]["write_owner"] = "Fulfillment"
+
+        ship_ent = copy.deepcopy(order_ent)
+        ship_ent["id"] = "ENT-SHIP"
+        ship_ent["name"] = "ShipmentTracking"
+        ship_ent["write_owner"] = "Logistics"
+        ship_ent["mutable_fields"] = [
+            {"field": "TrackingState", "write_owner": "Logistics"}
+        ]
+        ship_ent["fields"] = [
+            {
+                "name": "TrackingState",
+                "logical_type": "enum",
+                "nullable": False,
+                "constraints": ["valid_enum"],
+                "cross_aggregate_strategy": "None",
+            }
+        ]
+        ship_ent["invariants"] = []
+
+        pkg["domain_data_model"]["entities"] = [order_ent, ship_ent]
+        pkg["state_machines"][0]["entity_id"] = "ENT-ORDER"
+        for evt in pkg["contracts_and_ui"]["event_contracts"]:
+            evt["producer_entity_id"] = "ENT-ORDER"
+        pkg["slices"][0]["entity_ids"] = ["ENT-ORDER"]
+        pkg["domain_data_model"]["context_map"] = [
+            {
+                "context": "Billing",
+                "relationship": "CustomerSupplier",
+                "ownership": "local",
+                "composition_strategy": "D_LocalJoin_And_Events",
+            },
+            {
+                "context": "Shipments",
+                "relationship": "CustomerSupplier",
+                "ownership": "local",
+                "composition_strategy": "D_LocalJoin_And_Events",
+            },
+            {
+                "context": "Logistics",
+                "relationship": "Conformist",
+                "ownership": "remote",
+                "composition_strategy": "E_Event_Driven",
+            },
+            {
+                "context": "CarrierHub",
+                "target_entity": "ENT-SHIP",
+                "relationship": "AntiCorruptionLayer",
+                "ownership": "remote",
+                "composition_strategy": "E_Event_Driven",
+            },
+            {
+                "context": "DispatchPortal",
+                "target_entity": "ShipmentTracking",
+                "relationship": "CustomerSupplier",
+                "ownership": "local",
+                "composition_strategy": "D_LocalJoin_And_Events",
+            },
+            {
+                "context": "OrderTracking",
+                "relationship": "CustomerSupplier",
+                "ownership": "local",
+                "composition_strategy": "D_LocalJoin_And_Events",
+            },
+        ]
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            pkg_path = os.path.join(tmpdir, "generic-multi-root.json")
+            out_dir = os.path.join(tmpdir, "compiled")
+            with open(pkg_path, "w", encoding="utf-8", newline="\n") as handle:
+                json.dump(pkg, handle, indent=2)
+
+            proc = _run_compiler([
+                pkg_path,
+                "--out",
+                out_dir,
+                "--adapter",
+                "generic",
+                "--json",
+            ])
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            tech = _file_text(os.path.join(out_dir, "technical-review.md"))
+            self.assertIn("Billing ||--o{ OrderFulfillment", tech)
+            self.assertIn("Shipments ||--o{ ShipmentTracking", tech)
+            self.assertNotIn("Shipments ||--o{ OrderFulfillment", tech)
+            self.assertIn("Logistics ||--o{ ShipmentTracking", tech)
+            self.assertIn("CarrierHub ||--o{ ShipmentTracking", tech)
+            self.assertIn("DispatchPortal ||--o{ ShipmentTracking", tech)
+            # Tie (1 match on OrderFulfillment, 1 on ShipmentTracking) falls back to primary.
+            self.assertIn("OrderTracking ||--o{ OrderFulfillment", tech)
+
+        # Unresolved target_entity falls back to primary_entity_name with no phantom node.
+        pkg_unresolved = copy.deepcopy(pkg)
+        pkg_unresolved["domain_data_model"]["context_map"] = [
+            {
+                "context": "ExternalPartner",
+                "target_entity": "PhantomAggregate",
+                "relationship": "CustomerSupplier",
+                "ownership": "remote",
+                "composition_strategy": "E_Event_Driven",
+            }
+        ]
+        byte_files, _ = design_package_compiler.build_compiled_outputs(
+            pkg=pkg_unresolved,
+            package_sha256="0" * 64,
+            profile_name="none",
+            profile_sha256=None,
+            adapter="generic",
+        )
+        unresolved_tech = byte_files["technical-review.md"].decode("utf-8")
+        self.assertIn("ExternalPartner ||--o{ OrderFulfillment", unresolved_tech)
+        self.assertNotIn("PhantomAggregate", unresolved_tech)
 
 
 class TestCompilerBoundaryHardening(unittest.TestCase):

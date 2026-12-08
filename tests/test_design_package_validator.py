@@ -731,15 +731,19 @@ class TestAllNormativeErrorCodes(unittest.TestCase):
             self.assertTrue(json.loads(proc.stdout)["passed"])
 
     def test_pbi_prose_forbidden_patterns_invalid_raises_profile_violation(self):
-        for bad_val in ("CompanyId", [42], ["[unclosed"]):
+        for bad_val in ("CompanyId", [42], ["[unclosed"], ["CompanyId", "[unclosed"]):
             with self.subTest(value=bad_val):
                 bad_profile = copy.deepcopy(self.profile)
                 bad_profile["pbi_prose_forbidden_patterns"] = bad_val
+                pkg_with_leak = copy.deepcopy(self.base)
+                pkg_with_leak["business_rules"][0]["description"] = (
+                    "Validate via DbContext and SaveChangesAsync."
+                )
                 with tempfile.TemporaryDirectory() as tmpdir:
                     pkg_path = os.path.join(tmpdir, "package.json")
                     prof_path = os.path.join(tmpdir, "profile.json")
                     with open(pkg_path, "w", encoding="utf-8") as handle:
-                        json.dump(self.base, handle, indent=2)
+                        json.dump(pkg_with_leak, handle, indent=2)
                     with open(prof_path, "w", encoding="utf-8") as handle:
                         json.dump(bad_profile, handle, indent=2)
                     proc = _run_validator([
@@ -747,7 +751,132 @@ class TestAllNormativeErrorCodes(unittest.TestCase):
                     ])
                     self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
                     report = json.loads(proc.stdout)
-                    self.assertIn("PROFILE_VIOLATION", self._error_codes(report))
+                    codes = self._error_codes(report)
+                    self.assertIn("PROFILE_VIOLATION", codes)
+                    self.assertIn("PBI_TECH_LEAK", codes)
+                    prose_profile_errs = [
+                        err
+                        for err in report["errors"]
+                        if err["code"] == "PROFILE_VIOLATION"
+                        and err["location"] == "profile.pbi_prose_forbidden_patterns"
+                    ]
+                    self.assertEqual(len(prose_profile_errs), 1)
+
+                direct_profile_errors = []
+                design_package_validator.validate_profile_rules(
+                    self.base,
+                    bad_profile,
+                    lambda c, l, m: direct_profile_errors.append((c, l, m)),
+                )
+                self.assertTrue(
+                    any(
+                        c == "PROFILE_VIOLATION"
+                        and loc == "profile.pbi_prose_forbidden_patterns"
+                        for c, loc, _ in direct_profile_errors
+                    ),
+                    "Expected standalone PROFILE_VIOLATION for %r" % (bad_val,),
+                )
+
+                direct_leak_errors = []
+                design_package_validator.validate_pbi_tech_leak(
+                    pkg_with_leak,
+                    bad_profile,
+                    lambda c, l, m: direct_leak_errors.append((c, l, m)),
+                )
+                self.assertTrue(
+                    any(c == "PROFILE_VIOLATION" for c, _, _ in direct_leak_errors)
+                )
+                self.assertTrue(
+                    any(c == "PBI_TECH_LEAK" for c, _, _ in direct_leak_errors)
+                )
+
+    def test_invalid_pbi_prose_patterns_still_applies_valid_prose_patterns(self):
+        bad_profile = copy.deepcopy(self.profile)
+        bad_profile["pbi_prose_forbidden_patterns"] = ["CompanyId", "[unclosed"]
+        pkg = copy.deepcopy(self.base)
+        pkg["business_flows"][0]["origen_detail"] = "workshop with CompanyId filter"
+        with tempfile.TemporaryDirectory() as tmpdir:
+            pkg_path = os.path.join(tmpdir, "package.json")
+            prof_path = os.path.join(tmpdir, "profile.json")
+            with open(pkg_path, "w", encoding="utf-8") as handle:
+                json.dump(pkg, handle, indent=2)
+            with open(prof_path, "w", encoding="utf-8") as handle:
+                json.dump(bad_profile, handle, indent=2)
+            proc = _run_validator([
+                pkg_path, "--profile", prof_path, "--strict", "--json"
+            ])
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+            report = json.loads(proc.stdout)
+            codes = self._error_codes(report)
+            self.assertEqual(codes, {"PROFILE_VIOLATION", "PBI_TECH_LEAK"})
+
+    def test_origen_detail_schema_and_pbi_tech_leak(self):
+        pkg_ok = copy.deepcopy(self.base)
+        pkg_ok["business_flows"][0]["origen_detail"] = "workshop Treasury 2026-12-07"
+        rc_ok, rep_ok = self._validate(pkg_ok)
+        self.assertEqual(rc_ok, 0, rep_ok)
+
+        for bad_detail in ("", "   ", "line1\nline2", "line1\rline2", 123, None):
+            with self.subTest(origen_detail=bad_detail):
+                pkg_bad = copy.deepcopy(self.base)
+                pkg_bad["business_flows"][0]["origen_detail"] = bad_detail
+                rc_bad, rep_bad = self._validate(pkg_bad)
+                self.assertEqual(rc_bad, 1)
+                self.assertIn("SCHEMA_INVALID", self._error_codes(rep_bad))
+                self.assertTrue(
+                    any(
+                        err["code"] == "SCHEMA_INVALID"
+                        and err["location"] == "$.business_flows[0].origen_detail"
+                        for err in rep_bad["errors"]
+                    )
+                )
+
+        for leak_detail in (
+            "confirmed via DbContext handler",
+            "captured with CompanyId scope",
+        ):
+            with self.subTest(leak_detail=leak_detail):
+                pkg_leak = copy.deepcopy(self.base)
+                pkg_leak["business_flows"][0]["origen_detail"] = leak_detail
+                rc_lk, rep_lk = self._validate(pkg_leak)
+                self.assertEqual(rc_lk, 1)
+                self.assertEqual(self._error_codes(rep_lk), {"PBI_TECH_LEAK"})
+                self.assertEqual(
+                    rep_lk["errors"][0]["location"],
+                    "$.business_flows[0].origen_detail",
+                )
+
+    def test_context_map_target_entity_schema_and_orphan_reference(self):
+        for good_target in ("ENT-RECON", "IncomeReconciliation"):
+            with self.subTest(target_entity=good_target):
+                pkg_ok = copy.deepcopy(self.base)
+                pkg_ok["domain_data_model"]["context_map"][0]["target_entity"] = good_target
+                rc_ok, rep_ok = self._validate(pkg_ok)
+                self.assertEqual(rc_ok, 0, rep_ok)
+
+        for bad_target in ("", "   ", 42, None):
+            with self.subTest(bad_target=bad_target):
+                pkg_bad = copy.deepcopy(self.base)
+                pkg_bad["domain_data_model"]["context_map"][0]["target_entity"] = bad_target
+                rc_bad, rep_bad = self._validate(pkg_bad)
+                self.assertEqual(rc_bad, 1)
+                self.assertEqual(self._error_codes(rep_bad), {"SCHEMA_INVALID"})
+                self.assertEqual(
+                    rep_bad["errors"][0]["location"],
+                    "$.domain_data_model.context_map[0].target_entity",
+                )
+
+        for orphan_target in ("ENT-MISSING", "GhostEntity"):
+            with self.subTest(orphan_target=orphan_target):
+                pkg_orp = copy.deepcopy(self.base)
+                pkg_orp["domain_data_model"]["context_map"][0]["target_entity"] = orphan_target
+                rc_orp, rep_orp = self._validate(pkg_orp)
+                self.assertEqual(rc_orp, 1)
+                self.assertEqual(self._error_codes(rep_orp), {"ORPHAN_REFERENCE"})
+                self.assertEqual(
+                    rep_orp["errors"][0]["location"],
+                    "$.domain_data_model.context_map[0].target_entity",
+                )
 
 
 if __name__ == "__main__":

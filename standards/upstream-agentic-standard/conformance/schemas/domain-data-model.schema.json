@@ -26,7 +26,8 @@
           "context": { "type": "string", "minLength": 1 },
           "relationship": { "type": "string", "minLength": 1 },
           "ownership": { "type": "string", "enum": ["local", "remote"] },
-          "composition_strategy": { "type": "string", "minLength": 1 }
+          "composition_strategy": { "type": "string", "minLength": 1 },
+          "target_entity": { "type": "string", "minLength": 1 }
         }
       }
     },

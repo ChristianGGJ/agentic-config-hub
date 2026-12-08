@@ -39,6 +39,6 @@
     "\\bAggregateRoot\\b",
     "\\bJWT\\b",
     "\\b[Bb]ackend\\b",
-    "\\b[A-Z][a-z]+(?:[A-Z][a-z0-9]+)*(?:Id|Dto|Entity|Repository|Controller|Reconciliation|Movement|Confirmed|Reversed)\\b"
+    "\\b[A-Z][a-z]+(?:[A-Z][a-z0-9]+)*(?:Id|Dto|Entity|Repository|Controller|Service|Handler|Command|Event|Query|Reconciliation|Movement|Order|Invoice|Payment|Confirmed|Reversed|Created|Updated|Deleted)\\b"
   ]
 }

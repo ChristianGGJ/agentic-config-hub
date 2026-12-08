@@ -428,6 +428,81 @@ class PredevBenchTests(unittest.TestCase):
             data["metric_sources"]["owner_questions"]["detail"],
         )
 
+    def test_deduplicates_mixed_scoped_and_unscoped_telemetry_both_orders(self):
+        # Order A: scoped telemetry arrives first, then unscoped with same hot_spot_id.
+        scoped_first_eng = os.path.join(self.root, "scoped-first")
+        os.makedirs(scoped_first_eng)
+        events_scoped_first = [
+            {"event_type": "owner_question", "package_id": "DP-CONI-001", "hot_spot_id": "HS-010", "question": "Scoped DP-CONI HS-010"},
+            {"event_type": "owner_question", "package_id": "DP-OTHER-001", "hot_spot_id": "HS-010", "question": "Scoped DP-OTHER HS-010"},
+            {"event_type": "owner_question", "hot_spot_id": "hs-010", "question": "Unscoped HS-010 after scoped"},
+        ]
+        write(
+            os.path.join(scoped_first_eng, "design", "telemetry", "events.jsonl"),
+            "\n".join(json.dumps(ev) for ev in events_scoped_first) + "\n",
+        )
+        code_a, data_a, err_a = run_json(scoped_first_eng)
+        self.assertEqual(code_a, 0, err_a)
+        self.assertEqual(data_a["metrics"]["owner_questions"], 2)
+        self.assertIn("elicitation=2", data_a["metric_sources"]["owner_questions"]["detail"])
+
+        # Order B: unscoped telemetry arrives first, suppressing later scoped duplicates.
+        unscoped_first_eng = os.path.join(self.root, "unscoped-first")
+        os.makedirs(unscoped_first_eng)
+        events_unscoped_first = [
+            {"event_type": "owner_question", "hot_spot_id": "hs-010", "question": "Unscoped HS-010 first"},
+            {"event_type": "owner_question", "hot_spot_id": "HS-010", "question": "Unscoped HS-010 repeat"},
+            {"event_type": "owner_question", "package_id": "DP-CONI-001", "hot_spot_id": "HS-010", "question": "Scoped DP-CONI after unscoped"},
+            {"event_type": "owner_question", "package_id": "DP-OTHER-001", "hot_spot_id": "HS-010", "question": "Scoped DP-OTHER after unscoped"},
+        ]
+        write(
+            os.path.join(unscoped_first_eng, "design", "telemetry", "events.jsonl"),
+            "\n".join(json.dumps(ev) for ev in events_unscoped_first) + "\n",
+        )
+        code_b, data_b, err_b = run_json(unscoped_first_eng)
+        self.assertEqual(code_b, 0, err_b)
+        self.assertEqual(data_b["metrics"]["owner_questions"], 1)
+        self.assertIn("elicitation=1", data_b["metric_sources"]["owner_questions"]["detail"])
+
+    def test_ignores_non_dict_and_deduplicates_hot_spots_across_packages(self):
+        write(
+            os.path.join(self.eng, "design", "dp-a.json"),
+            json.dumps({
+                "package_id": "DP-DUP-01",
+                "hot_spots": [
+                    {"id": "HS-001", "question": "Q1", "owner": "A", "severity": "NON_BLOCKING", "status": "RESOLVED"},
+                    {"id": "hs-001", "question": "Q1 dup", "owner": "A", "severity": "NON_BLOCKING", "status": "RESOLVED"},
+                    "not-a-dict",
+                    42,
+                    None,
+                    {"id": "HS-002", "question": "Q2", "owner": "A", "severity": "NON_BLOCKING", "status": "RESOLVED"},
+                ],
+            }),
+        )
+        write(
+            os.path.join(self.eng, "design", "dp-b.json"),
+            json.dumps({
+                "package_id": "dp-dup-01",
+                "hot_spots": [
+                    {"id": "HS-001", "question": "Q1 across file", "owner": "A", "severity": "NON_BLOCKING", "status": "RESOLVED"},
+                    {"id": "HS-003", "question": "Q3", "owner": "A", "severity": "NON_BLOCKING", "status": "RESOLVED"},
+                ],
+            }),
+        )
+        write(
+            os.path.join(self.eng, "design", "dp-c.json"),
+            json.dumps({
+                "package_id": "DP-OTHER-02",
+                "hot_spots": [
+                    {"id": "HS-001", "question": "Other package Q1", "owner": "B", "severity": "NON_BLOCKING", "status": "RESOLVED"},
+                ],
+            }),
+        )
+        code, data, err = run_json(self.eng)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(data["metrics"]["owner_questions"], 4)
+        self.assertIn("hot_spots=4", data["metric_sources"]["owner_questions"]["detail"])
+
 
 if __name__ == "__main__":
     unittest.main()

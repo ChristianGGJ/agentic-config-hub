@@ -22,7 +22,7 @@ Conformance with `upstream-agentic-standard` (`SPEC-UP-01`..`SPEC-UP-06`) is pro
 | `INTENT_CHAIN_BROKEN` | `SPEC-UP-01` section 4.3 | Any `REQ-*` lacks a valid `source_quote_id` in `original_request` (`L1` or `amendments[]`). |
 | `BLOCKING_OPEN_QUESTION` | `SPEC-UP-01` section 4.4 | Any `hot_spots[]` entry has `severity: "BLOCKING"` and `status != "RESOLVED"` (including `"POR_DEFINIR"` or `"DEFERRED"`). |
 | `UNCONFIRMED_BUSINESS_FLOW` | `SPEC-UP-02` section 3 | Any `business_flows[]` entry in Class `M`/`L`/`IRREVERSIBLE` has `origen: "POR_DEFINIR"`. |
-| `PBI_TECH_LEAK` | `SPEC-UP-02` section 2 | Technical implementation tokens (`pbi_forbidden_patterns`) appear in `pbi_drafts`, `requirements`, `business_flows`, or `business_rules`. |
+| `PBI_TECH_LEAK` | `SPEC-UP-02` section 2 | Technical implementation tokens (`pbi_forbidden_patterns` plus optional `pbi_prose_forbidden_patterns`) appear in `pbi_drafts`, `requirements`, `business_flows` (including `origen_detail`), `business_rules`, or PBI-linked `acceptance_criteria`. |
 | `DOMAIN_WRITE_OWNER_COLLISION` | `SPEC-UP-02` section 4.3 | Two entities or mutable-field/invariant declarations claim distinct `write_owner` values for the same field/mark. |
 | `FSM_UNREACHABLE_STATE` | `SPEC-UP-03` section 2.2 | Any declared FSM state cannot be reached from `initial_state`. |
 | `FSM_DEAD_END` | `SPEC-UP-03` section 2.3 | Any FSM state with `terminal: false` has zero outgoing transitions. |

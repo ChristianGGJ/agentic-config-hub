@@ -422,6 +422,14 @@ def _validate_discovery_sections(pkg: Dict[str, Any], add_error: Any) -> None:
                 if opt_key in item and not _is_str_list(item[opt_key]):
                     add_error("SCHEMA_INVALID", "%s.%s" % (loc, opt_key), "Expected array of strings.")
             _check_required_str(item, "origen", loc, add_error, enum_values=FLOW_ORIGENS)
+            if "origen_detail" in item:
+                od = item["origen_detail"]
+                if not _is_trimmed_nonempty_str(od) or "\n" in od or "\r" in od:
+                    add_error(
+                        "SCHEMA_INVALID",
+                        "%s.origen_detail" % loc,
+                        "Expected single-line non-empty string.",
+                    )
     elif "business_flows" in pkg:
         add_error("SCHEMA_INVALID", "$.business_flows", "Expected array.")
 
@@ -494,6 +502,12 @@ def _validate_domain_and_fsm_schemas(
                 _check_required_str(item, "relationship", loc, add_error)
                 _check_required_str(item, "ownership", loc, add_error, enum_values=CONTEXT_OWNERSHIPS)
                 _check_required_str(item, "composition_strategy", loc, add_error)
+                if "target_entity" in item and not _is_trimmed_nonempty_str(item["target_entity"]):
+                    add_error(
+                        "SCHEMA_INVALID",
+                        "%s.target_entity" % loc,
+                        "Expected non-empty string.",
+                    )
 
         entities = ddm.get("entities")
         if "entities" not in ddm:
@@ -1081,7 +1095,10 @@ def validate_odd_and_discovery(pkg: Dict[str, Any], add_error: Any, add_warning:
 
 
 def validate_pbi_tech_leak(
-    pkg: Dict[str, Any], profile: Optional[Dict[str, Any]], add_error: Any
+    pkg: Dict[str, Any],
+    profile: Optional[Dict[str, Any]],
+    add_error: Any,
+    report_profile_errors: bool = True,
 ) -> None:
     """Enforce PBI_TECH_LEAK across business-layer prose and PBI-linked ACs."""
     raw_patterns: Any = DEFAULT_PBI_FORBIDDEN_PATTERNS
@@ -1098,28 +1115,30 @@ def validate_pbi_tech_leak(
                 "profile.pbi_forbidden_patterns",
                 "Invalid regex '%s': %s" % (pat, exc),
             )
-            return
 
     compiled_prose_extra: List[Tuple[str, Any]] = []
     if isinstance(profile, dict) and "pbi_prose_forbidden_patterns" in profile:
         raw_prose = profile.get("pbi_prose_forbidden_patterns")
         if not _is_str_list(raw_prose):
-            add_error(
-                "PROFILE_VIOLATION",
-                "profile.pbi_prose_forbidden_patterns",
-                "Profile field 'pbi_prose_forbidden_patterns' must be an array of strings.",
-            )
-            return
-        for pat in raw_prose:
-            try:
-                compiled_prose_extra.append((pat, re.compile(pat)))
-            except re.error as exc:
+            if report_profile_errors:
                 add_error(
                     "PROFILE_VIOLATION",
                     "profile.pbi_prose_forbidden_patterns",
-                    "Invalid regex '%s': %s" % (pat, exc),
+                    "Profile field 'pbi_prose_forbidden_patterns' must be an array of strings.",
                 )
-                return
+        if isinstance(raw_prose, list):
+            for pat in raw_prose:
+                if not isinstance(pat, str):
+                    continue
+                try:
+                    compiled_prose_extra.append((pat, re.compile(pat)))
+                except re.error as exc:
+                    if report_profile_errors:
+                        add_error(
+                            "PROFILE_VIOLATION",
+                            "profile.pbi_prose_forbidden_patterns",
+                            "Invalid regex '%s': %s" % (pat, exc),
+                        )
 
     prose_compiled = compiled_base + compiled_prose_extra
 
@@ -1163,6 +1182,11 @@ def validate_pbi_tech_leak(
             if not isinstance(fl, dict):
                 continue
             _scan_text(fl.get("title"), "$.business_flows[%d].title" % idx, prose_compiled)
+            _scan_text(
+                fl.get("origen_detail"),
+                "$.business_flows[%d].origen_detail" % idx,
+                prose_compiled,
+            )
             for list_key in (
                 "actors",
                 "policies",
@@ -1517,6 +1541,7 @@ def _collect_symbol_tables(pkg: Dict[str, Any]) -> Dict[str, Any]:
     rule_ids: Set[str] = set()
     flow_ids: Set[str] = set()
     entity_ids: Set[str] = set()
+    entity_names: Set[str] = set()
     inv_ids: Set[str] = set()
     tr_by_id: Dict[str, Dict[str, Any]] = {}
     fsm_states: Set[str] = set()
@@ -1547,6 +1572,8 @@ def _collect_symbol_tables(pkg: Dict[str, Any]) -> Dict[str, Any]:
                 continue
             if _is_nonempty_str(ent.get("id")):
                 entity_ids.add(ent["id"])
+            if _is_trimmed_nonempty_str(ent.get("name")):
+                entity_names.add(ent["name"].strip())
             if isinstance(ent.get("invariants"), list):
                 for inv in ent["invariants"]:
                     if isinstance(inv, dict) and _is_nonempty_str(inv.get("id")):
@@ -1591,6 +1618,7 @@ def _collect_symbol_tables(pkg: Dict[str, Any]) -> Dict[str, Any]:
         "rule_ids": rule_ids,
         "flow_ids": flow_ids,
         "entity_ids": entity_ids,
+        "entity_names": entity_names,
         "inv_ids": inv_ids,
         "tr_by_id": tr_by_id,
         "fsm_states": fsm_states,
@@ -1636,6 +1664,20 @@ def validate_cross_refs_and_traceability(pkg: Dict[str, Any], add_error: Any) ->
             _check_ref_list(pbi.get("ac_ids"), sym["ac_ids"], "$.pbi_drafts[%d].ac_ids" % idx, "AC", add_error)
 
     ddm = pkg.get("domain_data_model")
+    if isinstance(ddm, dict) and isinstance(ddm.get("context_map"), list):
+        for cm_idx, cm in enumerate(ddm["context_map"]):
+            if not isinstance(cm, dict):
+                continue
+            target = cm.get("target_entity")
+            if _is_trimmed_nonempty_str(target):
+                tval = target.strip()
+                if tval not in sym["entity_ids"] and tval not in sym["entity_names"]:
+                    add_error(
+                        "ORPHAN_REFERENCE",
+                        "$.domain_data_model.context_map[%d].target_entity" % cm_idx,
+                        "Unresolved ENT reference '%s'." % target,
+                    )
+
     if isinstance(ddm, dict) and isinstance(ddm.get("entities"), list):
         for e_idx, ent in enumerate(ddm["entities"]):
             if isinstance(ent, dict) and isinstance(ent.get("invariants"), list):
@@ -1995,6 +2037,24 @@ def validate_profile_rules(
                     "Profile field '%s' must be an array of strings." % key,
                 )
                 profile_schema_ok = False
+    if "pbi_prose_forbidden_patterns" in profile:
+        raw_prose = profile.get("pbi_prose_forbidden_patterns")
+        if not _is_str_list(raw_prose):
+            add_error(
+                "PROFILE_VIOLATION",
+                "profile.pbi_prose_forbidden_patterns",
+                "Profile field 'pbi_prose_forbidden_patterns' must be an array of strings.",
+            )
+        else:
+            for pat in raw_prose:
+                try:
+                    re.compile(pat)
+                except re.error as exc:
+                    add_error(
+                        "PROFILE_VIOLATION",
+                        "profile.pbi_prose_forbidden_patterns",
+                        "Invalid regex '%s': %s" % (pat, exc),
+                    )
     if not profile_schema_ok:
         return
 
@@ -2143,7 +2203,9 @@ def validate_package_data(
     validate_odd_and_discovery(pkg, add_error, add_warning)
 
     checks_run.append("pbi_tech_leak")
-    validate_pbi_tech_leak(pkg, profile, add_error)
+    validate_pbi_tech_leak(
+        pkg, profile, add_error, report_profile_errors=(profile is None)
+    )
 
     checks_run.append("domain_ownership")
     validate_domain_ownership(pkg, add_error)
