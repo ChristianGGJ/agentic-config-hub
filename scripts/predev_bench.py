@@ -327,20 +327,58 @@ def measure_owner_questions(manifests, specs, json_art):
             sources.append(path)
 
     hot_spot_count = 0
+    hot_spot_ids = set()
+    hot_spot_pkg_ids = set()
+    unscoped_hot_spot_ids = set()
     for dp in design_packages:
+        dp_pkg = str(dp.get("package_id") or "").strip().upper()
         hs = dp.get("hot_spots")
         if isinstance(hs, list):
             hot_spot_count += len(hs)
+            for item in hs:
+                if isinstance(item, dict):
+                    raw_id = item.get("id")
+                    if isinstance(raw_id, str) and raw_id.strip():
+                        norm_id = raw_id.strip().upper()
+                        hot_spot_ids.add(norm_id)
+                        if dp_pkg:
+                            hot_spot_pkg_ids.add((dp_pkg, norm_id))
+                        else:
+                            unscoped_hot_spot_ids.add(norm_id)
+
+    elicitation_count = 0
+    seen_telemetry_hs = set()
+    for eq in json_art["elicitation_questions"]:
+        raw_hs_id = eq.get("hot_spot_id")
+        if not (isinstance(raw_hs_id, str) and raw_hs_id.strip()):
+            raw_hs_id = eq.get("hs_id")
+        if isinstance(raw_hs_id, str) and raw_hs_id.strip():
+            norm_hs_id = raw_hs_id.strip().upper()
+            pkg_key = str(eq.get("package_id") or "").strip().upper()
+            if pkg_key:
+                already_in_dp = (
+                    (pkg_key, norm_hs_id) in hot_spot_pkg_ids
+                    or norm_hs_id in unscoped_hot_spot_ids
+                )
+            else:
+                already_in_dp = norm_hs_id in hot_spot_ids
+            if already_in_dp:
+                continue
+            dedup_key = (pkg_key, norm_hs_id)
+            if dedup_key in seen_telemetry_hs:
+                continue
+            seen_telemetry_hs.add(dedup_key)
+        elicitation_count += 1
 
     sources.extend(json_art["design_sources"])
     sources.extend(elicitation_files)
-    count = len(seen_ids) + section_items + hot_spot_count + len(json_art["elicitation_questions"])
+    count = len(seen_ids) + section_items + hot_spot_count + elicitation_count
     unique_sources = sorted(set(sources))
     return count, {
         "status": "observed",
         "sources": unique_sources,
         "detail": "ids=%d section_items=%d hot_spots=%d elicitation=%d" % (
-            len(seen_ids), section_items, hot_spot_count, len(json_art["elicitation_questions"])
+            len(seen_ids), section_items, hot_spot_count, elicitation_count
         ),
     }
 

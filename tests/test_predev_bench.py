@@ -382,6 +382,52 @@ class PredevBenchTests(unittest.TestCase):
         self.assertEqual(m["post_handoff_design_defects"], 0)
         self.assertEqual(m["scope_deviations"], 0)
 
+    def test_deduplicates_owner_question_telemetry_by_hot_spot_id(self):
+        write(
+            os.path.join(self.eng, "design", "pkg.json"),
+            json.dumps({
+                "package_id": "DP-CONI-001",
+                "hot_spots": [
+                    {
+                        "id": "HS-001",
+                        "question": "First hot spot question?",
+                        "owner": "Treasury Lead",
+                        "severity": "NON_BLOCKING",
+                        "status": "RESOLVED",
+                        "resolution": "Resolved.",
+                    },
+                    {
+                        "id": "HS-002",
+                        "question": "Second hot spot question?",
+                        "owner": "Treasury Lead",
+                        "severity": "NON_BLOCKING",
+                        "status": "RESOLVED",
+                        "resolution": "Resolved.",
+                    },
+                ],
+            }),
+        )
+        events = [
+            {"event_type": "owner_question", "package_id": "DP-CONI-001", "hot_spot_id": "hs-001", "question": "Duplicate HS-001"},
+            {"event_type": "owner_question", "package_id": "DP-CONI-001", "hs_id": "HS-002", "question": "Duplicate HS-002 via hs_id"},
+            {"event_type": "owner_question", "hot_spot_id": "HS-001", "question": "Duplicate HS-001 without package_id"},
+            {"event_type": "owner_question", "package_id": "DP-CONI-001", "hot_spot_id": "HS-003", "question": "Unique telemetry question"},
+            {"event_type": "owner_question", "package_id": "DP-CONI-001", "hot_spot_id": "hs-003", "question": "Repeated HS-003 telemetry"},
+            {"event_type": "owner_question", "package_id": "DP-OTHER-001", "hot_spot_id": "HS-001", "question": "Distinct package HS-001"},
+            {"question": "Plain elicitation question without hot_spot_id"},
+        ]
+        write(
+            os.path.join(self.eng, "design", "telemetry", "predev-events.jsonl"),
+            "\n".join(json.dumps(ev) for ev in events) + "\n",
+        )
+        code, data, err = run_json(self.eng)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(data["metrics"]["owner_questions"], 5)
+        self.assertIn(
+            "hot_spots=2 elicitation=3",
+            data["metric_sources"]["owner_questions"]["detail"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

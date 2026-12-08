@@ -191,6 +191,8 @@ class TestDesignPackageCompilerCLI(unittest.TestCase):
             # Business PBI brief stays clean of forbidden technical patterns.
             pbi_text = actual_files["ado-briefs/PBI-CONI-01.md"].decode("utf-8")
             self.assertIn("Treasury Analyst", pbi_text)
+            self.assertIn("- **Origen:** gathered (L1 2026-12-07)", pbi_text)
+            self.assertIn("scripts/design_package_compiler.py", pbi_text)
             self.assertIn("L1", pbi_text)
             self.assertIn("BR-001", pbi_text)
             self.assertIn("AC-001", pbi_text)
@@ -538,6 +540,148 @@ class TestDesignPackageCompilerCLI(unittest.TestCase):
             adr_index = _file_text(os.path.join(out_dir, "adr-drafts", "INDEX.md"))
             self.assertIn("DO NOT HAND-EDIT", adr_index)
             self.assertIn("No ADRs declared", adr_index)
+
+    def test_compiled_pbi_brief_origen_detail_and_hub_banner(self):
+        base = _load_json(VALID_FIXTURE)
+        pkg = copy.deepcopy(base)
+        pkg["business_flows"][0]["origen_detail"] = "workshop Treasury 2026-12-07"
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            pkg_path = os.path.join(tmpdir, "pkg.json")
+            out_dir = os.path.join(tmpdir, "compiled")
+            with open(pkg_path, "w", encoding="utf-8", newline="\n") as handle:
+                json.dump(pkg, handle, indent=2)
+
+            proc = _run_compiler([
+                pkg_path,
+                "--out",
+                out_dir,
+                "--adapter",
+                "consede-erp",
+                "--profile",
+                PROFILE_PATH,
+                "--json",
+            ])
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            pbi_text = _file_text(os.path.join(out_dir, "ado-briefs", "PBI-CONI-01.md"))
+            self.assertIn("- **Origen:** gathered (workshop Treasury 2026-12-07)", pbi_text)
+            self.assertIn("scripts/design_package_compiler.py", pbi_text)
+            self.assertNotIn("agentic/tools/design_package_compiler.py", pbi_text)
+
+            chk = _run_compiler([
+                pkg_path,
+                "--out",
+                out_dir,
+                "--adapter",
+                "consede-erp",
+                "--profile",
+                PROFILE_PATH,
+                "--check",
+                "--json",
+            ])
+            self.assertEqual(chk.returncode, 0, chk.stdout + chk.stderr)
+            self.assertTrue(json.loads(chk.stdout)["passed"])
+
+    def test_multi_root_er_mermaid_routes_contexts_to_matching_root(self):
+        base = _load_json(VALID_FIXTURE)
+        pkg = copy.deepcopy(base)
+        expense_ent = copy.deepcopy(pkg["domain_data_model"]["entities"][0])
+        expense_ent["id"] = "ENT-CONE-ROOT"
+        expense_ent["name"] = "ExpenseReconciliation"
+        expense_ent["write_owner"] = "Reconciliations.CONE"
+        expense_ent["mutable_fields"] = [
+            {"field": "ExpenseStatus", "write_owner": "Reconciliations.CONE"}
+        ]
+        expense_ent["fields"] = [
+            {
+                "name": "CompanyId",
+                "logical_type": "int",
+                "nullable": False,
+                "constraints": ["gt_zero"],
+                "cross_aggregate_strategy": "None",
+            },
+            {
+                "name": "ExpenseStatus",
+                "logical_type": "enum",
+                "nullable": False,
+                "constraints": ["valid_enum"],
+                "cross_aggregate_strategy": "None",
+            },
+        ]
+        expense_ent["invariants"] = []
+        pkg["domain_data_model"]["entities"].append(expense_ent)
+        pkg["domain_data_model"]["context_map"] = [
+            {
+                "context": "Banking",
+                "relationship": "CustomerSupplier",
+                "ownership": "local",
+                "composition_strategy": "D_LocalJoin_And_Events",
+            },
+            {
+                "context": "Invoices",
+                "relationship": "CustomerSupplier",
+                "ownership": "local",
+                "composition_strategy": "D_LocalJoin_And_Events",
+            },
+            {
+                "context": "Expenses",
+                "relationship": "CustomerSupplier",
+                "ownership": "local",
+                "composition_strategy": "D_LocalJoin_And_Events",
+            },
+            {
+                "context": "Disbursements",
+                "relationship": "CustomerSupplier",
+                "ownership": "local",
+                "composition_strategy": "D_LocalJoin_And_Events",
+            },
+            {
+                "context": "TreasuryCore",
+                "target_entity": "ENT-CONE-ROOT",
+                "relationship": "Conformist",
+                "ownership": "local",
+                "composition_strategy": "D_LocalJoin_And_Events",
+            },
+        ]
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            pkg_path = os.path.join(tmpdir, "multi-root.json")
+            out_dir = os.path.join(tmpdir, "compiled")
+            with open(pkg_path, "w", encoding="utf-8", newline="\n") as handle:
+                json.dump(pkg, handle, indent=2)
+
+            proc = _run_compiler([
+                pkg_path,
+                "--out",
+                out_dir,
+                "--adapter",
+                "consede-erp",
+                "--profile",
+                PROFILE_PATH,
+                "--json",
+            ])
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            tech = _file_text(os.path.join(out_dir, "technical-review.md"))
+            self.assertIn("Banking ||--o{ IncomeReconciliation", tech)
+            self.assertIn("Invoices ||--o{ IncomeReconciliation", tech)
+            self.assertNotIn("Invoices ||--o{ ExpenseReconciliation", tech)
+            self.assertIn("Expenses ||--o{ ExpenseReconciliation", tech)
+            self.assertIn("Disbursements ||--o{ ExpenseReconciliation", tech)
+            self.assertIn("TreasuryCore ||--o{ ExpenseReconciliation", tech)
+
+            chk = _run_compiler([
+                pkg_path,
+                "--out",
+                out_dir,
+                "--adapter",
+                "consede-erp",
+                "--profile",
+                PROFILE_PATH,
+                "--check",
+                "--json",
+            ])
+            self.assertEqual(chk.returncode, 0, chk.stdout + chk.stderr)
+            self.assertTrue(json.loads(chk.stdout)["passed"])
 
 
 class TestCompilerBoundaryHardening(unittest.TestCase):

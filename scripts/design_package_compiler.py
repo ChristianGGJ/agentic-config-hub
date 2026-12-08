@@ -514,6 +514,40 @@ def _render_fsm_mermaid(fsm: Dict[str, Any]) -> List[str]:
     return lines
 
 
+def _resolve_cm_target_entity(
+    cm: Dict[str, Any],
+    entity_name_by_id: Dict[str, str],
+    all_entity_names: Set[str],
+    aggregate_roots: List[str],
+    primary_entity_name: str,
+) -> str:
+    """Infer owning AggregateRoot for a context_map edge across multi-root packages."""
+    explicit = cm.get("target_entity")
+    if isinstance(explicit, str) and explicit.strip():
+        raw_target = explicit.strip()
+        if raw_target in entity_name_by_id:
+            return entity_name_by_id[raw_target]
+        sanitized = _mermaid_id(raw_target, primary_entity_name)
+        if sanitized in all_entity_names:
+            return sanitized
+        return sanitized
+
+    blob = ("%s %s" % (cm.get("context", ""), cm.get("relationship", ""))).lower()
+    if "income" in blob or "invoice" in blob:
+        if "IncomeReconciliation" in all_entity_names:
+            return "IncomeReconciliation"
+        for root in aggregate_roots:
+            if "income" in root.lower():
+                return root
+    if "expense" in blob or "disbursement" in blob:
+        if "ExpenseReconciliation" in all_entity_names:
+            return "ExpenseReconciliation"
+        for root in aggregate_roots:
+            if "expense" in root.lower():
+                return root
+    return primary_entity_name
+
+
 def _render_er_mermaid(ddm: Dict[str, Any], cui: Dict[str, Any]) -> List[str]:
     """Render domain_data_model entities and relationships as Mermaid erDiagram."""
     entities = ddm.get("entities", [])
@@ -522,14 +556,19 @@ def _render_er_mermaid(ddm: Dict[str, Any], cui: Dict[str, Any]) -> List[str]:
 
     lines = ["```mermaid", "erDiagram"]
     entity_name_by_id: Dict[str, str] = {}
-    primary_entity_name: Optional[str] = None
+    all_entity_names: Set[str] = set()
+    aggregate_roots: List[str] = []
+    first_entity_name: Optional[str] = None
 
     for ent in entities:
         ename = _mermaid_id(str(ent.get("name", ent.get("id", "Entity"))), "Entity")
+        all_entity_names.add(ename)
         if ent.get("id"):
             entity_name_by_id[ent["id"]] = ename
-        if primary_entity_name is None or ent.get("role") == "AggregateRoot":
-            primary_entity_name = ename
+        if first_entity_name is None:
+            first_entity_name = ename
+        if ent.get("role") == "AggregateRoot":
+            aggregate_roots.append(ename)
         lines.append("    %s {" % ename)
         for fld in ent.get("fields", []):
             ltype = _mermaid_id(str(fld.get("logical_type", "string")), "string")
@@ -549,11 +588,20 @@ def _render_er_mermaid(ddm: Dict[str, Any], cui: Dict[str, Any]) -> List[str]:
         lines.append('        string status "No entities declared"')
         lines.append("    }")
         primary_entity_name = "DesignScope"
+    else:
+        primary_entity_name = aggregate_roots[0] if aggregate_roots else (first_entity_name or "DesignScope")
 
     seen_edges: Set[str] = set()
     for cm in context_map:
         ctx_id = _mermaid_id(str(cm.get("context", "Context")), "Context")
-        if ctx_id != primary_entity_name:
+        target_entity = _resolve_cm_target_entity(
+            cm,
+            entity_name_by_id,
+            all_entity_names,
+            aggregate_roots,
+            primary_entity_name,
+        )
+        if ctx_id != target_entity:
             rel_label = _mermaid_label(
                 "%s (%s, %s)"
                 % (
@@ -562,7 +610,7 @@ def _render_er_mermaid(ddm: Dict[str, Any], cui: Dict[str, Any]) -> List[str]:
                     cm.get("composition_strategy", ""),
                 )
             )
-            edge = '    %s ||--o{ %s : "%s"' % (ctx_id, primary_entity_name, rel_label)
+            edge = '    %s ||--o{ %s : "%s"' % (ctx_id, target_entity, rel_label)
             if edge not in seen_edges:
                 seen_edges.add(edge)
                 lines.append(edge)
@@ -1174,8 +1222,10 @@ def _render_ado_briefs(
                 quote = lookups["quote_by_id"].get(qid, {})
                 p_lines.append("- **%s** (%s): > %s" % (qid, quote.get("date", ""), quote.get("verbatim", "")))
             p_lines.append("  - `%s` (`%s`): %s" % (req_id, req.get("priority", ""), req.get("ears_text", "")))
+        orig = pkg.get("original_request", {})
+        if not isinstance(orig, dict):
+            orig = {}
         if not req_ids_seen:
-            orig = pkg.get("original_request", {})
             p_lines.append("- **%s**: > %s" % (orig.get("l1_id", "L1"), orig.get("verbatim", "")))
         p_lines.append("")
 
@@ -1184,8 +1234,18 @@ def _render_ado_briefs(
             fl = lookups["flow_by_id"].get(fid)
             if not fl:
                 continue
+            origen_val = str(fl.get("origen") or "POR_DEFINIR")
+            origen_detail = fl.get("origen_detail")
+            if isinstance(origen_detail, str) and origen_detail.strip():
+                origen_text = "%s (%s)" % (origen_val, origen_detail.strip())
+            else:
+                l1_id = str(orig.get("l1_id") or "L1")
+                l1_date = str(orig.get("date") or "").strip()
+                suffix = ("%s %s" % (l1_id, l1_date)).strip()
+                origen_text = "%s (%s)" % (origen_val, suffix)
             p_lines.extend([
                 "### `%s`: %s" % (fid, fl.get("title", "")),
+                "- **Origen:** %s" % origen_text,
                 "- **Actors:** %s" % (", ".join(fl.get("actors", [])) or "none"),
                 "- **Steps:** %s" % (" | ".join(fl.get("main_steps", []))),
             ])

@@ -1083,15 +1083,15 @@ def validate_odd_and_discovery(pkg: Dict[str, Any], add_error: Any, add_warning:
 def validate_pbi_tech_leak(
     pkg: Dict[str, Any], profile: Optional[Dict[str, Any]], add_error: Any
 ) -> None:
-    """Enforce PBI_TECH_LEAK across business-layer prose sections."""
+    """Enforce PBI_TECH_LEAK across business-layer prose and PBI-linked ACs."""
     raw_patterns: Any = DEFAULT_PBI_FORBIDDEN_PATTERNS
     if isinstance(profile, dict) and _is_str_list(profile.get("pbi_forbidden_patterns")):
         raw_patterns = profile["pbi_forbidden_patterns"]
 
-    compiled: List[Tuple[str, Any]] = []
+    compiled_base: List[Tuple[str, Any]] = []
     for pat in raw_patterns:
         try:
-            compiled.append((pat, re.compile(pat)))
+            compiled_base.append((pat, re.compile(pat)))
         except re.error as exc:
             add_error(
                 "PROFILE_VIOLATION",
@@ -1100,10 +1100,33 @@ def validate_pbi_tech_leak(
             )
             return
 
-    def _scan_text(text: Any, location: str) -> None:
+    compiled_prose_extra: List[Tuple[str, Any]] = []
+    if isinstance(profile, dict) and "pbi_prose_forbidden_patterns" in profile:
+        raw_prose = profile.get("pbi_prose_forbidden_patterns")
+        if not _is_str_list(raw_prose):
+            add_error(
+                "PROFILE_VIOLATION",
+                "profile.pbi_prose_forbidden_patterns",
+                "Profile field 'pbi_prose_forbidden_patterns' must be an array of strings.",
+            )
+            return
+        for pat in raw_prose:
+            try:
+                compiled_prose_extra.append((pat, re.compile(pat)))
+            except re.error as exc:
+                add_error(
+                    "PROFILE_VIOLATION",
+                    "profile.pbi_prose_forbidden_patterns",
+                    "Invalid regex '%s': %s" % (pat, exc),
+                )
+                return
+
+    prose_compiled = compiled_base + compiled_prose_extra
+
+    def _scan_text(text: Any, location: str, patterns: List[Tuple[str, Any]]) -> None:
         if not isinstance(text, str) or not text:
             return
-        for pat_str, regex in compiled:
+        for pat_str, regex in patterns:
             match = regex.search(text)
             if match:
                 add_error(
@@ -1114,30 +1137,34 @@ def validate_pbi_tech_leak(
                 )
                 break
 
+    pbi_ac_ids: Set[str] = set()
     pbis = pkg.get("pbi_drafts")
     if isinstance(pbis, list):
         for idx, pbi in enumerate(pbis):
             if not isinstance(pbi, dict):
                 continue
             for key in ("title", "actor", "want", "so_that", "why"):
-                _scan_text(pbi.get(key), "$.pbi_drafts[%d].%s" % (idx, key))
+                _scan_text(pbi.get(key), "$.pbi_drafts[%d].%s" % (idx, key), prose_compiled)
+            ac_ids = pbi.get("ac_ids")
+            if isinstance(ac_ids, list):
+                for ac_id in ac_ids:
+                    if isinstance(ac_id, str) and ac_id:
+                        pbi_ac_ids.add(ac_id)
 
     reqs = pkg.get("requirements")
     if isinstance(reqs, list):
         for idx, req in enumerate(reqs):
             if isinstance(req, dict):
-                _scan_text(req.get("ears_text"), "$.requirements[%d].ears_text" % idx)
+                _scan_text(req.get("ears_text"), "$.requirements[%d].ears_text" % idx, prose_compiled)
 
     flows = pkg.get("business_flows")
     if isinstance(flows, list):
         for idx, fl in enumerate(flows):
             if not isinstance(fl, dict):
                 continue
-            _scan_text(fl.get("title"), "$.business_flows[%d].title" % idx)
+            _scan_text(fl.get("title"), "$.business_flows[%d].title" % idx, prose_compiled)
             for list_key in (
                 "actors",
-                "commands",
-                "domain_events",
                 "policies",
                 "main_steps",
                 "alternate_flows",
@@ -1146,13 +1173,36 @@ def validate_pbi_tech_leak(
                 items = fl.get(list_key)
                 if isinstance(items, list):
                     for s_idx, val in enumerate(items):
-                        _scan_text(val, "$.business_flows[%d].%s[%d]" % (idx, list_key, s_idx))
+                        _scan_text(
+                            val,
+                            "$.business_flows[%d].%s[%d]" % (idx, list_key, s_idx),
+                            prose_compiled,
+                        )
+            for list_key in ("commands", "domain_events"):
+                items = fl.get(list_key)
+                if isinstance(items, list):
+                    for s_idx, val in enumerate(items):
+                        _scan_text(
+                            val,
+                            "$.business_flows[%d].%s[%d]" % (idx, list_key, s_idx),
+                            compiled_base,
+                        )
 
     rules = pkg.get("business_rules")
     if isinstance(rules, list):
         for idx, rule in enumerate(rules):
             if isinstance(rule, dict):
-                _scan_text(rule.get("description"), "$.business_rules[%d].description" % idx)
+                _scan_text(rule.get("description"), "$.business_rules[%d].description" % idx, prose_compiled)
+
+    acs = pkg.get("acceptance_criteria")
+    if isinstance(acs, list) and pbi_ac_ids:
+        for idx, ac in enumerate(acs):
+            if not isinstance(ac, dict):
+                continue
+            if ac.get("id") not in pbi_ac_ids:
+                continue
+            for key in ("given", "when", "then"):
+                _scan_text(ac.get(key), "$.acceptance_criteria[%d].%s" % (idx, key), prose_compiled)
 
 
 def validate_domain_ownership(pkg: Dict[str, Any], add_error: Any) -> None:

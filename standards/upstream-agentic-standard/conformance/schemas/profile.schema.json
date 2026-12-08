@@ -25,6 +25,7 @@
     "require_permission_on_mutations": { "type": "boolean" },
     "forbidden_local_route_prefixes": { "type": "array", "items": { "type": "string" } },
     "require_design_system_proposal_on_gap": { "type": "boolean" },
-    "pbi_forbidden_patterns": { "type": "array", "items": { "type": "string" } }
+    "pbi_forbidden_patterns": { "type": "array", "items": { "type": "string" } },
+    "pbi_prose_forbidden_patterns": { "type": "array", "items": { "type": "string" } }
   }
 }

@@ -632,6 +632,123 @@ class TestAllNormativeErrorCodes(unittest.TestCase):
                 rc_ok, rep_ok = self._validate(_pkg_with_adr(good_status, good_decision))
                 self.assertEqual(rc_ok, 0, rep_ok)
 
+    def test_pbi_tech_leak_scans_linked_ac_and_flow_prose_while_allowing_commands(self):
+        self.assertIn("pbi_prose_forbidden_patterns", self.profile)
+
+        leak_cases = [
+            (
+                "acceptance_criteria.given",
+                lambda p: p["acceptance_criteria"][0].__setitem__(
+                    "given", "Active CompanyId > 0 in session"
+                ),
+            ),
+            (
+                "acceptance_criteria.when",
+                lambda p: p["acceptance_criteria"][0].__setitem__(
+                    "when", "RequireCompanyOrNotify validates request"
+                ),
+            ),
+            (
+                "acceptance_criteria.then",
+                lambda p: p["acceptance_criteria"][0].__setitem__(
+                    "then", "IncomeReconciliation transitions and returns JWT"
+                ),
+            ),
+            (
+                "business_flows.main_steps",
+                lambda p: p["business_flows"][0]["main_steps"].append(
+                    "Backend validates JWT and updates BankMovement."
+                ),
+            ),
+            (
+                "business_flows.alternate_flows",
+                lambda p: p["business_flows"][0]["alternate_flows"].append(
+                    "Fallback resolves InvoiceId from read table."
+                ),
+            ),
+            (
+                "pbi_drafts.why",
+                lambda p: p["pbi_drafts"][0].__setitem__(
+                    "why", "Avoids UserRef leakage in ReadModel."
+                ),
+            ),
+        ]
+        for label, mutator in leak_cases:
+            with self.subTest(case=label):
+                pkg = copy.deepcopy(self.base)
+                mutator(pkg)
+                rc, report = self._validate(pkg, use_profile=True, strict=True)
+                self.assertEqual(rc, 1, "%s expected fail: %s" % (label, report))
+                self.assertFalse(report["passed"])
+                self.assertIn("PBI_TECH_LEAK", self._error_codes(report))
+
+        # Commands/domain_events allow PascalCase domain IDs while staying checked by pbi_forbidden_patterns.
+        clean_pkg = copy.deepcopy(self.base)
+        clean_pkg["pbi_drafts"][0]["actor"] = "Treasury Analyst"
+        clean_pkg["pbi_drafts"][0]["title"] = "Confirm bank credit and issued invoice match"
+        clean_pkg["business_flows"][0]["commands"] = [
+            "ConfirmIncomeReconciliation",
+            "ReverseIncomeReconciliation",
+        ]
+        clean_pkg["business_flows"][0]["domain_events"] = [
+            "IncomeReconciliationConfirmed",
+            "IncomeReconciliationReversed",
+        ]
+        clean_pkg["business_flows"][0]["main_steps"] = [
+            "Treasury selects unconfirmed bank credits and issued invoices within active company.",
+            "Treasury confirms match within 0.50 MXN tolerance.",
+        ]
+        clean_pkg["acceptance_criteria"][0]["given"] = (
+            "Unconfirmed bank credits and issued invoices within tolerance for active company"
+        )
+        clean_pkg["acceptance_criteria"][0]["when"] = "Treasury confirms reconciliation"
+        clean_pkg["acceptance_criteria"][0]["then"] = "Confirmed reconciliation is recorded"
+        rc_clean, rep_clean = self._validate(clean_pkg, use_profile=True, strict=True)
+        self.assertEqual(rc_clean, 0, rep_clean)
+
+        # Commands still fail PBI_TECH_LEAK if they match base pbi_forbidden_patterns.
+        bad_cmd_pkg = copy.deepcopy(clean_pkg)
+        bad_cmd_pkg["business_flows"][0]["commands"] = ["DbContextSaveCommand"]
+        rc_cmd, rep_cmd = self._validate(bad_cmd_pkg, use_profile=True, strict=True)
+        self.assertEqual(rc_cmd, 1, rep_cmd)
+        self.assertIn("PBI_TECH_LEAK", self._error_codes(rep_cmd))
+
+        # Backward compatibility: profile=None and profile omitting pbi_prose_forbidden_patterns pass.
+        rc_noprof, rep_noprof = self._validate(self.base, use_profile=False, strict=True)
+        self.assertEqual(rc_noprof, 0, rep_noprof)
+
+        prof_without_prose = copy.deepcopy(self.profile)
+        del prof_without_prose["pbi_prose_forbidden_patterns"]
+        with tempfile.TemporaryDirectory() as tmpdir:
+            pkg_path = os.path.join(tmpdir, "package.json")
+            prof_path = os.path.join(tmpdir, "profile.json")
+            with open(pkg_path, "w", encoding="utf-8") as handle:
+                json.dump(clean_pkg, handle, indent=2)
+            with open(prof_path, "w", encoding="utf-8") as handle:
+                json.dump(prof_without_prose, handle, indent=2)
+            proc = _run_validator([pkg_path, "--profile", prof_path, "--strict", "--json"])
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertTrue(json.loads(proc.stdout)["passed"])
+
+    def test_pbi_prose_forbidden_patterns_invalid_raises_profile_violation(self):
+        for bad_val in ("CompanyId", [42], ["[unclosed"]):
+            with self.subTest(value=bad_val):
+                bad_profile = copy.deepcopy(self.profile)
+                bad_profile["pbi_prose_forbidden_patterns"] = bad_val
+                with tempfile.TemporaryDirectory() as tmpdir:
+                    pkg_path = os.path.join(tmpdir, "package.json")
+                    prof_path = os.path.join(tmpdir, "profile.json")
+                    with open(pkg_path, "w", encoding="utf-8") as handle:
+                        json.dump(self.base, handle, indent=2)
+                    with open(prof_path, "w", encoding="utf-8") as handle:
+                        json.dump(bad_profile, handle, indent=2)
+                    proc = _run_validator([
+                        pkg_path, "--profile", prof_path, "--strict", "--json"
+                    ])
+                    self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+                    report = json.loads(proc.stdout)
+                    self.assertIn("PROFILE_VIOLATION", self._error_codes(report))
+
 
 if __name__ == "__main__":
     unittest.main()

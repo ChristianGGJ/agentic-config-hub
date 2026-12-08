@@ -25,5 +25,20 @@
     "HTTP\\s+[1-5][0-9]{2}",
     "/erp/[a-z0-9-]+",
     "/cnd/[a-z0-9-]+"
+  ],
+  "pbi_prose_forbidden_patterns": [
+    "TenantAwareEntity",
+    "InheritedFromRoot",
+    "RequireCompanyOrNotify",
+    "RequiresActiveTenantBehavior",
+    "CompanyId",
+    "UserRef",
+    "\\bLocalFK\\b",
+    "\\bTypedRef\\b",
+    "\\bReadModel\\b",
+    "\\bAggregateRoot\\b",
+    "\\bJWT\\b",
+    "\\b[Bb]ackend\\b",
+    "\\b[A-Z][a-z]+(?:[A-Z][a-z0-9]+)*(?:Id|Dto|Entity|Repository|Controller|Reconciliation|Movement|Confirmed|Reversed)\\b"
   ]
 }

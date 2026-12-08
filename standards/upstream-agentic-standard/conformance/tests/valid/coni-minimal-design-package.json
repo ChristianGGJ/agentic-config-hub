@@ -356,7 +356,7 @@
     {
       "id": "AC-005",
       "kind": "ui_state",
-      "given": "User opens workbench in aggregated view (CompanyId = 0)",
+      "given": "User opens workbench in aggregated view without an active company",
       "when": "Workbench renders",
       "then": "Confirm and Reverse mutating actions are hidden/disabled",
       "req_ids": ["REQ-001"],
