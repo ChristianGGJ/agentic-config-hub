@@ -8,7 +8,7 @@
 | Orchestrator | `cs-agentic-system-architect` (sole writer of this manifest and its ledger) |
 | Origin | `planning/upstream-ai-standard/audits/HUB-SEC-941-verdict.md` (`VERDICT: PASS_WITH_RISKS`, `1` MEDIUM `SEC-941-01`, `4` LOW `SEC-941-02..05`, `1` INFO `SEC-941-06`) and `planning/upstream-ai-standard/handoff-w4.md` |
 | Prerequisite | Wave 4 `manifest-w4.md` `CLOSED_APPROVED` (`2026-12-08`; commits on `main`: `0dcd20d`, `d3fc4c4`) |
-| State | `AWAITING_FINAL_GATE` (Phase 5 SELF-REVIEW & HANDOFF; `4/4` dispatches used; `HUB-SEC-942` `VERDICT: PASS_WITH_RISKS` - `0` CRITICAL, `0` HIGH, `0` MEDIUM; `SEC-942-01` & `SEC-942-02` `LOW`) |
+| State | `CLOSED_APPROVED` (`2026-12-08`; commits on `main`: `c521908`, `b317df8`; owner selected option 1 for Hub backport `W4.2`) |
 
 ---
 
@@ -20,6 +20,7 @@
 | 2026-12-07 | chat (`scope.md`) | "opcion C, interactua cada dev antes de comensar a desarrollar una historia de usuario, si el modulo de consiliaciones. genera un doc con el alcance y hasta ahi lo dejamos solo centremonos en definir bien el alcance" |
 | 2026-12-08 | gate G1 (W4) | "ok procede" |
 | 2026-12-08 | chat (W4 Final Gate) | "commits hechos, procede con 4.1" |
+| 2026-12-08 | chat (W4.1 next steps) | "1" |
 
 ---
 

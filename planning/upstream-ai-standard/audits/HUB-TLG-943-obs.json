@@ -1,0 +1,50 @@
+{
+  "work_item": "HUB-TLG-943",
+  "modified": [
+    {
+      "path": "scripts/design_package_compiler.py",
+      "sha256": "5e0113b71173fa709a7c4017843cea2ba8086d137713c7c79593d9df31a2053e"
+    },
+    {
+      "path": "scripts/design_package_validator.py",
+      "sha256": "6080c827b6aacce6b9a2a7716db0ce260db9211ac3b33e0ebe5050ed36817522"
+    },
+    {
+      "path": "scripts/predev_bench.py",
+      "sha256": "c4cbef39f3c845203cc9f014521f074fd663fb3e0e390b68b140ba361aa37a5e"
+    },
+    {
+      "path": "tests/test_design_package_compiler.py",
+      "sha256": "f935be7e49531a3830ac5e35f8833deb44b31414d7c87f6ef0117b2594e6269d"
+    },
+    {
+      "path": "tests/test_design_package_validator.py",
+      "sha256": "5224b1e8758ad905d8e4c4f98dc5c29016a47bf1844f872e6787f16aad580e9c"
+    },
+    {
+      "path": "tests/test_predev_bench.py",
+      "sha256": "1e01c15d63a8764e43c23af964d408db3908c155935227ea2bea309a9263d512"
+    }
+  ],
+  "ecosystems_files_unchanged": 3516,
+  "script_contract_linter": [
+    "[PASS] tests/test_predev_bench.py",
+    "======================================================================",
+    "Files: 6   Errors: 0   Warnings: 0",
+    "RESULT: PASS"
+  ],
+  "unittest_summary": [
+    "Ran 77 tests in 18.169s",
+    "",
+    "OK"
+  ],
+  "validate_repo_exit": 0,
+  "validate_repo_tail": [
+    "[PASS] invalid: standards/upstream-agentic-standard/conformance/tests/invalid/pdf-rule-contradiction.json (expected=CROSS_REF_CONTRADICTION,ORPHAN_REFERENCE)",
+    "[PASS] round-trip (consede-erp): standards/upstream-agentic-standard/conformance/tests/valid/coni-minimal-design-package.json",
+    "[PASS] predev_bench (json): planning/upstream-ai-standard",
+    "[PASS] upstream standard",
+    "",
+    "OVERALL (incl. script contract): PASS"
+  ]
+}

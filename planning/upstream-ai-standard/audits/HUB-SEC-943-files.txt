@@ -1,0 +1,13 @@
+# HUB-SEC-943 Core Deliverable Digest Manifest (12 files)
+dc7d6c9aa5ae6e771c53bea0ae75f8268082d3c41fe9ad6b08bd325d147c9e5c     1339  standards/upstream-agentic-standard/conformance/schemas/profile.schema.json
+d21184fa178261424783f78e878bbe3efb670fafd49163d4cd452b558891e547     1372  standards/upstream-agentic-standard/conformance/profiles/enterprise-erp.json
+c59e5db5d2ad85be41969027417edeb7b28ea0a64e56ffd3d207a134c5d4edb1    15444  standards/upstream-agentic-standard/conformance/tests/valid/coni-minimal-design-package.json
+6080c827b6aacce6b9a2a7716db0ce260db9211ac3b33e0ebe5050ed36817522   105712  scripts/design_package_validator.py
+5e0113b71173fa709a7c4017843cea2ba8086d137713c7c79593d9df31a2053e    82940  scripts/design_package_compiler.py
+c4cbef39f3c845203cc9f014521f074fd663fb3e0e390b68b140ba361aa37a5e    33787  scripts/predev_bench.py
+5224b1e8758ad905d8e4c4f98dc5c29016a47bf1844f872e6787f16aad580e9c    32147  tests/test_design_package_validator.py
+f935be7e49531a3830ac5e35f8833deb44b31414d7c87f6ef0117b2594e6269d    36443  tests/test_design_package_compiler.py
+1e01c15d63a8764e43c23af964d408db3908c155935227ea2bea309a9263d512    17932  tests/test_predev_bench.py
+dd0f61c1262eef1ef69f45b9c4355e01cff4d29fb45823f03bc39c5faf099e5e     5000  planning/upstream-ai-standard/specs/HUB-ARC-943.md
+bfd82dd60e11324362ec04cd667289b9e558f1ea2fa6e17a336abc405da42738     9475  planning/upstream-ai-standard/specs/HUB-TLG-943.md
+9f9a1921ed43bd8c7635b41887a1ca98db1d6224c4a34c8fb7ead2d2ba24daa0     1765  planning/upstream-ai-standard/audits/HUB-TLG-943-obs.json
