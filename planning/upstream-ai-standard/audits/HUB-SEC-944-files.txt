@@ -1,0 +1,16 @@
+# HUB-SEC-944 Core Deliverable Digest Manifest (15 files)
+959911e37b4cae095dd7ddcd965e91223c54de96906a07e07c331856cbfb0938    11929  standards/upstream-agentic-standard/conformance/schemas/design-package.schema.json
+bf234da458fa7bfffbc63be5011affbfd539659cfc0834ca80bf82bb8c62eb63     3880  standards/upstream-agentic-standard/conformance/schemas/domain-data-model.schema.json
+f0f61364006e79ede4691f3cc35f427bd1e7b583216067d44e23f4460cebc8b0     1454  standards/upstream-agentic-standard/conformance/profiles/enterprise-erp.json
+22e12b08c8f51b8a5df8586ba0f8ed63bd31cdfbb0feddfdcac2e105e91e992b     5164  standards/upstream-agentic-standard/conformance/README.md
+6b7ae48bb44b43118b112f27a714bd0e423182a824db0131528c286cb28b5c49    84252  scripts/design_package_compiler.py
+12fa927521f2904a2a365de18b485edf6477a03872270b764f7a4dd037194624   108473  scripts/design_package_validator.py
+c414381dd6cb14e84fff92cfe40fc81784965c6e651a0dd7c4e7939cba3fb139    34394  scripts/predev_bench.py
+71435cf4a394484b569480bb112556a5fb41a2067db688350248ce712973d6e2    38484  tests/test_design_package_validator.py
+ba9142653e9a760df497c639055d127620c35166c800c0e09f1aad01f8595c86    42538  tests/test_design_package_compiler.py
+27b429773557c1a89b5665fdfbf8456db4dd0c41ab16789b1ed7ca3ead3abab1    22102  tests/test_predev_bench.py
+b9807cb12de04d21622c99fcdf171e193153117c944d7672e5da6473a7538295     5357  planning/upstream-ai-standard/specs/HUB-ARC-944.md
+a9ffa31be2d7d030dc5724af4d47975dd21993e38df39b5fe86185e9c1438bf8    11541  planning/upstream-ai-standard/specs/HUB-TLG-944.md
+cb40056f1cef4d915e288baa50f6c396e2ec9c9a43f091dd63928d482cfb1c5e     1672  planning/upstream-ai-standard/audits/HUB-TLG-944-obs.json
+0932872339da1065db26391e45ec400d3f3463deef1bb6e9acd70dfb73f9f3fd    15482  planning/upstream-ai-standard/audits/HUB-SEC-943-verdict.md
+b7244bf92a3403bfe668e97d25011a60153dd9a62103ce0bc601ec5db3e627ce     9580  planning/upstream-ai-standard/manifest-w4.3.md

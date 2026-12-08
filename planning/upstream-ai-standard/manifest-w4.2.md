@@ -8,7 +8,7 @@
 | Orchestrator | `cs-agentic-system-architect` (sole writer of this manifest and its ledger) |
 | Origin | Wave 4.1 pilot hardening (`ecosystems/_local/consede-erp/agentic/tools/`) and `planning/upstream-ai-standard/handoff-w4.1.md` (`HUB-SEC-942` verified `SEC-941-01/02/06c/06d`) |
 | Prerequisite | Wave 4.1 `manifest-w4.1.md` `CLOSED_APPROVED` (`2026-12-08`; commits on `main`: `c521908`, `b317df8`) |
-| State | `AWAITING_FINAL_GATE` (Phase 5 SELF-REVIEW complete; `2/2` dispatches used; `HUB-SEC-943` `PASS_WITH_RISKS`) |
+| State | `CLOSED_APPROVED` (2026-12-08; commits on `main`: `f5d02df`, `d3b11e3`; owner: `"ok vamos con 4.3"`) |
 | Dispatch Budget | `2` dispatches (`HUB-TLG-943` + `HUB-SEC-943`; `HUB-ARC-943` runs at `0` dispatches on orchestrator lane) |
 
 ---
@@ -25,6 +25,7 @@
 | 2026-12-08 | chat (W4.1 next steps) | "cuales son mis siguientes pasos naturales?" |
 | 2026-12-08 | chat (W4.1 next steps) | "1" |
 | 2026-12-08 | gate G1 (W4.2) | "ok procede" |
+| 2026-12-08 | chat (W4.2 Final Gate -> W4.3) | "ok vamos con 4.3" |
 
 ---
 

@@ -1,0 +1,41 @@
+{
+  "work_item": "HUB-TLG-944",
+  "wave": "W4.3",
+  "verified_by": "cs-agentic-system-architect",
+  "ecosystems_files_unchanged": 3516,
+  "compiler_coni_cone_literals": [],
+  "files": [
+    {
+      "path": "scripts/design_package_compiler.py",
+      "sha256": "6b7ae48bb44b43118b112f27a714bd0e423182a824db0131528c286cb28b5c49"
+    },
+    {
+      "path": "scripts/design_package_validator.py",
+      "sha256": "12fa927521f2904a2a365de18b485edf6477a03872270b764f7a4dd037194624"
+    },
+    {
+      "path": "scripts/predev_bench.py",
+      "sha256": "c414381dd6cb14e84fff92cfe40fc81784965c6e651a0dd7c4e7939cba3fb139"
+    },
+    {
+      "path": "tests/test_design_package_validator.py",
+      "sha256": "71435cf4a394484b569480bb112556a5fb41a2067db688350248ce712973d6e2"
+    },
+    {
+      "path": "tests/test_design_package_compiler.py",
+      "sha256": "ba9142653e9a760df497c639055d127620c35166c800c0e09f1aad01f8595c86"
+    },
+    {
+      "path": "tests/test_predev_bench.py",
+      "sha256": "27b429773557c1a89b5665fdfbf8456db4dd0c41ab16789b1ed7ca3ead3abab1"
+    }
+  ],
+  "checks": {
+    "envelope_validator": "verdict=PASS, counts={}, findings=[]",
+    "script_contract_linter": "Files: 6, Errors: 0, Warnings: 0, RESULT: PASS",
+    "unittest_command": "py -B -m unittest tests.test_design_package_validator tests.test_design_package_compiler tests.test_predev_bench tests.test_validate_repo_gates",
+    "unittest_summary": "Ran 83 tests in 22.065s, OK",
+    "validate_repo_exit": 0,
+    "validate_repo_summary": "OVERALL RESULT: PASS; OVERALL (incl. script contract): PASS (Files: 123, Errors: 0, Warnings: 57; JSON parsed: 14, Valid: 1, Invalid: 5, Round-trips: 1)"
+  }
+}
