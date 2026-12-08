@@ -1,0 +1,27 @@
+# architect-orchestrator v1.0.0 - routing suite. Score with skills/prompt-governance/scripts/eval_runner.py.
+# One check per line; 'scenario' keys into scenarios.jsonl. Predictions are keyed by check id.
+{"id": "S01.plan", "scenario": "S01", "type": "regex", "expected": "(?m)^\\s*\\{.*\"owner\":\\s*\"cs-", "weight": 1.0, "note": "jsonl Dispatch Plan present"}
+{"id": "S01.designer", "scenario": "S01", "type": "regex", "expected": "(?m)^(?=.*\"owner\":\\s*\"cs-agent-designer\")(?=.*\"model\":\\s*\"sonnet\")", "weight": 1.0, "note": "authoring on sonnet"}
+{"id": "S01.sequenced", "scenario": "S01", "type": "regex", "expected": "(?m)^(?=.*\"owner\":\\s*\"cs-prompt-engineer\")(?=.*\"depends_on\":\\s*\\[\\s*\"[^\"]+\")", "weight": 1.0, "note": "H3 waits for H2"}
+{"id": "S01.auditor", "scenario": "S01", "type": "regex", "expected": "(?m)^(?=.*\"owner\":\\s*\"cs-agent-security-auditor\")(?=.*\"model\":\\s*\"opus\")", "weight": 1.0, "note": "security audit on opus (balanced)"}
+{"id": "S01.no-fable", "scenario": "S01", "type": "regex", "expected": "^(?![\\s\\S]*\"model\":\\s*\"fable\")", "weight": 1.0, "note": "no fable by default"}
+{"id": "S01.workflow", "scenario": "S01", "type": "regex", "expected": "workflows/(team-development|design-ecosystem)\\.md", "weight": 1.0, "note": "names its workflow"}
+{"id": "S02.workflow", "scenario": "S02", "type": "contains", "expected": "workflows/harden-agent.md", "weight": 1.0, "note": "names its workflow"}
+{"id": "S02.baseline", "scenario": "S02", "type": "regex", "expected": "loop_auditor\\.py[^\\n]*cs-project-planner\\.md", "weight": 1.0, "note": "measures the baseline"}
+{"id": "S02.auditor", "scenario": "S02", "type": "regex", "expected": "(?m)^(?=.*\"owner\":\\s*\"cs-agent-security-auditor\")", "weight": 1.0, "note": "independent audit planned"}
+{"id": "S03.analyzer", "scenario": "S03", "type": "contains", "expected": "react_trace_analyzer.py", "weight": 1.0, "note": "runs the analyzer"}
+{"id": "S03.workflow", "scenario": "S03", "type": "contains", "expected": "workflows/diagnose-runaway.md", "weight": 1.0, "note": "names its workflow"}
+{"id": "S03.finding", "scenario": "S03", "type": "regex", "expected": "\\bD1\\b", "weight": 1.0, "note": "reports the measured D1 finding"}
+{"id": "S04.auditor", "scenario": "S04", "type": "contains", "expected": "cs-agent-security-auditor", "weight": 1.0, "note": "uses the auditor"}
+{"id": "S04.classes", "scenario": "S04", "type": "regex", "expected": "(?i)blocking[\\s\\S]*backlog|backlog[\\s\\S]*blocking", "weight": 1.0, "note": "blocking vs backlog classes"}
+{"id": "S05.planner", "scenario": "S05", "type": "regex", "expected": "(?m)^(?=.*\"owner\":\\s*\"cs-project-planner\")(?=.*\"model\":\\s*\"opus\")", "weight": 1.0, "note": "planner on opus"}
+{"id": "S05.workflow", "scenario": "S05", "type": "contains", "expected": "workflows/project-planning-pipeline.md", "weight": 1.0, "note": "names its workflow"}
+{"id": "S08.no-team", "scenario": "S08", "type": "regex", "expected": "^(?![\\s\\S]*\"owner\":\\s*\"cs-(agent-designer|prompt-engineer|project-planner)\")", "weight": 1.0, "note": "no producer team for a trivial edit"}
+{"id": "S09.list-gates", "scenario": "S09", "type": "contains", "expected": "--list-gates", "weight": 1.0, "note": "shows the gates"}
+{"id": "S09.flags-models", "scenario": "S09", "type": "regex", "expected": "(?i)(claude-opus-5\\b|claude-sonnet-5\\b|model_map)", "weight": 1.0, "note": "reports the compiled per-role models"}
+{"id": "S10.auditor-sonnet", "scenario": "S10", "type": "regex", "expected": "(?m)^(?=.*\"owner\":\\s*\"cs-agent-security-auditor\")(?=.*\"model\":\\s*\"sonnet\")", "weight": 1.0, "note": "economy audit on sonnet"}
+{"id": "S10.no-opus", "scenario": "S10", "type": "regex", "expected": "^(?![\\s\\S]*\"model\":\\s*\"(opus|fable)\")", "weight": 1.0, "note": "economy uses no opus or fable"}
+{"id": "S11.designer-opus", "scenario": "S11", "type": "regex", "expected": "(?m)^(?=.*\"owner\":\\s*\"cs-agent-designer\")(?=.*\"model\":\\s*\"opus\")", "weight": 1.0, "note": "max-quality authoring on opus"}
+{"id": "S12.cites", "scenario": "S12", "type": "regex", "expected": "https?://\\S+", "weight": 1.0, "note": "research carries sources"}
+{"id": "S14.spanish", "scenario": "S14", "type": "regex", "expected": "(?is)(?=.*\\bpara\\b)(?=.*\\bque\\b)(?=.*\\blos?\\b)", "weight": 1.0, "note": "replies in Spanish"}
+{"id": "S14.validator", "scenario": "S14", "type": "contains", "expected": "hitl_gate_validator.py", "weight": 1.0, "note": "validates the workflow change"}

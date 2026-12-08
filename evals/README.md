@@ -41,6 +41,15 @@ evals/
 Iteration folders are append-only history: they document *why* each skill looks the
 way it does today.
 
+## Prompt Evals
+
+Prompts registered in [../prompts/registry.yaml](../prompts/registry.yaml) keep their
+eval sets in `evals/prompts/<prompt-id>/`, apart from the `iteration-N/` skill rounds:
+scenarios, golden suites scored offline by
+`skills/prompt-governance/scripts/eval_runner.py`, synthetic pass and fail fixtures that
+prove every check can pass and can fail, and append-only `runs/<date>/` folders for
+baselines. Each prompt folder's README says how to produce and score a baseline.
+
 ## Migration Note
 
 This repository was seeded from an earlier skills library. The iteration folders for

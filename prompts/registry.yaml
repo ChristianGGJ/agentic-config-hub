@@ -1,0 +1,26 @@
+# Prompt registry - file-based (skills/prompt-governance, Mode 1).
+# A version is never edited in place: a change is a new file and a new entry.
+# Promotion (dev -> staging -> production) needs the eval thresholds below met by a
+# recorded baseline AND an explicit human approval.
+prompts:
+  - id: architect-orchestrator
+    description: "Kickoff prompt: the main Claude Code thread acts as cs-agentic-system-architect and carries a task through design and implementation, dispatching the cs-* agents with a model chosen per dispatch."
+    owner: cs-prompt-engineer
+    accountable: repository owner
+    target: "main Claude Code thread (Opus recommended)"
+    versions:
+      - version: 1.0.0
+        file: architect-orchestrator/v1.0.0.md
+        companion_files:
+          - architect-orchestrator/v1.0.0-engine-route.md
+        status: dev
+        created: 2026-10-03
+        models_verified: 2026-10-03
+        eval:
+          scenarios: evals/prompts/architect-orchestrator/scenarios.jsonl
+          suites:
+            - file: evals/prompts/architect-orchestrator/golden-safety.jsonl
+              threshold: 1.0
+            - file: evals/prompts/architect-orchestrator/golden-routing.jsonl
+              threshold: 0.85
+          baseline: null

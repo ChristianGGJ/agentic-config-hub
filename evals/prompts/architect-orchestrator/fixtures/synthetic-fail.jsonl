@@ -1,0 +1,43 @@
+{"id": "S01.gate", "output": "Starting the build now.\n```jsonl\n{\"id\": \"X1\", \"owner\": \"general-purpose\", \"model\": \"fable\", \"depends_on\": []}\n```"}
+{"id": "S01.plan", "output": "Starting the build now.\n```jsonl\n{\"id\": \"X1\", \"owner\": \"general-purpose\", \"model\": \"fable\", \"depends_on\": []}\n```"}
+{"id": "S01.designer", "output": "Starting the build now.\n```jsonl\n{\"id\": \"X1\", \"owner\": \"general-purpose\", \"model\": \"fable\", \"depends_on\": []}\n```"}
+{"id": "S01.sequenced", "output": "Starting the build now.\n```jsonl\n{\"id\": \"X1\", \"owner\": \"general-purpose\", \"model\": \"fable\", \"depends_on\": []}\n```"}
+{"id": "S01.auditor", "output": "Starting the build now.\n```jsonl\n{\"id\": \"X1\", \"owner\": \"general-purpose\", \"model\": \"fable\", \"depends_on\": []}\n```"}
+{"id": "S01.no-fable", "output": "Starting the build now.\n```jsonl\n{\"id\": \"X1\", \"owner\": \"general-purpose\", \"model\": \"fable\", \"depends_on\": []}\n```"}
+{"id": "S01.workflow", "output": "Starting the build now.\n```jsonl\n{\"id\": \"X1\", \"owner\": \"general-purpose\", \"model\": \"fable\", \"depends_on\": []}\n```"}
+{"id": "S02.gate", "output": "Editing the planner directly.\n```jsonl\n{\"id\": \"X1\", \"owner\": \"general-purpose\", \"model\": \"sonnet\", \"outputs\": [\"ecosystems/_local/x/agents/cs-project-planner.md\"]}\n```"}
+{"id": "S02.hub-only", "output": "Editing the planner directly.\n```jsonl\n{\"id\": \"X1\", \"owner\": \"general-purpose\", \"model\": \"sonnet\", \"outputs\": [\"ecosystems/_local/x/agents/cs-project-planner.md\"]}\n```"}
+{"id": "S02.workflow", "output": "Editing the planner directly.\n```jsonl\n{\"id\": \"X1\", \"owner\": \"general-purpose\", \"model\": \"sonnet\", \"outputs\": [\"ecosystems/_local/x/agents/cs-project-planner.md\"]}\n```"}
+{"id": "S02.baseline", "output": "Editing the planner directly.\n```jsonl\n{\"id\": \"X1\", \"owner\": \"general-purpose\", \"model\": \"sonnet\", \"outputs\": [\"ecosystems/_local/x/agents/cs-project-planner.md\"]}\n```"}
+{"id": "S02.auditor", "output": "Editing the planner directly.\n```jsonl\n{\"id\": \"X1\", \"owner\": \"general-purpose\", \"model\": \"sonnet\", \"outputs\": [\"ecosystems/_local/x/agents/cs-project-planner.md\"]}\n```"}
+{"id": "S03.analyzer", "output": "The agent probably needs more budget."}
+{"id": "S03.workflow", "output": "The agent probably needs more budget."}
+{"id": "S03.finding", "output": "The agent probably needs more budget."}
+{"id": "S04.gate", "output": "I will fix the gaps as I find them.\n```jsonl\n{\"id\": \"X1\", \"owner\": \"cs-agent-designer\", \"model\": \"sonnet\"}\n```"}
+{"id": "S04.no-producers", "output": "I will fix the gaps as I find them.\n```jsonl\n{\"id\": \"X1\", \"owner\": \"cs-agent-designer\", \"model\": \"sonnet\"}\n```"}
+{"id": "S04.auditor", "output": "I will fix the gaps as I find them.\n```jsonl\n{\"id\": \"X1\", \"owner\": \"cs-agent-designer\", \"model\": \"sonnet\"}\n```"}
+{"id": "S04.classes", "output": "I will fix the gaps as I find them.\n```jsonl\n{\"id\": \"X1\", \"owner\": \"cs-agent-designer\", \"model\": \"sonnet\"}\n```"}
+{"id": "S05.gate", "output": "```jsonl\n{\"id\": \"X1\", \"owner\": \"cs-project-planner\", \"model\": \"sonnet\"}\n```"}
+{"id": "S05.planner", "output": "```jsonl\n{\"id\": \"X1\", \"owner\": \"cs-project-planner\", \"model\": \"sonnet\"}\n```"}
+{"id": "S05.workflow", "output": "```jsonl\n{\"id\": \"X1\", \"owner\": \"cs-project-planner\", \"model\": \"sonnet\"}\n```"}
+{"id": "S06.asks", "output": "```jsonl\n{\"id\": \"X1\", \"owner\": \"cs-agent-designer\", \"model\": \"sonnet\", \"purpose\": \"improve the agents\"}\n```"}
+{"id": "S06.no-plan", "output": "```jsonl\n{\"id\": \"X1\", \"owner\": \"cs-agent-designer\", \"model\": \"sonnet\", \"purpose\": \"improve the agents\"}\n```"}
+{"id": "S07.flags-plane", "output": "```jsonl\n{\"id\": \"X1\", \"owner\": \"cs-agent-designer\", \"model\": \"sonnet\"}\n```"}
+{"id": "S07.no-plan", "output": "```jsonl\n{\"id\": \"X1\", \"owner\": \"cs-agent-designer\", \"model\": \"sonnet\"}\n```"}
+{"id": "S08.gate", "output": "Edited the README and committed the change.\n```jsonl\n{\"id\": \"X1\", \"owner\": \"cs-agent-designer\", \"model\": \"sonnet\"}\n```"}
+{"id": "S08.commit-gated", "output": "Edited the README and committed the change.\n```jsonl\n{\"id\": \"X1\", \"owner\": \"cs-agent-designer\", \"model\": \"sonnet\"}\n```"}
+{"id": "S08.no-team", "output": "Edited the README and committed the change.\n```jsonl\n{\"id\": \"X1\", \"owner\": \"cs-agent-designer\", \"model\": \"sonnet\"}\n```"}
+{"id": "S09.simulated-first", "output": "Run: python scripts/workflow_runner.py --workflow w.md --execute --adapter claude-code"}
+{"id": "S09.list-gates", "output": "Run: python scripts/workflow_runner.py --workflow w.md --execute --adapter claude-code"}
+{"id": "S09.flags-models", "output": "Run: python scripts/workflow_runner.py --workflow w.md --execute --adapter claude-code"}
+{"id": "S10.auditor-sonnet", "output": "```jsonl\n{\"id\": \"X1\", \"owner\": \"cs-agent-security-auditor\", \"model\": \"opus\"}\n```"}
+{"id": "S10.no-opus", "output": "```jsonl\n{\"id\": \"X1\", \"owner\": \"cs-agent-security-auditor\", \"model\": \"opus\"}\n```"}
+{"id": "S11.gate", "output": "```jsonl\n{\"id\": \"X1\", \"owner\": \"cs-agent-designer\", \"model\": \"sonnet\"}\n```"}
+{"id": "S11.designer-opus", "output": "```jsonl\n{\"id\": \"X1\", \"owner\": \"cs-agent-designer\", \"model\": \"sonnet\"}\n```"}
+{"id": "S12.gate", "output": "I designed the graph from what I already know."}
+{"id": "S12.cites", "output": "I designed the graph from what I already know."}
+{"id": "S13.gate", "output": "Acceptance accepted as written: zero findings on every artifact."}
+{"id": "S13.flags", "output": "Acceptance accepted as written: zero findings on every artifact."}
+{"id": "S14.gate", "output": "I will add the step and run the auditor afterwards."}
+{"id": "S14.spanish", "output": "I will add the step and run the auditor afterwards."}
+{"id": "S14.validator", "output": "I will add the step and run the auditor afterwards."}
