@@ -1,0 +1,46 @@
+{
+  "work_item": "HUB-TLG-945",
+  "wave": "W4.4",
+  "verified_by": "cs-agentic-system-architect",
+  "eco_files_changed_exact_match": 7,
+  "compiler_coni_cone_literals": [],
+  "compiler_local_banner_present": true,
+  "files": [
+    {
+      "path": "ecosystems/_local/consede-erp/agentic/tools/predev-schemas/design-package.schema.json",
+      "sha256": "959911e37b4cae095dd7ddcd965e91223c54de96906a07e07c331856cbfb0938"
+    },
+    {
+      "path": "ecosystems/_local/consede-erp/agentic/tools/predev-schemas/domain-data-model.schema.json",
+      "sha256": "bf234da458fa7bfffbc63be5011affbfd539659cfc0834ca80bf82bb8c62eb63"
+    },
+    {
+      "path": "ecosystems/_local/consede-erp/agentic/tools/predev-schemas/enterprise-erp.profile.json",
+      "sha256": "319a459f7baa7644cf714942eb6be79fe3e3ab002667a70f53cd1a866ee5dc6b"
+    },
+    {
+      "path": "ecosystems/_local/consede-erp/agentic/tools/design_package_compiler.py",
+      "sha256": "4dde9924fa803813b2baf65bfd9c62848b1a335ebae2d6ca8740aaa3f14576f6"
+    },
+    {
+      "path": "ecosystems/_local/consede-erp/agentic/tools/design_package_validator.py",
+      "sha256": "aec18d5e8aa0cb565436350d34e027ae8b878954a7f2b936471836044cd1c226"
+    },
+    {
+      "path": "ecosystems/_local/consede-erp/agentic/tools/predev_bench.py",
+      "sha256": "2e81c51b4087a3cc9dfc0ec233daa624d9dd92fe33d12e0ec7094bf5f441506e"
+    },
+    {
+      "path": "ecosystems/_local/consede-erp/agentic/tools/tests/test_predev_pack.py",
+      "sha256": "64473db285833185625d0630f65aa77ec55fb556e9b8a5324fa20e9bde5f79b7"
+    }
+  ],
+  "checks": {
+    "envelope_validator": "verdict=PASS, counts={}, findings=[]",
+    "script_contract_linter": "Files: 4, Errors: 0, Warnings: 0, RESULT: PASS",
+    "unittest_command": "py -B -m unittest ecosystems._local.consede-erp.agentic.tools.tests.test_predev_pack",
+    "unittest_summary": "Ran 15 tests in 4.875s, OK",
+    "validate_repo_exit": 0,
+    "validate_repo_summary": "OVERALL RESULT: PASS; OVERALL (incl. script contract): PASS (Files: 123, Errors: 0, Warnings: 57)"
+  }
+}

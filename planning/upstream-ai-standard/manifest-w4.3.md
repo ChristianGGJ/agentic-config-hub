@@ -8,7 +8,7 @@
 | Orchestrator | `cs-agentic-system-architect` (sole writer of this manifest and its ledger) |
 | Origin | `planning/upstream-ai-standard/audits/HUB-SEC-943-verdict.md` (`PASS_WITH_RISKS`: `F-SEC-01`, `F-SEC-02` MEDIUM; `F-SEC-03`, `F-SEC-04`, `F-SEC-05` LOW; plus `conformance/README.md` doc note in `F-SEC-06`) |
 | Prerequisite | Wave 4.2 `manifest-w4.2.md` `CLOSED_APPROVED` (`2026-12-08`; commits on `main`: `f5d02df`, `d3b11e3`) |
-| State | `AWAITING_FINAL_GATE` (Phase 5 SELF-REVIEW complete; `2/2` dispatches used; `HUB-SEC-944` `VERDICT: PASS`) |
+| State | `CLOSED_APPROVED` (2026-12-08; commits on `main`: `f5f31b6`, `9428e28`; owner: `"comits hechos, vamos con la sincronizacion a consede-erp"`) |
 | Dispatch Budget | `2` dispatches (`HUB-TLG-944` + `HUB-SEC-944`; `HUB-ARC-944` runs at `0` dispatches on orchestrator lane) |
 
 ---
@@ -27,6 +27,7 @@
 | 2026-12-08 | gate G1 (W4.2) | "ok procede" |
 | 2026-12-08 | chat (W4.2 Final Gate -> W4.3) | "ok vamos con 4.3" |
 | 2026-12-08 | gate G1 (W4.3) | "ok procede" |
+| 2026-12-08 | chat (W4.3 Final Gate -> W4.4) | "comits hechos, vamos con la sincronizacion a consede-erp" |
 
 ---
 

@@ -1,0 +1,17 @@
+# HUB-SEC-945 Core Deliverable Digest Manifest (16 files)
+959911e37b4cae095dd7ddcd965e91223c54de96906a07e07c331856cbfb0938    11929  ecosystems/_local/consede-erp/agentic/tools/predev-schemas/design-package.schema.json
+bf234da458fa7bfffbc63be5011affbfd539659cfc0834ca80bf82bb8c62eb63     3880  ecosystems/_local/consede-erp/agentic/tools/predev-schemas/domain-data-model.schema.json
+319a459f7baa7644cf714942eb6be79fe3e3ab002667a70f53cd1a866ee5dc6b     1930  ecosystems/_local/consede-erp/agentic/tools/predev-schemas/enterprise-erp.profile.json
+4dde9924fa803813b2baf65bfd9c62848b1a335ebae2d6ca8740aaa3f14576f6    84366  ecosystems/_local/consede-erp/agentic/tools/design_package_compiler.py
+aec18d5e8aa0cb565436350d34e027ae8b878954a7f2b936471836044cd1c226   108495  ecosystems/_local/consede-erp/agentic/tools/design_package_validator.py
+2e81c51b4087a3cc9dfc0ec233daa624d9dd92fe33d12e0ec7094bf5f441506e    34556  ecosystems/_local/consede-erp/agentic/tools/predev_bench.py
+64473db285833185625d0630f65aa77ec55fb556e9b8a5324fa20e9bde5f79b7    60504  ecosystems/_local/consede-erp/agentic/tools/tests/test_predev_pack.py
+3667c1d91f9ac64e9923a9f1724382f2b02e754c1148ca525ff429e97e2cb1c4    76547  ecosystems/_local/consede-erp/docs/design/reconciliations/module-anchor.json
+15bc56d0d761634839d18dffe0361a05f714784d23acd09bc860a7cb3084f012    35004  ecosystems/_local/consede-erp/docs/design/reconciliations/compiled/module-anchor/technical-review.md
+b4e2fd5017a892e2320854c56cd3353d640864197679ae41594c97b110920b3a     1763  ecosystems/_local/consede-erp/docs/design/reconciliations/compiled/module-anchor/compile-manifest.json
+d6eaf13e881bbec9bbfed149236dec96227bc7317549e8828495804a4f8d6c94     1349  ecosystems/_local/consede-erp/docs/design/reconciliations/compiled/coni-us-01/compile-manifest.json
+94ba583ec263acb5f31b8614c79206de7f5a39403f9a1697b1ff3510d229ace6    10939  planning/upstream-ai-standard/specs/HUB-TLG-945.md
+9277142091cb026224620e33ec418f8eabf890e857e9a0cbd5101845e2052efb    14132  planning/upstream-ai-standard/specs/HUB-DSN-945.md
+a6304cb65100d1c5f8b4fd62465902bdd2b147cb0855ed70b98a942e19212c5a     2047  planning/upstream-ai-standard/audits/HUB-TLG-945-obs.json
+d6e090546727efee4524310718f8274b56ed966db7fb010ccbef00bde39b7cb2     2205  planning/upstream-ai-standard/audits/HUB-DSN-945-obs.json
+8fa10c9879471ec48811d352ef50beae1d83a1b4208583febb1317518b4e2153    10076  planning/upstream-ai-standard/manifest-w4.4.md
