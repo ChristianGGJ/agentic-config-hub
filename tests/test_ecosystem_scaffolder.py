@@ -158,5 +158,136 @@ class ScaffolderTest(unittest.TestCase):
         self.assertFalse((out_dir / NAME).exists())
 
 
+    def test_standard_mode_json_includes_mode_and_matches_default(self):
+        code, out, _, root = self.scaffold("--dry-run", "--json")
+        self.assertEqual(code, 0)
+        payload = json.loads(out)
+        self.assertEqual(payload["mode"], "standard")
+        self.assertEqual(set(payload["created"]), OLD8 | set(NEW4))
+        self.assertEqual(len(payload["created"]), 12)
+        self.assertFalse(root.exists())
+
+        code2, out2, _, _ = self.scaffold("--mode", "standard", "--dry-run", "--json")
+        self.assertEqual(code2, 0)
+        self.assertEqual(json.loads(out2), payload)
+
+    def test_invalid_mode_exits_1(self):
+        code, _, err, root = self.scaffold("--mode", "nonexistent-mode")
+        self.assertEqual(code, 1)
+        self.assertIn("--mode", err)
+        self.assertFalse(root.exists())
+
+    def test_predev_studio_dry_run_and_real_scaffold(self):
+        studio_extra = {
+            "context/predev-charter.md": "predev-charter-template.md",
+            "agents/solution-designer.md": "predev-solution-designer-template.md",
+            "workflows/idea-to-design-package.md": "predev-workflow-template.md",
+            "design/README.md": "predev-design-readme-template.md",
+        }
+        expected = OLD8 | set(NEW4) | set(studio_extra)
+        code, out, _, root = self.scaffold("--mode", "pre-dev-studio", "--dry-run", "--json")
+        self.assertEqual(code, 0)
+        payload = json.loads(out)
+        self.assertEqual(payload["mode"], "pre-dev-studio")
+        self.assertEqual(set(payload["created"]), expected)
+        self.assertEqual(len(payload["created"]), 16)
+        self.assertFalse(root.exists())
+
+        code, _, err, root = self.scaffold("--mode", "pre-dev-studio", "--json")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(files_under(root), expected)
+        for rel, asset in dict(NEW4, **studio_extra).items():
+            tpl = lf(SKILL / "assets" / asset).replace("__NAME__", NAME)
+            self.assertEqual(lf(root / rel), tpl, rel)
+        for rel in files_under(root):
+            text = lf(root / rel)
+            self.assertTrue(all(ord(ch) < 128 for ch in text), "Non-ASCII in %s" % rel)
+            self.assertNotIn("__NAME__", text, rel)
+            self.assertNotIn("../../", text, rel)
+            for bad in ("../", "spawn-contract", "ecosystems/", "agentic/"):
+                self.assertNotIn(bad, text, "%s contains %s" % (rel, bad))
+
+        code, out, err = run(LOOP, root / "agents" / "solution-designer.md", "--min-score", "90", "--json")
+        self.assertEqual(code, 0, out + err)
+        loop_payload = json.loads(out)
+        self.assertGreaterEqual(loop_payload.get("score", 0), 90)
+        code, out, err = run(HITL, root / "workflows" / "idea-to-design-package.md", "--json")
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(json.loads(out).get("result"), "PASS")
+
+    def test_predev_pack_dry_run_and_real_scaffold(self):
+        pack_extra = {
+            "context/predev-charter.md": "predev-charter-template.md",
+            "agents/business-analyst-agent.md": "predev-business-analyst-template.md",
+            "workflows/pre-us-design-loop.md": "predev-workflow-template.md",
+            "design/README.md": "predev-design-readme-template.md",
+        }
+        expected = OLD8 | set(NEW4) | set(pack_extra)
+        code, out, _, root = self.scaffold("--mode", "pre-dev-pack", "--dry-run", "--json")
+        self.assertEqual(code, 0)
+        payload = json.loads(out)
+        self.assertEqual(payload["mode"], "pre-dev-pack")
+        self.assertEqual(set(payload["created"]), expected)
+        self.assertEqual(len(payload["created"]), 16)
+        self.assertFalse(root.exists())
+
+        code, _, err, root = self.scaffold("--mode", "pre-dev-pack", "--json")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(files_under(root), expected)
+        for rel, asset in dict(NEW4, **pack_extra).items():
+            tpl = lf(SKILL / "assets" / asset).replace("__NAME__", NAME)
+            self.assertEqual(lf(root / rel), tpl, rel)
+        for rel in files_under(root):
+            text = lf(root / rel)
+            self.assertTrue(all(ord(ch) < 128 for ch in text), "Non-ASCII in %s" % rel)
+            self.assertNotIn("__NAME__", text, rel)
+            self.assertNotIn("../../", text, rel)
+            for bad in ("../", "spawn-contract", "ecosystems/", "agentic/"):
+                self.assertNotIn(bad, text, "%s contains %s" % (rel, bad))
+
+        code, out, err = run(LOOP, root / "agents" / "business-analyst-agent.md", "--min-score", "90", "--json")
+        self.assertEqual(code, 0, out + err)
+        loop_payload = json.loads(out)
+        self.assertGreaterEqual(loop_payload.get("score", 0), 90)
+        code, out, err = run(HITL, root / "workflows" / "pre-us-design-loop.md", "--json")
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(json.loads(out).get("result"), "PASS")
+
+    def test_predev_pillars_and_force_preservation(self):
+        code, _, err, root = self.scaffold("--mode", "pre-dev-studio", "--pillars", "design")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(files_under(root), {"README.md", "MANIFEST.md", "HANDOFF.md", "design/README.md"})
+
+        code_std, _, _, _ = self.scaffold("--mode", "standard", "--pillars", "design")
+        self.assertEqual(code_std, 1)
+
+        pack_root = Path(self.tmp) / "pack-only-agents"
+        code_p, out_p, err_p = run(SCAF, "pack-only-agents", "--output", self.tmp, "--mode", "pre-dev-pack", "--pillars", "agents")
+        self.assertEqual(code_p, 0, out_p + err_p)
+        self.assertEqual(
+            files_under(pack_root),
+            {"README.md", "MANIFEST.md", "HANDOFF.md", "agents/example-agent.md", "agents/business-analyst-agent.md"},
+        )
+
+        # Force preservation on pre-dev-studio keeps MANIFEST.md and HANDOFF.md byte-for-byte.
+        studio_name = "studio-force"
+        code1, _, err1 = run(SCAF, studio_name, "--output", self.tmp, "--mode", "pre-dev-studio")
+        self.assertEqual(code1, 0, err1)
+        sroot = Path(self.tmp) / studio_name
+        owner = b"OWNER WORDS\r\nkeep verbatim\n"
+        for rel in ("MANIFEST.md", "HANDOFF.md"):
+            (sroot / rel).write_bytes(owner)
+        (sroot / "design" / "README.md").write_bytes(b"stale\n")
+        code2, out2, err2 = run(SCAF, studio_name, "--output", self.tmp, "--mode", "pre-dev-studio", "--force", "--json")
+        self.assertEqual(code2, 0, out2 + err2)
+        for rel in ("MANIFEST.md", "HANDOFF.md"):
+            self.assertEqual((sroot / rel).read_bytes(), owner, rel)
+        self.assertNotEqual((sroot / "design" / "README.md").read_bytes(), b"stale\n")
+        created = json.loads(out2)["created"]
+        self.assertNotIn("MANIFEST.md", created)
+        self.assertNotIn("HANDOFF.md", created)
+        self.assertEqual(len(created), 14)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -19,6 +19,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 import sys
 from typing import Any, Dict, List, Optional, Set, Tuple
 
@@ -31,6 +32,8 @@ import design_package_validator  # noqa: E402
 SUPPORTED_ADAPTERS = ("generic", "consede-erp")
 MANIFEST_FILENAME = "compile-manifest.json"
 DO_NOT_EDIT_MARKER = "DO NOT HAND-EDIT"
+_REPARSE_MOUNT_POINT = getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", 0xA0000003)
+_REPARSE_SYMLINK = getattr(stat, "IO_REPARSE_TAG_SYMLINK", 0xA000000C)
 
 
 def _ascii(value: Any) -> str:
@@ -1453,8 +1456,24 @@ def _render_slice_acceptance_checklist(
     return _norm_newlines("\n".join(lines))
 
 
+def _is_symlink_or_junction(path: str) -> bool:
+    """Return True if path is a symlink or Windows NTFS junction/reparse link."""
+    if os.path.islink(path):
+        return True
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return False
+    if stat.S_ISLNK(st.st_mode):
+        return True
+    reparse_tag = getattr(st, "st_reparse_tag", 0)
+    if reparse_tag in (_REPARSE_MOUNT_POINT, _REPARSE_SYMLINK):
+        return True
+    return False
+
+
 def _validate_rel_output_path(rel_path: str, out_abs: Optional[str] = None) -> str:
-    """Validate relative output path against traversal and AGENT-SPEC-BOUNDARY."""
+    """Validate relative output path against traversal, links, and AGENT-SPEC-BOUNDARY."""
     if not isinstance(rel_path, str) or not rel_path:
         raise ValueError("Refused empty output path.")
     if "\\" in rel_path or rel_path.startswith("/") or ".." in rel_path:
@@ -1468,24 +1487,56 @@ def _validate_rel_output_path(rel_path: str, out_abs: Optional[str] = None) -> s
     if "agentic/specs" in norm_lower or norm_lower.startswith("agentic/"):
         raise ValueError("Forbidden output path violates AGENT-SPEC-BOUNDARY: %s" % rel_path)
     if out_abs is not None:
-        dest = os.path.abspath(os.path.join(out_abs, *parts))
+        out_abs_norm = os.path.abspath(out_abs)
+        out_real = os.path.realpath(out_abs_norm)
+        cur_abs = out_abs_norm
+        cur_real_base = out_real
+        for part in parts:
+            cur_abs = os.path.join(cur_abs, part)
+            cur_real_base = os.path.join(cur_real_base, part)
+            if _is_symlink_or_junction(cur_abs) or _is_symlink_or_junction(cur_real_base):
+                raise ValueError(
+                    "Refused symlink or junction inside output directory: %s" % rel_path
+                )
+            if os.path.lexists(cur_real_base):
+                resolved_seg = os.path.realpath(cur_real_base)
+                if os.path.normcase(resolved_seg) != os.path.normcase(cur_real_base):
+                    raise ValueError(
+                        "Refused link target mismatch inside output directory: %s" % rel_path
+                    )
+
+        dest_abs = os.path.abspath(os.path.join(out_abs_norm, *parts))
+        dest_real = os.path.realpath(os.path.join(out_real, *parts))
         try:
-            common = os.path.commonpath([out_abs, dest])
+            common_abs = os.path.commonpath([out_abs_norm, dest_abs])
+            common_real = os.path.commonpath([out_real, dest_real])
         except ValueError as exc:
             raise ValueError("Refused output path outside out_dir: %s" % rel_path) from exc
-        if common != out_abs or dest == out_abs:
+        if (
+            common_abs != out_abs_norm
+            or dest_abs == out_abs_norm
+            or common_real != out_real
+            or os.path.normcase(dest_real) == os.path.normcase(out_real)
+        ):
             raise ValueError("Refused output path outside out_dir: %s" % rel_path)
-        return dest
+        return dest_real
     return rel_path
 
 
 def _targets_agentic_specs(out_dir: str) -> bool:
-    """Return True if out_dir has any path segment pair matching agentic/specs."""
-    for candidate in (out_dir, os.path.abspath(out_dir)):
+    """Return True if out_dir targets agentic/specs or planning/<engagement>/specs."""
+    for candidate in (out_dir, os.path.abspath(out_dir), os.path.realpath(out_dir)):
         norm = candidate.replace("\\", "/")
         parts = [part.lower() for part in norm.split("/") if part and part != "."]
         for idx in range(len(parts) - 1):
             if parts[idx] == "agentic" and parts[idx + 1] == "specs":
+                return True
+        for idx in range(len(parts) - 2):
+            if (
+                parts[idx] == "planning"
+                and parts[idx + 1] not in ("", ".", "..")
+                and parts[idx + 2] == "specs"
+            ):
                 return True
     return False
 
@@ -1547,9 +1598,16 @@ def build_compiled_outputs(
 def write_compiled_outputs(out_dir: str, byte_files: Dict[str, bytes]) -> List[str]:
     """Write compiled output files atomically to out_dir using LF bytes."""
     out_abs = os.path.abspath(out_dir)
+    out_real = os.path.realpath(out_abs)
     planned: List[Tuple[str, str]] = []
     for rel_path in sorted(byte_files.keys()):
         dest = _validate_rel_output_path(rel_path, out_abs=out_abs)
+        try:
+            common_real = os.path.commonpath([out_real, os.path.realpath(dest)])
+        except ValueError as exc:
+            raise ValueError("Refused output path outside resolved out_dir: %s" % rel_path) from exc
+        if common_real != out_real or os.path.normcase(os.path.realpath(dest)) == os.path.normcase(out_real):
+            raise ValueError("Refused output path outside resolved out_dir: %s" % rel_path)
         planned.append((rel_path, dest))
 
     written: List[str] = []
@@ -1557,6 +1615,8 @@ def write_compiled_outputs(out_dir: str, byte_files: Dict[str, bytes]) -> List[s
         parent = os.path.dirname(dest)
         if parent:
             os.makedirs(parent, exist_ok=True)
+        if _is_symlink_or_junction(dest):
+            raise ValueError("Refused symlink or junction at output target: %s" % rel_path)
         with open(dest, "wb") as handle:
             handle.write(byte_files[rel_path])
         written.append(rel_path)
@@ -1576,12 +1636,54 @@ def check_compiled_outputs(
         })
         return mismatches
 
+    out_abs = os.path.abspath(out_dir)
+    out_real = os.path.realpath(out_abs)
+    for rel_path in sorted(expected_files.keys()):
+        _validate_rel_output_path(rel_path, out_abs=out_abs)
+
     disk_files: Dict[str, bytes] = {}
-    for current, dirs, names in os.walk(out_dir):
+    for current, dirs, names in os.walk(out_real, followlinks=False):
         dirs.sort()
+        for dname in list(dirs):
+            dfull = os.path.join(current, dname)
+            drel = os.path.relpath(dfull, out_real).replace("\\", "/")
+            if (
+                _is_symlink_or_junction(dfull)
+                or os.path.normcase(os.path.realpath(dfull)) != os.path.normcase(dfull)
+            ):
+                raise ValueError(
+                    "Refused symlink or junction inside output directory: %s" % drel
+                )
+            try:
+                dcommon = os.path.commonpath([out_real, os.path.realpath(dfull)])
+            except ValueError as exc:
+                raise ValueError(
+                    "Refused directory outside resolved out_dir: %s" % drel
+                ) from exc
+            if dcommon != out_real:
+                raise ValueError(
+                    "Refused directory outside resolved out_dir: %s" % drel
+                )
         for name in sorted(names):
             full = os.path.join(current, name)
-            rel = os.path.relpath(full, out_dir).replace("\\", "/")
+            rel = os.path.relpath(full, out_real).replace("\\", "/")
+            if (
+                _is_symlink_or_junction(full)
+                or os.path.normcase(os.path.realpath(full)) != os.path.normcase(full)
+            ):
+                raise ValueError(
+                    "Refused symlink or junction inside output directory: %s" % rel
+                )
+            try:
+                fcommon = os.path.commonpath([out_real, os.path.realpath(full)])
+            except ValueError as exc:
+                raise ValueError(
+                    "Refused file outside resolved out_dir: %s" % rel
+                ) from exc
+            if fcommon != out_real:
+                raise ValueError(
+                    "Refused file outside resolved out_dir: %s" % rel
+                )
             with open(full, "rb") as handle:
                 disk_files[rel] = handle.read()
 
@@ -1753,8 +1855,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = parser.parse_args(argv)
 
     if _targets_agentic_specs(args.out_dir):
-        msg = "Refused --out path targeting forbidden agentic/specs boundary: %s" % _ascii(
-            args.out_dir
+        msg = (
+            "Refused --out path targeting forbidden execution-spec boundary "
+            "(agentic/specs or planning/<engagement>/specs): %s" % _ascii(args.out_dir)
         )
         fail_payload = {
             "passed": False,
@@ -1816,7 +1919,31 @@ def main(argv: Optional[List[str]] = None) -> int:
     )
 
     if args.check:
-        mismatches = check_compiled_outputs(args.out_dir, expected_files)
+        try:
+            mismatches = check_compiled_outputs(args.out_dir, expected_files)
+        except ValueError as exc:
+            msg = _ascii(exc)
+            fail_payload = {
+                "passed": False,
+                "mode": "check",
+                "package_id": _ascii(manifest["package_id"]),
+                "package_sha256": pkg_sha256,
+                "profile": _ascii(profile_name),
+                "profile_sha256": profile_sha256,
+                "adapter": args.adapter,
+                "output_dir": _ascii(args.out_dir),
+                "errors": [
+                    {
+                        "code": "E-OUTPUT-UNSAFE",
+                        "location": "--out",
+                        "message": msg,
+                    }
+                ],
+                "warnings": report.get("warnings", []),
+            }
+            _emit(fail_payload, args.json)
+            sys.stderr.write("error: %s\n" % msg)
+            return 2
         passed = len(mismatches) == 0
         check_payload = {
             "passed": passed,
@@ -1835,7 +1962,31 @@ def main(argv: Optional[List[str]] = None) -> int:
         _emit(check_payload, args.json)
         return 0 if passed else 1
 
-    written = write_compiled_outputs(args.out_dir, expected_files)
+    try:
+        written = write_compiled_outputs(args.out_dir, expected_files)
+    except ValueError as exc:
+        msg = _ascii(exc)
+        fail_payload = {
+            "passed": False,
+            "mode": "compile",
+            "package_id": _ascii(manifest["package_id"]),
+            "package_sha256": pkg_sha256,
+            "profile": _ascii(profile_name),
+            "profile_sha256": profile_sha256,
+            "adapter": args.adapter,
+            "output_dir": _ascii(args.out_dir),
+            "errors": [
+                {
+                    "code": "E-OUTPUT-UNSAFE",
+                    "location": "--out",
+                    "message": msg,
+                }
+            ],
+            "warnings": report.get("warnings", []),
+        }
+        _emit(fail_payload, args.json)
+        sys.stderr.write("error: %s\n" % msg)
+        return 2
     compile_payload = {
         "passed": True,
         "mode": "compile",

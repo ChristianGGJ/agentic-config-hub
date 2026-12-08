@@ -81,9 +81,30 @@ D-29 of harness-native-standards). Promoting it, and teaching the scaffolder to 
 next engagement for this standard. It is recorded here so it is not lost, and it is never the default
 next step: it starts only on the owner's order.
 
+## 8. Upstream Pre-Development Modes
+
+To close the planning and domain-modeling gap before execution ecosystems run code generation,
+`skills/agentic-system-architect/scripts/ecosystem_scaffolder.py` supports three portable scaffold
+modes selected by `--mode`:
+
+| Mode | Intended Use | Additional Portable Files Emitted |
+|---|---|---|
+| `standard` *(default)* | Baseline four-pillar execution ecosystem (12 files; unchanged) | None |
+| `pre-dev-studio` | Standalone Pre-Dev design studio emitting validated Design Packages (`DP-*`) and bridge handoffs | `context/predev-charter.md`, `agents/solution-designer.md`, `workflows/idea-to-design-package.md`, `design/README.md` |
+| `pre-dev-pack` | Embedded Pre-Dev pack attached to an existing delivery ecosystem for per-story functional shaping | `context/predev-charter.md`, `agents/business-analyst-agent.md`, `workflows/pre-us-design-loop.md`, `design/README.md` |
+
+All upstream Pre-Dev modes obey four portability and governance invariants:
+
+1. **Zero hub back-references:** Emitted files restate Pre-Dev rules inside the ecosystem (`context/predev-charter.md`, `design/README.md`) with zero links or imports pointing outside the ecosystem root (`../../`).
+2. **Boundary `AGENT-SPEC-BOUNDARY`:** Pre-Dev roles produce Design Packages (`DP-*`), domain models, FSM specs, API/event/UX contracts, and read-only bridge artifacts, never downstream execution work-item specs (`agentic/specs/` or `planning/<engagement>/specs/`).
+3. **Traceable `AI-DoR` & spike hygiene:** Non-trivial design artifacts resolve all `BLOCKING` hot spots (`POR_DEFINIR`), separate business PBI drafts from technical tokens (`PBI_TECH_LEAK`), keep throwaway `EXP-SPIKE` code inside OS temp or an explicitly spec-granted git-ignored scratch path, and discard spike code (`code_discarded: true`) before downstream delivery.
+4. **Gate compatibility:** Every generated Pre-Dev agent scores `>= 90` (`HARDENED`) on `loop_auditor.py`, and every generated Pre-Dev workflow passes `hitl_gate_validator.py --json` (`"result": "PASS"`, zero CRITICAL/HIGH violations under R1-R6).
+
 ## Change Log
 
 | Version | Date | Change | Author |
+|---|---|---|---|
+| 1.1.0 | 2026-12-07 | Add Section 8 (Upstream Pre-Development Modes: `standard`, `pre-dev-studio`, `pre-dev-pack`, `AGENT-SPEC-BOUNDARY`, portable `AI-DoR` & gate requirements) (`upstream-ai-standard` W3 `HUB-ARC-931`). | cs-agentic-system-architect |
 |---|---|---|---|
 | 1.0.0 | 2026-11-09 | Initial standard: required files and packs, both layouts, intent chain, work classes, three-layer done, spec lifecycle, the harness-native promotion recorded as the next engagement (paradigm-convergence W4, HUB-ARC-841; blueprint IMP-18, IMP-20; decision D-9 (c)). | ChristianGGJ |
 | 1.0.1 | 2026-11-09 | Section 4: discovery never lowers a class without the owner; the class S gate reply is recorded in the words of record; an item the orchestrator owns is never class S (paradigm-convergence W4 amendment A-W4-1, HUB-ARC-843; finding SEC841-08). | ChristianGGJ |

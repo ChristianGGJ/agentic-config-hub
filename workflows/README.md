@@ -119,6 +119,8 @@ extracts from this README):
 | [harden-agent.md](harden-agent.md) | Audit an existing agent with `loop_auditor.py`, remediate findings behind a human gate, and re-audit to `>= 90 HARDENED`. |
 | [diagnose-runaway.md](diagnose-runaway.md) | Analyze a runaway agent trace with `react_trace_analyzer.py` (D1-D7), map detections to mitigations, and patch the agent config. |
 | [gate-multiagent-workflow.md](gate-multiagent-workflow.md) | Retrofit an ungated multi-agent workflow: classify irreversibility, insert gates, and validate until R1-R6 PASS. |
+| [idea-to-design-package.md](idea-to-design-package.md) | Upstream GPD Pre-Dev orchestration: brownfield recon, Module Anchor vs Developer Pre-US Loop, DDD/FSM/UX contracts, `EXP->OBS` spikes, Business/Technical HITL gates, and deterministic `AI-DoR` before code generation. |
+| [project-planning-pipeline.md](project-planning-pipeline.md) | Gated planning pipeline from sequential elicitation through WBS, CPM scheduling, critique/premortem, and offline/pushed ticket exports. |
 | [team-development.md](team-development.md) | Supervisor-pattern team workflow: the four cs-* agents build a product ecosystem via typed handoff contracts (H1-H5), evaluator-optimizer audit loops, and team-level exit conditions. |
 
 Workflows are orchestrated by `cs-agentic-system-architect` (see [../agents/](../agents/));

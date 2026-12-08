@@ -608,6 +608,153 @@ class TestCompilerBoundaryHardening(unittest.TestCase):
             ])
             self.assertEqual(proc_ok.returncode, 0, proc_ok.stdout + proc_ok.stderr)
 
+    def test_cli_rejects_out_targeting_planning_specs_with_exit_2(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            bad_outs = (
+                os.path.join(tmpdir, "planning", "foo", "specs"),
+                os.path.join(tmpdir, "planning", "upstream-ai-standard", "specs", "HUB-931"),
+                "planning/foo/specs",
+            )
+            for out_dir in bad_outs:
+                for extra in (["--json"], [], ["--check", "--json"]):
+                    with self.subTest(out_dir=out_dir, extra=extra):
+                        proc = _run_compiler([
+                            VALID_FIXTURE,
+                            "--out",
+                            out_dir,
+                            "--adapter",
+                            "generic",
+                        ] + extra)
+                        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+                        self.assertTrue(all(ord(ch) < 128 for ch in proc.stdout + proc.stderr))
+                        if "--json" in extra:
+                            payload = json.loads(proc.stdout)
+                            self.assertFalse(payload["passed"])
+                            self.assertTrue(
+                                any(err.get("code") == "AGENT-SPEC-BOUNDARY" for err in payload["errors"])
+                            )
+                        self.assertFalse(os.path.exists(out_dir))
+
+            safe_planning = os.path.join(tmpdir, "planning", "foo", "design-packages", "DP-1")
+            proc_ok = _run_compiler([
+                VALID_FIXTURE,
+                "--out",
+                safe_planning,
+                "--adapter",
+                "generic",
+                "--json",
+            ])
+            self.assertEqual(proc_ok.returncode, 0, proc_ok.stdout + proc_ok.stderr)
+
+    def _create_dir_link(self, link_path, target_path):
+        if os.name == "nt":
+            proc = subprocess.run(
+                ["cmd", "/c", "mklink", "/J", link_path, target_path],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        else:
+            os.symlink(target_path, link_path)
+
+    def test_rejects_symlink_or_junction_inside_out_dir_without_writing(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            outside_dir = os.path.join(tmpdir, "outside")
+            out_dir = os.path.join(tmpdir, "compiled")
+            os.makedirs(outside_dir)
+            os.makedirs(out_dir)
+            sentinel = os.path.join(outside_dir, "keep.txt")
+            with open(sentinel, "wb") as handle:
+                handle.write(b"untouched\n")
+
+            link_dir = os.path.join(out_dir, "ado-briefs")
+            self._create_dir_link(link_dir, outside_dir)
+
+            with self.assertRaises(ValueError):
+                design_package_compiler.write_compiled_outputs(
+                    out_dir,
+                    {"safe.md": b"ok\n", "ado-briefs/PBI-CONI-01.md": b"escape\n"},
+                )
+            self.assertFalse(os.path.exists(os.path.join(out_dir, "safe.md")))
+            self.assertFalse(os.path.exists(os.path.join(outside_dir, "PBI-CONI-01.md")))
+
+            proc_compile = _run_compiler([
+                VALID_FIXTURE,
+                "--out",
+                out_dir,
+                "--adapter",
+                "generic",
+                "--json",
+            ])
+            self.assertEqual(proc_compile.returncode, 2, proc_compile.stdout + proc_compile.stderr)
+            self.assertTrue(all(ord(ch) < 128 for ch in proc_compile.stdout + proc_compile.stderr))
+            payload = json.loads(proc_compile.stdout)
+            self.assertFalse(payload["passed"])
+            self.assertTrue(any(err.get("code") == "E-OUTPUT-UNSAFE" for err in payload["errors"]))
+            self.assertFalse(os.path.exists(os.path.join(out_dir, "business-review.md")))
+            self.assertFalse(os.path.exists(os.path.join(outside_dir, "INDEX.md")))
+
+            with self.assertRaises(ValueError):
+                design_package_compiler.check_compiled_outputs(
+                    out_dir, {"ado-briefs/INDEX.md": b"expected\n"}
+                )
+
+            proc_check = _run_compiler([
+                VALID_FIXTURE,
+                "--out",
+                out_dir,
+                "--adapter",
+                "generic",
+                "--check",
+                "--json",
+            ])
+            self.assertEqual(proc_check.returncode, 2, proc_check.stdout + proc_check.stderr)
+            check_payload = json.loads(proc_check.stdout)
+            self.assertFalse(check_payload["passed"])
+            self.assertTrue(any(err.get("code") == "E-OUTPUT-UNSAFE" for err in check_payload["errors"]))
+
+            # Internal link inside out_dir pointing to sibling subdir is also rejected.
+            internal_out = os.path.join(tmpdir, "internal-compiled")
+            internal_target = os.path.join(internal_out, "real-sub")
+            os.makedirs(internal_target)
+            self._create_dir_link(os.path.join(internal_out, "adr-drafts"), internal_target)
+            with self.assertRaises(ValueError):
+                design_package_compiler.write_compiled_outputs(
+                    internal_out, {"adr-drafts/INDEX.md": b"bad\n"}
+                )
+            self.assertFalse(os.path.exists(os.path.join(internal_target, "INDEX.md")))
+
+    def test_symlink_or_junction_above_out_dir_allows_compile_and_check(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            real_root = os.path.join(tmpdir, "real-temp-root")
+            link_root = os.path.join(tmpdir, "linked-temp-root")
+            os.makedirs(real_root)
+            self._create_dir_link(link_root, real_root)
+
+            out_dir = os.path.join(link_root, "compiled")
+            proc_compile = _run_compiler([
+                VALID_FIXTURE,
+                "--out",
+                out_dir,
+                "--adapter",
+                "generic",
+                "--json",
+            ])
+            self.assertEqual(proc_compile.returncode, 0, proc_compile.stdout + proc_compile.stderr)
+            self.assertTrue(json.loads(proc_compile.stdout)["passed"])
+
+            proc_check = _run_compiler([
+                VALID_FIXTURE,
+                "--out",
+                out_dir,
+                "--adapter",
+                "generic",
+                "--check",
+                "--json",
+            ])
+            self.assertEqual(proc_check.returncode, 0, proc_check.stdout + proc_check.stderr)
+            self.assertTrue(json.loads(proc_check.stdout)["passed"])
+
 
 if __name__ == "__main__":
     unittest.main()

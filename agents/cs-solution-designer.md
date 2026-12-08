@@ -121,7 +121,7 @@ explicit stopping criteria and enforced human gates.
 | `max_iterations` | 5 passes of the Internal Design Loop (hard cap); at most 3 remediation attempts on any failing `design_package_validator.py` or `design_package_compiler.py` check |
 | `no_progress` | 2 consecutive iterations produce the exact same set of `AI-DoR` error codes or unresolved `BLOCKING` hot spots with no file or decision delta -> stop and report the stall |
 | `oscillation` | Alternating A-B-A-B design edits (such as flipping an entity `write_owner` or work class between two values) within 4 attempts, or repeating an identical `(script, input_hash)` run 3 times -> stop via dedup guard |
-| `budget` | As a child: the work item's declared tool-call budget (default 30 tool calls; 40 in spec when authorized, metered from transcript, never estimated). Standalone: 40 tool calls declared before starting; exceeding the cap aborts and reports |
+| `budget` | As a child: the work item's declared tool-call budget (30 child tool calls; 40 total in spec including 10 reserved for parent verification, matching `context/spawn-contract.md` section 6, metered from transcript, never estimated). Standalone: 40 tool calls declared before starting; exceeding the cap aborts and reports |
 | `success_predicate` | `design_package_validator.py --strict` returns `passed: true` (`0` errors), `design_package_compiler.py --check` exits `0`, all throwaway spikes record `code_discarded: true`, and Business Gate 1 + Technical Gate 2 approvals are satisfied |
 | `escalation_trigger` | Ambiguous or conflicting business rules across consequential axes, unresolved `BLOCKING` `POR_DEFINIR` hot spots, destructive backfill migration requiring ADR, missing needed files outside granted scope, or `max_iterations` hit -> stop and escalate to the orchestrator or human owner |
 
@@ -145,7 +145,8 @@ and of its work item's spec apply wherever they are stricter than the rows above
 - **Spike Throwaway Gate (EXP-SPIKE):** A `read_only_probe` (`EXP-PROBE`) needs no write gate,
   whereas any `throwaway_code_spike` (`EXP-SPIKE`) is an irreversible/risk-bearing workspace action
   that **requires approval** at a **human gate** (`gate_ref` mandatory in `spike-record.schema.json`)
-  before running inside a git-ignored scratch directory, and MUST be discarded
+  before running inside an OS temp directory outside the repository OR an explicitly git-ignored
+  scratch path granted in the work-item spec's scope rows (`S4`), and MUST be completely deleted
   (`code_discarded: true`) before `AI-DoR` can pass. Any git worktree step MUST be executed by
   the human owner on a per-action order, never by this agent.
 - **Overwriting existing Design Package files** or `DESIGN-LOG.md` decisions requires manifest
@@ -155,8 +156,11 @@ and of its work item's spec apply wherever they are stricter than the rows above
 
 - **Allowed paths (write):** the `cs-solution-designer` lane of `context/agent-lanes.md` section 2:
   `planning/<engagement>/design/**` (and `ecosystems/<project-name>/design/**` inside an authorized
-  product engagement, `B1`), narrowed further by the active work item's granted scope rows. Every
-  other path is forbidden and out-of-scope by definition.
+  product engagement, `B1`), narrowed further by the active work item's granted scope rows. Gated
+  `EXP-SPIKE` throwaway code writes ONLY inside an OS temp directory outside the repository OR an
+  explicitly git-ignored scratch path granted in the work-item spec's scope rows (`S4`), and MUST be
+  completely deleted with `code_discarded: true`. Every other path is forbidden and out-of-scope by
+  definition.
 - **Forbidden:**
   - `context/**` (read-only ground truth, `F6` / `S3`) and `standards/**`
   - Downstream execution specs (`agentic/specs/**` and `planning/<engagement>/specs/**`) -- upstream
@@ -399,15 +403,17 @@ records while guaranteeing scratch spike code is discarded before `AI-DoR` appro
 2. **Phase 2 MANIFEST -> Phase 3 HUMAN GATE (Spike Throwaway Gate):** Propose the `EXP-SPIKE`
    under `awaiting_human_order` with its scratch directory, time/turn budget, and discard rule. Wait
    for explicit human gate confirmation (`gate_ref`) before running spike code.
-3. **Phase 4 IMPLEMENTATION:** Run the bounded spike inside the git-ignored scratch folder, record
-   the immutable `OBS-*` finding in `spikes[]`, delete all scratch spike code (`code_discarded: true`),
-   map durable learnings to `adrs[]` and `closure_targets[]`, and validate:
+3. **Phase 4 IMPLEMENTATION:** Run the bounded spike strictly inside an OS temp directory outside
+   the repository OR an explicitly git-ignored scratch path granted in the work-item spec's scope
+   rows (`S4`), record the immutable `OBS-*` finding in `spikes[]`, delete all scratch spike code
+   (`code_discarded: true`), map durable learnings to `adrs[]` and `closure_targets[]`, and
+   validate:
    ```bash
    python ../scripts/design_package_validator.py planning/<engagement>/design/package.json --strict --json
    python ../scripts/design_package_compiler.py planning/<engagement>/design/package.json --out planning/<engagement>/design/compiled --check --json
    ```
 4. **Phase 5 SELF-REVIEW & HANDOFF:** Verify `SPIKE_NOT_DISCARDED` does not fire, verify zero
-   scratch files remain in tracked status, and hand off the Output Contract.
+   scratch files remain in tracked or untracked repository paths, and hand off the Output Contract.
 
 **Expected Output:** Immutable `OBS-*` record linked to `gate_ref`, `code_discarded: true`, updated
 `adrs[]`/`closure_targets[]`, and green `AI-DoR` + `--check` exit code `0`.
