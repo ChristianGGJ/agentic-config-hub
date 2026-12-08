@@ -63,3 +63,19 @@ ecosystems/_local/*
 
 # Restore points written before an engagement (context/agent-lanes.md section 2). Never committed.
 .rollback/
+
+# Private/client product engagements in planning/ (mirrors ecosystems/_local/, rule F11)
+planning/_local/*
+!planning/_local/.gitkeep
+
+# Ephemeral engagement runtime artifacts (never versioned: snapshots, raw run logs, staging baselines)
+planning/*/baselines/
+planning/*/baselines-*/
+planning/*/baseline/
+planning/*/audits/*-run*.jsonl
+planning/*/audits/*-run*.stderr
+planning/*/audits/*snap*.json
+planning/*/audits/*snap*.txt
+planning/*/audits/*git-before*
+planning/*/audits/*-pre-git.txt
+planning/*/audits/*.tar.gz
