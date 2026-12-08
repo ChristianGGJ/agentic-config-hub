@@ -193,16 +193,26 @@ All tools are Python 3.8+, standard library only, with `--help`, a `--json` flag
 **Key flags:**
 - `name` (positional) - project/ecosystem name (kebab-case)
 - `--output` - parent directory for the scaffold (default: current directory)
-- `--pillars` - comma-separated subset of pillars to scaffold: `context,skills,agents,workflows` (default: all four; the root README.md is always created)
+- `--mode` - ecosystem scaffold mode: `standard` (default, 12 files), `pre-dev-studio` (standalone Pre-Dev design studio emitting `DP-*` Design Packages and Bridge handoffs, 16 files), or `pre-dev-pack` (embedded Pre-Dev functional-shaping pack for an existing delivery ecosystem, 16 files)
+- `--pillars` - comma-separated subset of pillars to scaffold: `context,skills,agents,workflows` (default: all four; the root `README.md` is always created, and `design/README.md` is emitted alongside in Pre-Dev modes)
 - `--dry-run` - print the file plan without writing anything
-- `--force` - overwrite the target directory if it already exists
+- `--force` - overwrite the target directory if it already exists (`MANIFEST.md` and `HANDOFF.md` are kept byte for byte)
 - `--json` - machine-readable file plan
+
+**Mode outputs (`--mode`):**
+- `standard` *(default)*: 4-pillar baseline ecosystem (12 files).
+- `pre-dev-studio`: baseline 12 files plus `context/predev-charter.md`, `agents/solution-designer.md`, `workflows/idea-to-design-package.md`, and `design/README.md`.
+- `pre-dev-pack`: baseline 12 files plus `context/predev-charter.md`, `agents/business-analyst-agent.md`, `workflows/pre-us-design-loop.md`, and `design/README.md`.
+
+All modes produce pure-ASCII, portable files with zero hub back-references, `loop_auditor.py >= 90` (`HARDENED`) agent specs, `hitl_gate_validator.py` `PASS` workflows, and `AGENT-SPEC-BOUNDARY` compliance.
 
 **Usage examples:**
 
 ```bash
 python scripts/ecosystem_scaffolder.py my-project --output ./ --dry-run
-python scripts/ecosystem_scaffolder.py my-project --output ./ecosystems --json
+python scripts/ecosystem_scaffolder.py my-project --mode standard --output ./workspace --json
+python scripts/ecosystem_scaffolder.py my-studio --mode pre-dev-studio --output ./workspace --json
+python scripts/ecosystem_scaffolder.py my-product --mode pre-dev-pack --output ./workspace --json
 ```
 
 ### 2. loop_auditor.py
@@ -295,8 +305,8 @@ python scripts/hitl_gate_validator.py workflows/release.json --json
 **Usage examples:**
 
 ```bash
-python scripts/skill_overlap_check.py ../../skills/ --json
-python scripts/skill_overlap_check.py ../../skills/ --against "Use when generating idempotent EF Core migration scripts for production"
+python scripts/skill_overlap_check.py <skills-dir> --json
+python scripts/skill_overlap_check.py <skills-dir> --against "Use when generating idempotent EF Core migration scripts for production"
 ```
 
 ## End-to-End Workflow
@@ -343,7 +353,7 @@ Project documentation exists. Phase 1 absorbs it into context packs, and from th
 | `references/self_reflection_critique_loops.md` | Named catalog mapping Reflexion, Self-Refine, CRITIC, Constitutional AI self-critique, and the Evaluator-Optimizer workflow to the hub's machinery, with the framework-track API table (LangGraph/CrewAI/MS Agent Framework/LlamaIndex/DSPy); explains why `loop_auditor.py` is a CRITIC-grounded evaluator-optimizer loop and how `--history` + the self-improving-agent bridge add Reflexion's cross-session memory |
 | `references/react_reasoning_patterns.md` | ReAct, Reflexion, and Plan-and-Execute in depth: when to use each, trace structure, and anti-patterns |
 | `references/hitl_defensive_architectures.md` | Gate placement strategies, irreversibility classification, rollback design, and escalation paths |
-| `references/four_pillar_ecosystem.md` | The context/skills/agents/workflows architecture: responsibilities, knowledge flow, atomicity, and directory conventions |
+| `references/four_pillar_ecosystem.md` | The `context/`, `skills/`, `agents/`, and `workflows/` architecture: responsibilities, knowledge flow, atomicity, and directory conventions |
 | `references/skill_discovery_design.md` | Method for discovering/scoping a NEW skill: atomic delimitation, canonical-syntax extraction, defensive anti-pattern mining (loop fuel), interface definition, and anti-duplication (backed by `scripts/skill_overlap_check.py`) |
 | `references/multi_framework_orchestration.md` | Task distribution rubric across CrewAI, LangGraph, and Microsoft Agent Framework, and API-First agential microservices design rules |
 
@@ -357,6 +367,11 @@ Project documentation exists. Phase 1 absorbs it into context packs, and from th
 | `assets/ecosystem-manifest-template.md` | Template for an ecosystem `MANIFEST.md`: verbatim request, component inventory with work class and S#, design decisions with rationale, fitness criteria, budget, rollback, words of record |
 | `assets/ecosystem-handoff-template.md` | Template for an ecosystem `HANDOFF.md` in the ten-section order, ending with proposed commits that no agent executes |
 | `assets/work-classes-pack-template.md` | Template for `context/work-classes.md`: the four work classes, resume test, six high-risk items, intent chain and three-layer definition of done |
+| `assets/predev-charter-template.md` | Portable GPD Pre-Dev charter (`context/predev-charter.md`) for `pre-dev-studio` and `pre-dev-pack`: `I-UP-01`..`05`, work classes, Two-Scale model, `AGENT-SPEC-BOUNDARY`, `AML.T0051`, `S2`, and spike hygiene |
+| `assets/predev-solution-designer-template.md` | Hardened `agents/solution-designer.md` template for `pre-dev-studio` scoring >= 90 (`HARDENED`) on `loop_auditor.py` |
+| `assets/predev-business-analyst-template.md` | Hardened `agents/business-analyst-agent.md` template for `pre-dev-pack` scoring >= 90 (`HARDENED`) on `loop_auditor.py` with `PBI_TECH_LEAK` and `AGENT-SPEC-BOUNDARY` guards |
+| `assets/predev-workflow-template.md` | Portable gated Pre-Dev workflow template (`workflows/idea-to-design-package.md` or `workflows/pre-us-design-loop.md`) passing `hitl_gate_validator.py` |
+| `assets/predev-design-readme-template.md` | Portable `design/README.md` guide covering `design-package.json`, `DESIGN-LOG.md`, Gate 1 / Gate 2 reviews, Bridge exports, and `AI-DoR` checks |
 | `assets/workflow-template.md` | Template for gated workflows with an embedded canonical JSON definition that passes the validator |
 | `assets/context-pack-template.md` | Template for context packs: boundaries, vocabulary, constraints, never-do rules |
 | `assets/atomic-skill-template.md` | Template for atomic skills: single procedure, inputs, outputs, checks |

@@ -618,7 +618,7 @@
       ]
     },
     {
-      "body_sha256": "a9cb3a47d9fdfeca22c31e716001e01d37001f3316db65cc771ce1087ba5ac5a",
+      "body_sha256": "570a31250e5b280947170293512901e9687e64cf782a6ff49ec2e529bfaa8f44",
       "domain": "agentic-systems",
       "extras": {},
       "fields": {
@@ -685,11 +685,11 @@
       "outputs": {
         "antigravity": {
           "path": ".agents/agents/cs-solution-designer.md",
-          "sha256": "2ba10039cd283cfbc9bee982f155ddf5a1df042bd619132581ba21348c0afc01"
+          "sha256": "f67dd935ec5982dd58ca78457028fd2c94cbe426a3d540b20ca8c1b198d01538"
         },
         "claude-code": {
           "path": ".claude/agents/cs-solution-designer.md",
-          "sha256": "5de46ef5828d91fbdcd5f542d418513128f3ffec5b324352c3fc1283dfab5546"
+          "sha256": "cc67472b442dd0df32ef06703d5853ba48ede6942cc311eca18df645f4fab8fe"
         }
       },
       "role": "implementation",
@@ -704,7 +704,7 @@
         "skills/exploratory-spike-protocol"
       ],
       "source": "agents/cs-solution-designer.md",
-      "source_sha256": "17367e02d0e6016266d603135f4cf266ed88d77633c9c4dd37b2ed467008c607",
+      "source_sha256": "8e9ff8add555b39a5dee71f7fae131c2be9a6d0992467fd15f350613e0ccb677",
       "tools": [
         "read",
         "search",
@@ -985,13 +985,18 @@
       "antigravity": {
         ".claude-plugin/plugin.json": "8fac5f06325c02aa853dc4cfbf07e4d0a7003a0c655b92e9c16ab970134d583d",
         "README.md": "080e81ef2f1a9310162929e40630ff2944ce80eb8ec6a252d507e8831373e482",
-        "SKILL.md": "181e8746ea5ca9c9c16f485952a4b34fea1b003b0644eddeb70441ba10c458af",
+        "SKILL.md": "c68bc341db6450cedfe2946e8ff132916176b656ed6dd1d7081e4d003c576d58",
         "assets/agent-spec-template.md": "9cb4828656835dedb282fb88b2812f2714ad078abdefd2791b9edb3b58265f1f",
         "assets/atomic-skill-template.md": "57108d776bcbef945d3084ace82bff46f228725fcd7b9fcd8395d30991801349",
         "assets/context-pack-template.md": "5ad3439783bc265a2ac5183937b318d47359e4cfd42e67dcd6c135786a70e177",
         "assets/ecosystem-handoff-template.md": "d31e64042ca7e132d2dc2661b082c500b871e15766facdbe6d171ada5251bba9",
         "assets/ecosystem-manifest-template.md": "61239c4c9ec20df3df588e19977f343f2da21c8f225d865a15a95d626fe7b694",
         "assets/operating-envelope-template.md": "1580a07340fe8411730a29f78b11125e115c55dd83b8f7c6cfe16fafb9362f4c",
+        "assets/predev-business-analyst-template.md": "30db6f486e6f8e46fc26eac255d7f3e94129ffb441254b9382292ba9cb8bf593",
+        "assets/predev-charter-template.md": "cbf7b37621aaf6dc68c53f788cc4ff7208f7360ace381cbb79eef550ca0f042f",
+        "assets/predev-design-readme-template.md": "4492cbc84bdfdfabba96c5b7c80813fc1fff6e1115741ddb930c00a1be68488c",
+        "assets/predev-solution-designer-template.md": "8322e386012f8ab9a17b7810a9d1944da393246edaa4b8d8c4365d0f5eb99b2b",
+        "assets/predev-workflow-template.md": "27926af3ef3634e380eb247825292cf85d2c7de244346c28af3855e8d6e657dd",
         "assets/sample_react_trace.json": "aa3fdc4e4017e5436c41791bf5a3b6e2e361b47989390905991f5153728bd559",
         "assets/work-classes-pack-template.md": "ca7baae5b97bbffa842e0fd379754d08c30c407981006fd1894efd3bf5f64759",
         "assets/workflow-template.md": "c7b8ea67e2db762dd17698bb2aeeb171be1b4acaa2f1e0973207ab4db87b7b27",
@@ -1002,7 +1007,7 @@
         "references/react_reasoning_patterns.md": "b74b83f26f652c4f1e4a39c23901546c41719f6b47aea3e9f863e9035be2775a",
         "references/self_reflection_critique_loops.md": "456250f492e451e47d4fc77bb149c44e6a12167bbee92de5521014e4a557490b",
         "references/skill_discovery_design.md": "eff921416a6604115a3fa2c4e8010b5c5f2697aff5a2c1d6632d9dd2aaf428f7",
-        "scripts/ecosystem_scaffolder.py": "f0d460d04f16150713987c318db77c6e99493830cd7250568d60d0c2e90e2a3f",
+        "scripts/ecosystem_scaffolder.py": "01d067d49415f144bb0f50364db6ed133d1f5347d8086c14eadb76e4927e2b8a",
         "scripts/hitl_gate_validator.py": "4928e3fa14e3d91ee5694e9845bb5f9261cc233c68f6284641c8aecbd5ce6762",
         "scripts/loop_auditor.py": "393dd12c00806790c5ad175e907308ee40cbc258fcc1fc835b0ab214f828ed4b",
         "scripts/react_trace_analyzer.py": "4332a7d379d94c3cb957484a145e4edef987a474647ed1a5432e8880d951d7fa",
@@ -1011,13 +1016,18 @@
       "claude-code": {
         ".claude-plugin/plugin.json": "8fac5f06325c02aa853dc4cfbf07e4d0a7003a0c655b92e9c16ab970134d583d",
         "README.md": "080e81ef2f1a9310162929e40630ff2944ce80eb8ec6a252d507e8831373e482",
-        "SKILL.md": "181e8746ea5ca9c9c16f485952a4b34fea1b003b0644eddeb70441ba10c458af",
+        "SKILL.md": "c68bc341db6450cedfe2946e8ff132916176b656ed6dd1d7081e4d003c576d58",
         "assets/agent-spec-template.md": "9cb4828656835dedb282fb88b2812f2714ad078abdefd2791b9edb3b58265f1f",
         "assets/atomic-skill-template.md": "57108d776bcbef945d3084ace82bff46f228725fcd7b9fcd8395d30991801349",
         "assets/context-pack-template.md": "5ad3439783bc265a2ac5183937b318d47359e4cfd42e67dcd6c135786a70e177",
         "assets/ecosystem-handoff-template.md": "d31e64042ca7e132d2dc2661b082c500b871e15766facdbe6d171ada5251bba9",
         "assets/ecosystem-manifest-template.md": "61239c4c9ec20df3df588e19977f343f2da21c8f225d865a15a95d626fe7b694",
         "assets/operating-envelope-template.md": "1580a07340fe8411730a29f78b11125e115c55dd83b8f7c6cfe16fafb9362f4c",
+        "assets/predev-business-analyst-template.md": "30db6f486e6f8e46fc26eac255d7f3e94129ffb441254b9382292ba9cb8bf593",
+        "assets/predev-charter-template.md": "cbf7b37621aaf6dc68c53f788cc4ff7208f7360ace381cbb79eef550ca0f042f",
+        "assets/predev-design-readme-template.md": "4492cbc84bdfdfabba96c5b7c80813fc1fff6e1115741ddb930c00a1be68488c",
+        "assets/predev-solution-designer-template.md": "8322e386012f8ab9a17b7810a9d1944da393246edaa4b8d8c4365d0f5eb99b2b",
+        "assets/predev-workflow-template.md": "27926af3ef3634e380eb247825292cf85d2c7de244346c28af3855e8d6e657dd",
         "assets/sample_react_trace.json": "aa3fdc4e4017e5436c41791bf5a3b6e2e361b47989390905991f5153728bd559",
         "assets/work-classes-pack-template.md": "ca7baae5b97bbffa842e0fd379754d08c30c407981006fd1894efd3bf5f64759",
         "assets/workflow-template.md": "c7b8ea67e2db762dd17698bb2aeeb171be1b4acaa2f1e0973207ab4db87b7b27",
@@ -1028,7 +1038,7 @@
         "references/react_reasoning_patterns.md": "b74b83f26f652c4f1e4a39c23901546c41719f6b47aea3e9f863e9035be2775a",
         "references/self_reflection_critique_loops.md": "456250f492e451e47d4fc77bb149c44e6a12167bbee92de5521014e4a557490b",
         "references/skill_discovery_design.md": "eff921416a6604115a3fa2c4e8010b5c5f2697aff5a2c1d6632d9dd2aaf428f7",
-        "scripts/ecosystem_scaffolder.py": "f0d460d04f16150713987c318db77c6e99493830cd7250568d60d0c2e90e2a3f",
+        "scripts/ecosystem_scaffolder.py": "01d067d49415f144bb0f50364db6ed133d1f5347d8086c14eadb76e4927e2b8a",
         "scripts/hitl_gate_validator.py": "4928e3fa14e3d91ee5694e9845bb5f9261cc233c68f6284641c8aecbd5ce6762",
         "scripts/loop_auditor.py": "393dd12c00806790c5ad175e907308ee40cbc258fcc1fc835b0ab214f828ed4b",
         "scripts/react_trace_analyzer.py": "4332a7d379d94c3cb957484a145e4edef987a474647ed1a5432e8880d951d7fa",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Scaffold a four-pillar agentic configuration ecosystem.
+"""Scaffold a four-pillar (or Pre-Dev extended) agentic configuration ecosystem.
 
 Creates the canonical layout used by the agentic-system-architect skill:
 a project root with context/, skills/, agents/ and workflows/ pillars, each
@@ -11,21 +11,32 @@ HITL workflow that passes hitl_gate_validator.py rules R1-R6 out of the box.
 Four standard files are rendered from the skill's own assets (the folder
 ../assets next to this script), replacing only the name placeholder:
 MANIFEST.md, HANDOFF.md, context/operating-envelope.md and
-context/work-classes.md. A missing template is an error: exit 1, nothing
-written. With --force an existing MANIFEST.md or HANDOFF.md is never
-overwritten: they hold the owner's request and words of record, so they are
-kept byte for byte and left out of the created list.
+context/work-classes.md. Optional --mode values extend the scaffold with
+Governed Pre-Development (GPD) assets from ../assets:
+  - standard (default): the 12 canonical four-pillar files.
+  - pre-dev-studio: adds context/predev-charter.md,
+    agents/solution-designer.md, workflows/idea-to-design-package.md, and
+    design/README.md.
+  - pre-dev-pack: adds context/predev-charter.md,
+    agents/business-analyst-agent.md, workflows/pre-us-design-loop.md, and
+    design/README.md.
+
+A missing template is an error: exit 1, nothing written. With --force an
+existing MANIFEST.md or HANDOFF.md is never overwritten: they hold the owner's
+request and words of record, so they are kept byte for byte and left out of
+the created list.
 
 Usage examples:
     python ecosystem_scaffolder.py my-agent-stack
-    python ecosystem_scaffolder.py my-agent-stack --output ./workspace
+    python ecosystem_scaffolder.py my-agent-stack --mode pre-dev-studio
+    python ecosystem_scaffolder.py my-agent-stack --mode pre-dev-pack --output ./workspace
     python ecosystem_scaffolder.py my-agent-stack --dry-run
     python ecosystem_scaffolder.py my-agent-stack --force --json
 
-Exit code 0 on success (or dry-run preview); 1 on invalid name, existing
-target without --force, or filesystem error. Standard library only
-(argparse, pathlib, json, sys, re). No network or LLM calls. Console output
-is ASCII-safe (no emoji, no box-drawing characters) for cp1252 consoles.
+Exit code 0 on success (or dry-run preview); 1 on invalid name, invalid mode or
+pillars, existing target without --force, or filesystem error. Standard library
+only (argparse, pathlib, json, sys, re). No network or LLM calls. Console
+output is ASCII-safe (no emoji, no box-drawing characters) for cp1252 consoles.
 """
 
 import argparse
@@ -324,24 +335,53 @@ ASSET_FILES = (
     ("context/work-classes.md", "work-classes-pack-template.md"),
 )
 
+MODES = ("standard", "pre-dev-studio", "pre-dev-pack")
+
+PREDEV_MODE_ASSETS = {
+    "pre-dev-studio": (
+        ("context/predev-charter.md", "predev-charter-template.md"),
+        ("agents/solution-designer.md", "predev-solution-designer-template.md"),
+        ("workflows/idea-to-design-package.md", "predev-workflow-template.md"),
+        ("design/README.md", "predev-design-readme-template.md"),
+    ),
+    "pre-dev-pack": (
+        ("context/predev-charter.md", "predev-charter-template.md"),
+        ("agents/business-analyst-agent.md", "predev-business-analyst-template.md"),
+        ("workflows/pre-us-design-loop.md", "predev-workflow-template.md"),
+        ("design/README.md", "predev-design-readme-template.md"),
+    ),
+}
+
 ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
 
 KEEP_FILES = ("MANIFEST.md", "HANDOFF.md")
 
 PILLAR_NAMES = ("context", "skills", "agents", "workflows")
+PREDEV_PILLAR_NAMES = PILLAR_NAMES + ("design",)
 
 
-def build_files(name, selected=None):
+def build_files(name, selected=None, mode="standard"):
     """Return an ordered list of (relative_path, rendered_content) pairs.
 
-    Raises OSError when a needed asset template cannot be read.
+    Raises ValueError on an unknown mode, or OSError when a needed asset
+    template cannot be read.
     """
+    if mode not in MODES:
+        raise ValueError("Unsupported mode: %s" % mode)
     files = [(rel, template.replace("__NAME__", name)) for rel, template in FILE_TEMPLATES]
-    for rel, asset in ASSET_FILES:
+    asset_pairs = list(ASSET_FILES)
+    if mode != "standard":
+        asset_pairs.extend(PREDEV_MODE_ASSETS[mode])
+    for rel, asset in asset_pairs:
         if selected is not None and "/" in rel and rel.split("/", 1)[0] not in selected:
             continue
         text = (ASSETS_DIR / asset).read_bytes().decode("utf-8")
         files.append((rel, text.replace("__NAME__", name)))
+    if selected is not None:
+        files = [
+            (rel, content) for rel, content in files
+            if "/" not in rel or rel.split("/", 1)[0] in selected
+        ]
     order = ["README.md", "MANIFEST.md", "HANDOFF.md"]
     files.sort(key=lambda item: (order.index(item[0]) if item[0] in order else 3))
     return files
@@ -393,10 +433,23 @@ def build_parser():
         "name",
         help="Ecosystem name in kebab-case (lowercase alphanumerics and hyphens, e.g. my-agent-stack)",
     )
+    parser.add_argument(
+        "--mode",
+        choices=MODES,
+        default="standard",
+        help=(
+            "Scaffold mode: standard (four pillars, 12 files), "
+            "pre-dev-studio (standalone Pre-Dev studio adding charter, solution-designer, "
+            "idea-to-design-package workflow, and design/README.md), or "
+            "pre-dev-pack (embeddable Pre-Dev pack adding charter, business-analyst-agent, "
+            "pre-us-design-loop workflow, and design/README.md). Default: standard."
+        ),
+    )
     parser.add_argument("--output", default=".", metavar="DIR", help="Parent directory for the scaffold (default: current directory)")
     parser.add_argument("--pillars", default=None, metavar="LIST",
                         help="Comma-separated subset of pillars to scaffold: "
-                             "context,skills,agents,workflows (default: all four; "
+                             "context,skills,agents,workflows (plus design in pre-dev modes; "
+                             "default: all pillars for the selected mode; "
                              "the root README.md is always created)")
     parser.add_argument("--dry-run", action="store_true", help="Print the file tree without writing anything")
     parser.add_argument("--force", action="store_true", help="Rewrite files in an existing target directory, except an existing "
@@ -413,14 +466,15 @@ def main(argv=None):
               "and single hyphens (e.g. my-agent-stack)." % args.name, file=sys.stderr)
         return 1
 
+    allowed_pillars = PILLAR_NAMES if args.mode == "standard" else PREDEV_PILLAR_NAMES
     if args.pillars is None:
-        selected = set(PILLAR_NAMES)
+        selected = set(allowed_pillars)
     else:
         selected = {p.strip() for p in args.pillars.split(",") if p.strip()}
-        invalid = sorted(selected - set(PILLAR_NAMES))
+        invalid = sorted(selected - set(allowed_pillars))
         if invalid or not selected:
             print("error: invalid --pillars value '%s'. Choose from: %s."
-                  % (args.pillars, ", ".join(PILLAR_NAMES)), file=sys.stderr)
+                  % (args.pillars, ", ".join(allowed_pillars)), file=sys.stderr)
             return 1
 
     root = Path(args.output) / args.name
@@ -430,8 +484,8 @@ def main(argv=None):
         return 1
 
     try:
-        built = build_files(args.name, selected)
-    except (OSError, UnicodeDecodeError) as exc:
+        built = build_files(args.name, selected, mode=args.mode)
+    except (OSError, UnicodeDecodeError, ValueError) as exc:
         print("error: cannot read a template under %s: %s"
               % (ASSETS_DIR, str(exc).encode("ascii", "replace").decode("ascii")),
               file=sys.stderr)
@@ -455,7 +509,12 @@ def main(argv=None):
             return 1
 
     if args.json:
-        print(json.dumps({"created": created, "root": str(root), "dry_run": bool(args.dry_run)}, indent=2))
+        print(json.dumps({
+            "created": created,
+            "root": str(root),
+            "dry_run": bool(args.dry_run),
+            "mode": args.mode,
+        }, indent=2))
         return 0
 
     header = "Dry run: would create" if args.dry_run else "Created"
@@ -471,6 +530,12 @@ def main(argv=None):
     print("     fill MANIFEST.md, HANDOFF.md, context/operating-envelope.md and context/work-classes.md.")
     print("  2. Adapt agents/example-agent.md, then audit it: python loop_auditor.py <file>")
     print("  3. Validate the workflow: python hitl_gate_validator.py workflows/example-workflow.md")
+    if args.mode == "pre-dev-studio":
+        print("  4. Review context/predev-charter.md and design/README.md;")
+        print("     audit agents/solution-designer.md and validate workflows/idea-to-design-package.md.")
+    elif args.mode == "pre-dev-pack":
+        print("  4. Review context/predev-charter.md and design/README.md;")
+        print("     audit agents/business-analyst-agent.md and validate workflows/pre-us-design-loop.md.")
     return 0
 
 
