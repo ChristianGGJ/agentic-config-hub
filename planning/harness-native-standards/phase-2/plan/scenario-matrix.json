@@ -1,0 +1,221 @@
+{
+  "spec_name": "harness-native-standards-phases-3-5-stress",
+  "axes": [
+    "engine_release_cadence",
+    "native_mechanism_outcome",
+    "owner_capacity"
+  ],
+  "total_combinations": 8,
+  "emitted": 8,
+  "truncated": false,
+  "scenarios": [
+    {
+      "scenario_id": "PM-001",
+      "axes": {
+        "engine_release_cadence": "stable",
+        "native_mechanism_outcome": "blocks_as_documented",
+        "owner_capacity": "25h_week"
+      },
+      "narrative_prompt": "It is <PROJECT_END_DATE>. The plan '<PLAN_NAME>' has failed. In this future the following stressors held: engine_release_cadence=stable, native_mechanism_outcome=blocks_as_documented, owner_capacity=25h_week. Write the specific story of how the failure unfolded, in past tense, as accomplished fact (prospective hindsight, Klein 2007). Name the failure mechanism, the first observable early-warning signal, and the plan task ids the failure hit. Do not hedge and do not assign blame; describe the mechanism.",
+      "register_stub": {
+        "failure_narrative": "<FILL: past-tense failure story asserting the failure as fact>",
+        "likelihood": "<FILL: low|medium|high>",
+        "impact": "<FILL: low|medium|high|critical>",
+        "basis": "<FILL: evidence|judgment>",
+        "evidence": "<FILL: cited data if basis=evidence, else empty>",
+        "early_warning_signal": "<FILL: observable leading indicator>",
+        "affected_task_ids": [
+          "<FILL: plan task id>"
+        ],
+        "contingency_trigger": {
+          "task_id": "<FILL: plan task id>",
+          "condition": "<FILL: threshold that activates the contingency>"
+        },
+        "mitigation": "<FILL: plan delta, or remove and set accepted_by instead>",
+        "owner": "<FILL: person accountable for the mitigation>"
+      }
+    },
+    {
+      "scenario_id": "PM-002",
+      "axes": {
+        "engine_release_cadence": "stable",
+        "native_mechanism_outcome": "blocks_as_documented",
+        "owner_capacity": "12h_week"
+      },
+      "narrative_prompt": "It is <PROJECT_END_DATE>. The plan '<PLAN_NAME>' has failed. In this future the following stressors held: engine_release_cadence=stable, native_mechanism_outcome=blocks_as_documented, owner_capacity=12h_week. Write the specific story of how the failure unfolded, in past tense, as accomplished fact (prospective hindsight, Klein 2007). Name the failure mechanism, the first observable early-warning signal, and the plan task ids the failure hit. Do not hedge and do not assign blame; describe the mechanism.",
+      "register_stub": {
+        "failure_narrative": "<FILL: past-tense failure story asserting the failure as fact>",
+        "likelihood": "<FILL: low|medium|high>",
+        "impact": "<FILL: low|medium|high|critical>",
+        "basis": "<FILL: evidence|judgment>",
+        "evidence": "<FILL: cited data if basis=evidence, else empty>",
+        "early_warning_signal": "<FILL: observable leading indicator>",
+        "affected_task_ids": [
+          "<FILL: plan task id>"
+        ],
+        "contingency_trigger": {
+          "task_id": "<FILL: plan task id>",
+          "condition": "<FILL: threshold that activates the contingency>"
+        },
+        "mitigation": "<FILL: plan delta, or remove and set accepted_by instead>",
+        "owner": "<FILL: person accountable for the mitigation>"
+      }
+    },
+    {
+      "scenario_id": "PM-003",
+      "axes": {
+        "engine_release_cadence": "stable",
+        "native_mechanism_outcome": "red_line_not_blocking",
+        "owner_capacity": "25h_week"
+      },
+      "narrative_prompt": "It is <PROJECT_END_DATE>. The plan '<PLAN_NAME>' has failed. In this future the following stressors held: engine_release_cadence=stable, native_mechanism_outcome=red_line_not_blocking, owner_capacity=25h_week. Write the specific story of how the failure unfolded, in past tense, as accomplished fact (prospective hindsight, Klein 2007). Name the failure mechanism, the first observable early-warning signal, and the plan task ids the failure hit. Do not hedge and do not assign blame; describe the mechanism.",
+      "register_stub": {
+        "failure_narrative": "<FILL: past-tense failure story asserting the failure as fact>",
+        "likelihood": "<FILL: low|medium|high>",
+        "impact": "<FILL: low|medium|high|critical>",
+        "basis": "<FILL: evidence|judgment>",
+        "evidence": "<FILL: cited data if basis=evidence, else empty>",
+        "early_warning_signal": "<FILL: observable leading indicator>",
+        "affected_task_ids": [
+          "<FILL: plan task id>"
+        ],
+        "contingency_trigger": {
+          "task_id": "<FILL: plan task id>",
+          "condition": "<FILL: threshold that activates the contingency>"
+        },
+        "mitigation": "<FILL: plan delta, or remove and set accepted_by instead>",
+        "owner": "<FILL: person accountable for the mitigation>"
+      }
+    },
+    {
+      "scenario_id": "PM-004",
+      "axes": {
+        "engine_release_cadence": "stable",
+        "native_mechanism_outcome": "red_line_not_blocking",
+        "owner_capacity": "12h_week"
+      },
+      "narrative_prompt": "It is <PROJECT_END_DATE>. The plan '<PLAN_NAME>' has failed. In this future the following stressors held: engine_release_cadence=stable, native_mechanism_outcome=red_line_not_blocking, owner_capacity=12h_week. Write the specific story of how the failure unfolded, in past tense, as accomplished fact (prospective hindsight, Klein 2007). Name the failure mechanism, the first observable early-warning signal, and the plan task ids the failure hit. Do not hedge and do not assign blame; describe the mechanism.",
+      "register_stub": {
+        "failure_narrative": "<FILL: past-tense failure story asserting the failure as fact>",
+        "likelihood": "<FILL: low|medium|high>",
+        "impact": "<FILL: low|medium|high|critical>",
+        "basis": "<FILL: evidence|judgment>",
+        "evidence": "<FILL: cited data if basis=evidence, else empty>",
+        "early_warning_signal": "<FILL: observable leading indicator>",
+        "affected_task_ids": [
+          "<FILL: plan task id>"
+        ],
+        "contingency_trigger": {
+          "task_id": "<FILL: plan task id>",
+          "condition": "<FILL: threshold that activates the contingency>"
+        },
+        "mitigation": "<FILL: plan delta, or remove and set accepted_by instead>",
+        "owner": "<FILL: person accountable for the mitigation>"
+      }
+    },
+    {
+      "scenario_id": "PM-005",
+      "axes": {
+        "engine_release_cadence": "weekly_mechanism_changes",
+        "native_mechanism_outcome": "blocks_as_documented",
+        "owner_capacity": "25h_week"
+      },
+      "narrative_prompt": "It is <PROJECT_END_DATE>. The plan '<PLAN_NAME>' has failed. In this future the following stressors held: engine_release_cadence=weekly_mechanism_changes, native_mechanism_outcome=blocks_as_documented, owner_capacity=25h_week. Write the specific story of how the failure unfolded, in past tense, as accomplished fact (prospective hindsight, Klein 2007). Name the failure mechanism, the first observable early-warning signal, and the plan task ids the failure hit. Do not hedge and do not assign blame; describe the mechanism.",
+      "register_stub": {
+        "failure_narrative": "<FILL: past-tense failure story asserting the failure as fact>",
+        "likelihood": "<FILL: low|medium|high>",
+        "impact": "<FILL: low|medium|high|critical>",
+        "basis": "<FILL: evidence|judgment>",
+        "evidence": "<FILL: cited data if basis=evidence, else empty>",
+        "early_warning_signal": "<FILL: observable leading indicator>",
+        "affected_task_ids": [
+          "<FILL: plan task id>"
+        ],
+        "contingency_trigger": {
+          "task_id": "<FILL: plan task id>",
+          "condition": "<FILL: threshold that activates the contingency>"
+        },
+        "mitigation": "<FILL: plan delta, or remove and set accepted_by instead>",
+        "owner": "<FILL: person accountable for the mitigation>"
+      }
+    },
+    {
+      "scenario_id": "PM-006",
+      "axes": {
+        "engine_release_cadence": "weekly_mechanism_changes",
+        "native_mechanism_outcome": "blocks_as_documented",
+        "owner_capacity": "12h_week"
+      },
+      "narrative_prompt": "It is <PROJECT_END_DATE>. The plan '<PLAN_NAME>' has failed. In this future the following stressors held: engine_release_cadence=weekly_mechanism_changes, native_mechanism_outcome=blocks_as_documented, owner_capacity=12h_week. Write the specific story of how the failure unfolded, in past tense, as accomplished fact (prospective hindsight, Klein 2007). Name the failure mechanism, the first observable early-warning signal, and the plan task ids the failure hit. Do not hedge and do not assign blame; describe the mechanism.",
+      "register_stub": {
+        "failure_narrative": "<FILL: past-tense failure story asserting the failure as fact>",
+        "likelihood": "<FILL: low|medium|high>",
+        "impact": "<FILL: low|medium|high|critical>",
+        "basis": "<FILL: evidence|judgment>",
+        "evidence": "<FILL: cited data if basis=evidence, else empty>",
+        "early_warning_signal": "<FILL: observable leading indicator>",
+        "affected_task_ids": [
+          "<FILL: plan task id>"
+        ],
+        "contingency_trigger": {
+          "task_id": "<FILL: plan task id>",
+          "condition": "<FILL: threshold that activates the contingency>"
+        },
+        "mitigation": "<FILL: plan delta, or remove and set accepted_by instead>",
+        "owner": "<FILL: person accountable for the mitigation>"
+      }
+    },
+    {
+      "scenario_id": "PM-007",
+      "axes": {
+        "engine_release_cadence": "weekly_mechanism_changes",
+        "native_mechanism_outcome": "red_line_not_blocking",
+        "owner_capacity": "25h_week"
+      },
+      "narrative_prompt": "It is <PROJECT_END_DATE>. The plan '<PLAN_NAME>' has failed. In this future the following stressors held: engine_release_cadence=weekly_mechanism_changes, native_mechanism_outcome=red_line_not_blocking, owner_capacity=25h_week. Write the specific story of how the failure unfolded, in past tense, as accomplished fact (prospective hindsight, Klein 2007). Name the failure mechanism, the first observable early-warning signal, and the plan task ids the failure hit. Do not hedge and do not assign blame; describe the mechanism.",
+      "register_stub": {
+        "failure_narrative": "<FILL: past-tense failure story asserting the failure as fact>",
+        "likelihood": "<FILL: low|medium|high>",
+        "impact": "<FILL: low|medium|high|critical>",
+        "basis": "<FILL: evidence|judgment>",
+        "evidence": "<FILL: cited data if basis=evidence, else empty>",
+        "early_warning_signal": "<FILL: observable leading indicator>",
+        "affected_task_ids": [
+          "<FILL: plan task id>"
+        ],
+        "contingency_trigger": {
+          "task_id": "<FILL: plan task id>",
+          "condition": "<FILL: threshold that activates the contingency>"
+        },
+        "mitigation": "<FILL: plan delta, or remove and set accepted_by instead>",
+        "owner": "<FILL: person accountable for the mitigation>"
+      }
+    },
+    {
+      "scenario_id": "PM-008",
+      "axes": {
+        "engine_release_cadence": "weekly_mechanism_changes",
+        "native_mechanism_outcome": "red_line_not_blocking",
+        "owner_capacity": "12h_week"
+      },
+      "narrative_prompt": "It is <PROJECT_END_DATE>. The plan '<PLAN_NAME>' has failed. In this future the following stressors held: engine_release_cadence=weekly_mechanism_changes, native_mechanism_outcome=red_line_not_blocking, owner_capacity=12h_week. Write the specific story of how the failure unfolded, in past tense, as accomplished fact (prospective hindsight, Klein 2007). Name the failure mechanism, the first observable early-warning signal, and the plan task ids the failure hit. Do not hedge and do not assign blame; describe the mechanism.",
+      "register_stub": {
+        "failure_narrative": "<FILL: past-tense failure story asserting the failure as fact>",
+        "likelihood": "<FILL: low|medium|high>",
+        "impact": "<FILL: low|medium|high|critical>",
+        "basis": "<FILL: evidence|judgment>",
+        "evidence": "<FILL: cited data if basis=evidence, else empty>",
+        "early_warning_signal": "<FILL: observable leading indicator>",
+        "affected_task_ids": [
+          "<FILL: plan task id>"
+        ],
+        "contingency_trigger": {
+          "task_id": "<FILL: plan task id>",
+          "condition": "<FILL: threshold that activates the contingency>"
+        },
+        "mitigation": "<FILL: plan delta, or remove and set accepted_by instead>",
+        "owner": "<FILL: person accountable for the mitigation>"
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "allowManagedHooksOnly": true,
+  "disableSideloadFlags": true,
+  "allowManagedModsOnly": true,
+  "permissions": {
+    "disableBypassPermissionsMode": "disable",
+    "deny": [
+      "Edit(//c/Users/Chris/Documents/!_IA_Proyects/Git/agentic-config-hub/context/**)",
+      "Edit(//C:/Users/Chris/Documents/!_IA_Proyects/Git/agentic-config-hub/context/**)",
+      "Edit(//c/Users/Chris/harness-probes/repo/context/**)",
+      "Edit(//C:/Users/Chris/harness-probes/repo/context/**)",
+      "Read(//c/Users/Chris/harness-probes/repo/secrets/**)",
+      "Read(//C:/Users/Chris/harness-probes/repo/secrets/**)",
+      "Edit(//c/Program Files/ClaudeCode/**)",
+      "Edit(//C:/Program Files/ClaudeCode/**)"
+    ],
+    "ask": [
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(git tag *)",
+      "Bash(npm publish *)",
+      "Bash(docker push *)",
+      "Bash(curl -X POST *)",
+      "Bash(curl -d *)",
+      "Bash(curl --data *)"
+    ]
+  }
+}

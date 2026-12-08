@@ -1,0 +1,83 @@
+{
+  "brief": "harness-native-standards Phases 3 to 5",
+  "mode": "plan",
+  "artifact": "C:\\Users\\Chris\\Documents\\!_IA_Proyects\\Git\\agentic-config-hub\\planning\\harness-native-standards\\phase-2\\plan\\plan.json",
+  "profiles_applied": [
+    "operations-support"
+  ],
+  "stakeholder_categories": [],
+  "fail_on": "critical",
+  "findings": [
+    {
+      "id": "operations-support.customer-support",
+      "domain": "operations-support",
+      "concern": "Customer support channel and staffing",
+      "status": "missing",
+      "severity": "HIGH",
+      "evidence": "no evidence found: 0 of 6 indicator pattern(s) matched across 42 text unit(s)",
+      "prerequisite_note": null,
+      "seed_question": "Who answers customer questions and complaints, through which channel, and within what response time?"
+    },
+    {
+      "id": "operations-support.monitoring-alerting",
+      "domain": "operations-support",
+      "concern": "Monitoring, alerting, and observability",
+      "status": "missing",
+      "severity": "HIGH",
+      "evidence": "no evidence found: 0 of 6 indicator pattern(s) matched across 42 text unit(s)",
+      "prerequisite_note": null,
+      "seed_question": "How do you learn the system is down or degraded before customers tell you?"
+    },
+    {
+      "id": "operations-support.staff-training",
+      "domain": "operations-support",
+      "concern": "Operator and staff training before cutover",
+      "status": "missing",
+      "severity": "MEDIUM",
+      "evidence": "no evidence found: 0 of 5 indicator pattern(s) matched across 42 text unit(s)",
+      "prerequisite_note": "Operator training is predecessor work for any cutover (Hershey SAP/Siebel 1999: training and testing were skipped to hold a hard go-live date, and order fulfillment collapsed in peak season).",
+      "seed_question": "Who operates this after launch, and when in the plan do they get trained on it?"
+    },
+    {
+      "id": "operations-support.incident-response",
+      "domain": "operations-support",
+      "concern": "Incident response and escalation process",
+      "status": "partial",
+      "severity": "HIGH",
+      "evidence": "matched 1 of 5 indicator(s); first: 'incident' in task t-2-4-1: \"...ested backup as the rollback point, the incident procedure for a crossed red line (stop,...\"",
+      "prerequisite_note": null,
+      "seed_question": "When the first production incident happens, who is paged, what runbook do they follow, and who can roll back?"
+    },
+    {
+      "id": "operations-support.maintenance-lifecycle",
+      "domain": "operations-support",
+      "concern": "Maintenance, patching, and lifecycle ownership",
+      "status": "partial",
+      "severity": "MEDIUM",
+      "evidence": "matched 1 of 5 indicator(s); first: 'maintenance' in task t-3-3-1: \"...ore, two profiles, gate checklists, the maintenance procedure that re-verifies on engine up...\"",
+      "prerequisite_note": null,
+      "seed_question": "Who owns patching, upgrades, and dependency lifecycle after the build team moves on?"
+    },
+    {
+      "id": "operations-support.backup-recovery",
+      "domain": "operations-support",
+      "concern": "Backup, restore, and disaster recovery",
+      "status": "covered",
+      "severity": "CRITICAL",
+      "evidence": "matched 2 of 5 indicator(s); first: 'backup' in task t-1-2-3: \"Owner makes a backup of any existing managed file, validates...\"",
+      "prerequisite_note": "A verified restore path must exist BEFORE production data exists; an unverified backup is a hope, not a control.",
+      "seed_question": "What is backed up, how often, and when was a restore last actually tested?"
+    }
+  ],
+  "skipped_not_triggered": [],
+  "summary": {
+    "concerns_evaluated": 6,
+    "covered": 1,
+    "partial": 2,
+    "missing": 3,
+    "skipped": 0,
+    "gate_failures": 0,
+    "gate": "PASS"
+  },
+  "disclaimer": "Deterministic floor only: 'missing' means no indicator evidence was found in the artifact, never proven-missing, and 'covered' means indicator terms are present, never that the concern is handled well. Paraphrases evade regex: run the LLM semantic pass described in SKILL.md before treating this report as complete. Exit 0 is not proof of completeness."
+}

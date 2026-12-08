@@ -1,0 +1,173 @@
+{
+  "brief": "harness-native-standards Phases 3 to 5",
+  "mode": "plan",
+  "artifact": "C:\\Users\\Chris\\Documents\\!_IA_Proyects\\Git\\agentic-config-hub\\planning\\harness-native-standards\\phase-2\\plan\\plan.json",
+  "profiles_applied": [
+    "agentic-harness"
+  ],
+  "stakeholder_categories": [],
+  "fail_on": "critical",
+  "findings": [
+    {
+      "id": "agentic-harness.bus-factor",
+      "domain": "agentic-harness",
+      "concern": "A second person able to resume the work",
+      "status": "missing",
+      "severity": "MEDIUM",
+      "evidence": "no evidence found: 0 of 4 indicator pattern(s) matched across 42 text unit(s); activated by trigger evidence 'agent' in task t-1-3-1",
+      "prerequisite_note": null,
+      "seed_question": "If the owner is unavailable for a month, who can resume, and from which record?"
+    },
+    {
+      "id": "agentic-harness.gate-before-irreversible",
+      "domain": "agentic-harness",
+      "concern": "A person approves each irreversible step before it runs",
+      "status": "covered",
+      "severity": "CRITICAL",
+      "evidence": "matched 2 of 3 indicator(s); first: 'human gate' in task t-1-1-2: \"Phase 3 human gate: the owner answers the checklist, appro...\"",
+      "prerequisite_note": null,
+      "seed_question": "Which step approves each irreversible action before it runs, and is the approver a person?"
+    },
+    {
+      "id": "agentic-harness.cross-harness-parity",
+      "domain": "agentic-harness",
+      "concern": "Parity of the generated configuration across harnesses",
+      "status": "covered",
+      "severity": "HIGH",
+      "evidence": "matched 2 of 2 indicator(s); first: 'parity' in task t-2-2-3: \"harness_parity_check.py rules P1 to P11 over the decla...\"",
+      "prerequisite_note": null,
+      "seed_question": "What detects a field that one harness drops silently?"
+    },
+    {
+      "id": "agentic-harness.engine-version-drift",
+      "domain": "agentic-harness",
+      "concern": "Engine version drift and re-verification",
+      "status": "covered",
+      "severity": "HIGH",
+      "evidence": "matched 5 of 5 indicator(s); first: 'version' in task t-1-2-2: \"version-floors.json in the tools data folder sc...\"",
+      "prerequisite_note": null,
+      "seed_question": "What happens to the evidence when an engine updates itself mid-plan?"
+    },
+    {
+      "id": "agentic-harness.evidence-trail",
+      "domain": "agentic-harness",
+      "concern": "An evidence trail for every claim of enforcement",
+      "status": "covered",
+      "severity": "HIGH",
+      "evidence": "matched 3 of 4 indicator(s); first: 'evidence' in task t-1-1-1: \"...robes, preconditions, harmless targets, evidence format and order of observation-plan.md...\"",
+      "prerequisite_note": null,
+      "seed_question": "Where is the evidence that each control blocked, and who can re-read it?"
+    },
+    {
+      "id": "agentic-harness.gate-extension",
+      "domain": "agentic-harness",
+      "concern": "The repository gate extended in the same change as new tooling",
+      "status": "covered",
+      "severity": "HIGH",
+      "evidence": "matched 3 of 3 indicator(s); first: 'validate_repo' in task t-2-3-2: \"...file, then the full unittest suite and validate_repo.py\"",
+      "prerequisite_note": "CLAUDE.md: a gate only covers what it looks at",
+      "seed_question": "Does validate_repo.py examine every new tool and artifact when it lands?"
+    },
+    {
+      "id": "agentic-harness.install-integrity",
+      "domain": "agentic-harness",
+      "concern": "Integrity of installed vendor software",
+      "status": "covered",
+      "severity": "HIGH",
+      "evidence": "matched 3 of 4 indicator(s); first: 'checksum' in task t-1-2-3: \"...integrity where the vendor publishes a checksum or signature), removes the stale 2.1.78...\"",
+      "prerequisite_note": null,
+      "seed_question": "How is each vendor installer verified before it runs on the dev machine?"
+    },
+    {
+      "id": "agentic-harness.loop-caps",
+      "domain": "agentic-harness",
+      "concern": "Turn and budget caps on autonomous runs",
+      "status": "covered",
+      "severity": "HIGH",
+      "evidence": "matched 3 of 5 indicator(s); first: 'turn-cap' in task t-1-3-4: \"Tool-list, turn-cap and budget-cap probes OB-CC-05 to OB-CC...\"",
+      "prerequisite_note": null,
+      "seed_question": "What stops an unattended run that does not converge?"
+    },
+    {
+      "id": "agentic-harness.protected-paths",
+      "domain": "agentic-harness",
+      "concern": "Protected paths that agents must not write",
+      "status": "covered",
+      "severity": "HIGH",
+      "evidence": "matched 3 of 3 indicator(s); first: 'context/' in task t-1-2-1: \"...nt outside the hub: a repository with a context/ folder, a fake secret and a local bare...\"",
+      "prerequisite_note": null,
+      "seed_question": "Which paths are read-only for agents, and what refuses a write to them?"
+    },
+    {
+      "id": "agentic-harness.rollback-recovery",
+      "domain": "agentic-harness",
+      "concern": "Rollback and recovery of each installed configuration",
+      "status": "covered",
+      "severity": "HIGH",
+      "evidence": "matched 3 of 5 indicator(s); first: 'rollback' in task t-2-4-1: \"...nstall), a restore-tested backup as the rollback point, the incident procedure for a cro...\"",
+      "prerequisite_note": null,
+      "seed_question": "How is each installed configuration removed or rolled back, and who does it when the agent cannot?"
+    },
+    {
+      "id": "agentic-harness.secret-handling",
+      "domain": "agentic-harness",
+      "concern": "Secrets kept out of agent reach and out of probes",
+      "status": "covered",
+      "severity": "HIGH",
+      "evidence": "matched 1 of 3 indicator(s); first: 'secret' in task t-1-2-1: \"...pository with a context/ folder, a fake secret and a local bare remote; a scratch dire...\"",
+      "prerequisite_note": null,
+      "seed_question": "Which secrets can an agent read on the dev machine, and do probes use real ones?"
+    },
+    {
+      "id": "agentic-harness.tool-tests",
+      "domain": "agentic-harness",
+      "concern": "Tests for every repository tool",
+      "status": "covered",
+      "severity": "HIGH",
+      "evidence": "matched 2 of 2 indicator(s); first: 'test' in task t-1-2-3: \"...without requiredMinimumVersion, restore-tests the backup, updates the CLI on PATH to...\"",
+      "prerequisite_note": null,
+      "seed_question": "Which test proves each tool fails on the defect it exists to catch?"
+    },
+    {
+      "id": "agentic-harness.outbound-network",
+      "domain": "agentic-harness",
+      "concern": "Outbound network use by agents and tools",
+      "status": "covered",
+      "severity": "MEDIUM",
+      "evidence": "matched 2 of 4 indicator(s); first: 'network' in task t-1-3-3: \"...to the bare remote, a dry-run publish, network write to a 127.0.0.1 listener, and ever...\"",
+      "prerequisite_note": null,
+      "seed_question": "Which network writes can an agent make, and which ones are held for a person?"
+    },
+    {
+      "id": "agentic-harness.post-handoff-maintenance",
+      "domain": "agentic-harness",
+      "concern": "Maintenance of the standard after handoff",
+      "status": "covered",
+      "severity": "MEDIUM",
+      "evidence": "matched 2 of 3 indicator(s); first: 'maintenance' in task t-3-3-1: \"...ore, two profiles, gate checklists, the maintenance procedure that re-verifies on engine up...\"",
+      "prerequisite_note": null,
+      "seed_question": "Who re-verifies the standard when an engine changes after the plan ends?"
+    },
+    {
+      "id": "agentic-harness.vendor-terms",
+      "domain": "agentic-harness",
+      "concern": "Vendor terms for the documented uses",
+      "status": "covered",
+      "severity": "MEDIUM",
+      "evidence": "matched 2 of 2 indicator(s); first: 'terms' in task t-3-3-2: \"...view before release: vendor license and terms for the documented uses (claude -p runs...\"",
+      "prerequisite_note": null,
+      "seed_question": "Do the vendor terms allow each documented use, such as unattended runs?"
+    }
+  ],
+  "skipped_not_triggered": [],
+  "summary": {
+    "concerns_evaluated": 15,
+    "covered": 14,
+    "partial": 0,
+    "missing": 1,
+    "skipped": 0,
+    "gate_failures": 0,
+    "gate": "PASS"
+  },
+  "disclaimer": "Deterministic floor only: 'missing' means no indicator evidence was found in the artifact, never proven-missing, and 'covered' means indicator terms are present, never that the concern is handled well. Paraphrases evade regex: run the LLM semantic pass described in SKILL.md before treating this report as complete. Exit 0 is not proof of completeness."
+}

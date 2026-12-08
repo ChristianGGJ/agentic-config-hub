@@ -1,0 +1,78 @@
+{
+  "brief": "harness-native-standards phase 1",
+  "budget": {
+    "max_questions": 12
+  },
+  "areas": [
+    {
+      "id": "EQ-01",
+      "criticality": "CRITICAL",
+      "concern": "Which Antigravity product is the harness: the agent app 2.19.1, the IDE 2.5.5, or both",
+      "expected_questions": 1,
+      "source_status": "missing"
+    },
+    {
+      "id": "EQ-02",
+      "criticality": "CRITICAL",
+      "concern": "P-DEPLOY: on which harness and surface Al-Tiket agent sessions run",
+      "expected_questions": 1,
+      "source_status": "missing"
+    },
+    {
+      "id": "EQ-03",
+      "criticality": "CRITICAL",
+      "concern": "Reading rule: what counts as ENFORCED, and which local evidence is allowed",
+      "expected_questions": 1,
+      "source_status": "missing"
+    },
+    {
+      "id": "EQ-04",
+      "criticality": "CRITICAL",
+      "concern": "Native-only execution, or hybrid with the BSP engine as an option",
+      "expected_questions": 1,
+      "source_status": "missing"
+    },
+    {
+      "id": "EQ-05",
+      "criticality": "CRITICAL",
+      "concern": "Which principles must be ENFORCED and which may be accepted as declared residual risk",
+      "expected_questions": 1,
+      "source_status": "missing"
+    },
+    {
+      "id": "EQ-06",
+      "criticality": "HIGH",
+      "concern": "A common core plus per-harness profiles or two standards; one compiled source or per-harness copies",
+      "expected_questions": 1,
+      "source_status": "missing"
+    },
+    {
+      "id": "EQ-07",
+      "criticality": "HIGH",
+      "concern": "Which Antigravity plan and models the owner uses",
+      "expected_questions": 1,
+      "source_status": "missing"
+    },
+    {
+      "id": "EQ-08",
+      "criticality": "HIGH",
+      "concern": "Version policy: minimum version per harness and re-verification when a harness self-updates",
+      "expected_questions": 1,
+      "source_status": "missing"
+    },
+    {
+      "id": "EQ-09",
+      "criticality": "MEDIUM",
+      "concern": "Number of phases and hours per week for the plan",
+      "expected_questions": 1,
+      "source_status": "missing"
+    },
+    {
+      "id": "EQ-10",
+      "criticality": "MEDIUM",
+      "concern": "The Gemini CLI shares ~/.gemini with Antigravity: in scope or not",
+      "expected_questions": 1,
+      "source_status": "missing"
+    }
+  ]
+}

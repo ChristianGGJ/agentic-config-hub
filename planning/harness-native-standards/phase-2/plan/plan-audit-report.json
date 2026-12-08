@@ -1,0 +1,26 @@
+{
+  "tool": "plan_audit",
+  "version": "1.0.0",
+  "plan_file": "C:\\Users\\Chris\\Documents\\!_IA_Proyects\\Git\\agentic-config-hub\\planning\\harness-native-standards\\phase-2\\plan\\plan.json",
+  "plan_name": "harness-native-standards Phases 3 to 5",
+  "task_count": 42,
+  "assumptions_file": "C:\\Users\\Chris\\Documents\\!_IA_Proyects\\Git\\agentic-config-hub\\planning\\harness-native-standards\\phase-2\\plan\\assumptions.json",
+  "assumption_count": 15,
+  "as_of": "2026-10-06",
+  "stale_days": 90,
+  "findings": [],
+  "severity_counts": {
+    "CRITICAL": 0,
+    "HIGH": 0,
+    "MEDIUM": 0,
+    "LOW": 0
+  },
+  "score": 100,
+  "verdict": "CLEAN",
+  "gate": {
+    "fail_on": "medium",
+    "min_score": 70,
+    "result": "PASS"
+  },
+  "honesty_note": "Exit 0 means 'no structural defect found', never 'this plan is realistic'. Presence checks are keyword-level; the persona layer in SKILL.md owns semantics and the human gate owns judgment."
+}

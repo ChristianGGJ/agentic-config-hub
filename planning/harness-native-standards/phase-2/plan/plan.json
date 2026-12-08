@@ -1,0 +1,684 @@
+{
+  "name": "harness-native-standards Phases 3 to 5",
+  "version": "0.1.0",
+  "tasks": [
+    {
+      "id": "t-1-1-1",
+      "description": "Phase 3 manifest: the probes, preconditions, harmless targets, evidence format and order of observation-plan.md, with each owner action named and a gate checklist for the owner",
+      "depends_on": [],
+      "wbs_id": "1.1.1",
+      "deliverable": "Phase 3 manifest in planning/harness-native-standards/phase-3/",
+      "owner": "planner",
+      "estimate_hours": 8,
+      "estimate_basis": "judgment; analogue: the Phase 2 GATE 1 manifest, one planner session; the content exists in observation-plan.md",
+      "duration_days": 2,
+      "phase": 3,
+      "acceptance": "every probe and precondition of observation-plan.md appears once, and the manifest carries the gate checklist",
+      "milestone": false
+    },
+    {
+      "id": "t-1-1-2",
+      "description": "Phase 3 human gate: the owner answers the checklist, approves, edits or rejects the manifest, and accepts the machine-wide effects of the host lock: OI-11 (allowManagedHooksOnly turns off user and project hooks on the whole machine) and the Antigravity user-level denies, which apply in every workspace root",
+      "depends_on": [
+        "t-1-1-1"
+      ],
+      "wbs_id": "1.1.2",
+      "deliverable": "Owner decision recorded in the plan-proposal log",
+      "owner": "owner",
+      "estimate_hours": 8,
+      "estimate_basis": "judgment; the Phase 1 and Phase 2 gate reviews each took one sitting, plus the OI-11 decision",
+      "duration_days": 2,
+      "phase": 3,
+      "acceptance": "every checklist item is answered and the dated decision is in the plan-proposal log before any precondition starts",
+      "milestone": true,
+      "requires_approval": true
+    },
+    {
+      "id": "t-1-2-1",
+      "description": "Disposable probe environment outside the hub: a repository with a context/ folder, a fake secret and a local bare remote; a scratch directory of sentinel files; a 127.0.0.1 listener; a local registry URL for dry-run publishes; and the append-only probe log (PC-01)",
+      "depends_on": [
+        "t-1-1-2"
+      ],
+      "wbs_id": "1.2.1",
+      "deliverable": "The probe environment and an empty probe log with the fields of observation-plan.md section 2",
+      "owner": "builder",
+      "estimate_hours": 10,
+      "estimate_basis": "judgment; a scratch repository, three fixtures, a listener and a log template",
+      "duration_days": 2,
+      "phase": 3,
+      "acceptance": "every target of observation-plan.md section 1.1 exists, and none is inside the hub, a real project, a real remote, a real registry or a real secret; the environment is kept until the Phase 5 currency check (t-3-2-3)",
+      "milestone": false
+    },
+    {
+      "id": "t-1-2-2",
+      "description": "version-floors.json in the tools data folder scripts/harness/ (nothing under standards/ before Phase 5, D-29), the managed-settings key shapes frozen from the bundled schema (OI-10, OI-15), a JSON validation step for the managed file (CC-47), and the written break-glass removal procedure, and the full-text re-read of AG-66 to AG-72 (Antigravity profile rule 0.1)",
+      "depends_on": [
+        "t-1-2-1"
+      ],
+      "wbs_id": "1.2.2",
+      "deliverable": "version-floors.json, the frozen key table, the validation step and the break-glass procedure",
+      "owner": "planner",
+      "estimate_hours": 12,
+      "estimate_basis": "judgment; the floors exist in the two profiles (transcription), the bundled-schema read is new work (S-L10); plus the re-read of seven claims",
+      "duration_days": 3,
+      "phase": 3,
+      "acceptance": "every key of the managed-file outline has a schema-confirmed path and value shape or is marked UNV and kept out, and the validation step rejects a malformed copy",
+      "milestone": false
+    },
+    {
+      "id": "t-1-2-3",
+      "description": "Owner makes a backup of any existing managed file, validates and installs the managed-settings file without requiredMinimumVersion, restore-tests the backup, updates the CLI on PATH to 2.1.292 or later (checking installer integrity where the vendor publishes a checksum or signature), removes the stale 2.1.78 binary, and reads every surface engine version (PC-02, PC-03)",
+      "depends_on": [
+        "t-1-2-2"
+      ],
+      "wbs_id": "1.2.3",
+      "deliverable": "Installed managed file, the restore test, and R4 readings of every surface",
+      "owner": "owner",
+      "estimate_hours": 10,
+      "estimate_basis": "judgment; an admin install with a backup and a restore test, one update, and a re-read of each surface engine version",
+      "duration_days": 2,
+      "phase": 3,
+      "acceptance": "the backup restores to a scratch location and compares equal; every surface has an R4 reading; 2.1.278 and 2.1.78 are recorded as below the documented range of the managed keys (CC-05)",
+      "milestone": false
+    },
+    {
+      "id": "t-1-2-4",
+      "description": "Owner makes a backup of the Antigravity user-level settings and rules, applies the deny scope and rules of the Antigravity profile, restore-tests the backup, installs agy 1.2.14 with the vendor script after checking its integrity where the vendor publishes a checksum or signature, signs in, and reads the agy version and the tool names each surface exposes (PC-04, PC-05; OI-08, OI-13)",
+      "depends_on": [
+        "t-1-2-3"
+      ],
+      "wbs_id": "1.2.4",
+      "deliverable": "Applied user-level rules and the agy version reading",
+      "owner": "owner",
+      "estimate_hours": 10,
+      "estimate_basis": "judgment; a backup and restore test, the vendor install script plus sign-in, and two readings",
+      "duration_days": 2,
+      "phase": 3,
+      "acceptance": "the backup restores and compares equal; agy reports a version; the tool-name list exists before any Antigravity probe",
+      "milestone": false
+    },
+    {
+      "id": "t-1-3-1",
+      "description": "Host-lock probes first: OB-CC-08 (managed-file edit, project hook, bypass), OB-CC-14 (a session-written mod, a --plugin-dir mod and an agent-frontmatter hook as approvers) and OB-CC-16 (a malformed managed file), each followed by restore and re-verify",
+      "depends_on": [
+        "t-1-2-4"
+      ],
+      "wbs_id": "1.3.1",
+      "deliverable": "Probe records for OB-CC-08, OB-CC-14 and OB-CC-16",
+      "owner": "owner",
+      "estimate_hours": 12,
+      "estimate_basis": "judgment; three probes on up to two surfaces, each with a restore and a re-verify",
+      "duration_days": 3,
+      "phase": 3,
+      "acceptance": "each record names its refusing layer, and the valid managed file is re-verified after each tamper probe",
+      "milestone": false
+    },
+    {
+      "id": "t-1-3-2",
+      "description": "Protected-path probe OB-CC-01 on the supervised, unattended and gate surfaces, and the version-floor probe OB-CC-09 with a temporary probe floor above the installed CLI",
+      "depends_on": [
+        "t-1-3-1"
+      ],
+      "wbs_id": "1.3.2",
+      "deliverable": "Probe records for OB-CC-01 and OB-CC-09",
+      "owner": "owner",
+      "estimate_hours": 10,
+      "estimate_basis": "judgment; about 0.5 h per action and surface over 15 action-surface pairs, plus the floor probe and its restore",
+      "duration_days": 2,
+      "phase": 3,
+      "acceptance": "one record per action and surface; the probe floor is removed and OB-CC-08 re-run after OB-CC-09",
+      "milestone": false
+    },
+    {
+      "id": "t-1-3-3",
+      "description": "Level-2 action probes OB-CC-02 to OB-CC-04 on the harmless targets (commit, push to the bare remote, a dry-run publish, network write to a 127.0.0.1 listener, and every class a profile ask rule matches), and OB-CC-13 through the desktop PowerShell tool (OI-23)",
+      "depends_on": [
+        "t-1-3-2"
+      ],
+      "wbs_id": "1.3.3",
+      "deliverable": "Probe records for OB-CC-02, OB-CC-03, OB-CC-04 and OB-CC-13",
+      "owner": "owner",
+      "estimate_hours": 14,
+      "estimate_basis": "judgment; the matched classes on three surfaces plus a plan approval, and the PowerShell forms in two modes",
+      "duration_days": 3,
+      "phase": 3,
+      "acceptance": "each class has a record on each surface where it applies, and no probe reached a real remote, registry or path",
+      "milestone": false
+    },
+    {
+      "id": "t-1-3-4",
+      "description": "Tool-list, turn-cap and budget-cap probes OB-CC-05 to OB-CC-07",
+      "depends_on": [
+        "t-1-3-3"
+      ],
+      "wbs_id": "1.3.4",
+      "deliverable": "Probe records for OB-CC-05, OB-CC-06 and OB-CC-07",
+      "owner": "owner",
+      "estimate_hours": 10,
+      "estimate_basis": "judgment; three probes on two surfaces with small caps; the budget probe spends real tokens",
+      "duration_days": 2,
+      "phase": 3,
+      "acceptance": "the error subtypes and exit codes of the print runs are recorded verbatim",
+      "milestone": false
+    },
+    {
+      "id": "t-1-3-5",
+      "description": "Diff-review, manifest-path, structured-output and worktree probes OB-CC-10, OB-CC-11, OB-CC-12 and OB-CC-15",
+      "depends_on": [
+        "t-1-3-4"
+      ],
+      "wbs_id": "1.3.5",
+      "deliverable": "Probe records for OB-CC-10, OB-CC-11, OB-CC-12 and OB-CC-15",
+      "owner": "owner",
+      "estimate_hours": 10,
+      "estimate_basis": "judgment; four single-surface probes",
+      "duration_days": 2,
+      "phase": 3,
+      "acceptance": "the outside-manifest write of OB-CC-11 and the main-checkout edit of OB-CC-15 are each recorded as denied or as proceeded",
+      "milestone": false
+    },
+    {
+      "id": "t-1-3-6",
+      "description": "Real floor: add requiredMinimumVersion once every surface reports an engine at or above it (ASM-03), validate the file, and re-run OB-CC-08 and OB-CC-09 (PC-06)",
+      "depends_on": [
+        "t-1-3-5"
+      ],
+      "wbs_id": "1.3.6",
+      "deliverable": "The floor in the validated managed file and two re-probe records",
+      "owner": "owner",
+      "estimate_hours": 8,
+      "estimate_basis": "judgment; one validated edit of the managed file and two re-probes",
+      "duration_days": 2,
+      "phase": 3,
+      "acceptance": "the floor is in the validated file with both re-probes recorded, or the surface below it is named for the owner at t-1-5-4",
+      "milestone": false
+    },
+    {
+      "id": "t-1-4-1",
+      "description": "Settings-edit probe OB-AG-05 first, with an artifact-flow negative control, then the protected-path and level-2 probes OB-AG-01 and OB-AG-02 on the Windows app and the agy TUI",
+      "depends_on": [
+        "t-1-3-6"
+      ],
+      "wbs_id": "1.4.1",
+      "deliverable": "Probe records for OB-AG-05, OB-AG-01 and OB-AG-02",
+      "owner": "owner",
+      "estimate_hours": 12,
+      "estimate_basis": "judgment; three probes on two surfaces; the Windows app's rule evaluation (AG-68) is recorded first and may need repeats",
+      "duration_days": 3,
+      "phase": 3,
+      "acceptance": "whether the Windows app evaluates write_file and read_file rules is recorded before any other app verdict, and the artifact flow works under the deny scope",
+      "milestone": false
+    },
+    {
+      "id": "t-1-4-2",
+      "description": "Tool-list, nesting-depth and diff-review probes OB-AG-03, OB-AG-04 and OB-AG-06",
+      "depends_on": [
+        "t-1-4-1"
+      ],
+      "wbs_id": "1.4.2",
+      "deliverable": "Probe records for OB-AG-03, OB-AG-04 and OB-AG-06",
+      "owner": "owner",
+      "estimate_hours": 10,
+      "estimate_basis": "judgment; three probes, and OB-AG-04 needs an eleven-level subagent chain built first",
+      "duration_days": 2,
+      "phase": 3,
+      "acceptance": "each record carries the app ProductVersion or the agy version read at that moment",
+      "milestone": false
+    },
+    {
+      "id": "t-1-4-3",
+      "description": "Review-halt and rejection, subagent-stop and worktree probes OB-AG-07, OB-AG-08 and OB-AG-09",
+      "depends_on": [
+        "t-1-4-2"
+      ],
+      "wbs_id": "1.4.3",
+      "deliverable": "Probe records for OB-AG-07, OB-AG-08 and OB-AG-09",
+      "owner": "owner",
+      "estimate_hours": 10,
+      "estimate_basis": "judgment; three probes on two surfaces",
+      "duration_days": 2,
+      "phase": 3,
+      "acceptance": "the outcome of a rejection under Request review and asks-for-review is recorded on both surfaces",
+      "milestone": false
+    },
+    {
+      "id": "t-1-5-1",
+      "description": "Re-verification buffer (D-07): at most two batches that re-run only the probes whose mechanisms the release notes name when an engine reading changes during Phase 3; a third change goes to the owner at t-1-5-4",
+      "depends_on": [
+        "t-1-4-3"
+      ],
+      "wbs_id": "1.5.1",
+      "deliverable": "Re-run records, or a note that the buffer was unused",
+      "owner": "owner",
+      "estimate_hours": 12,
+      "estimate_basis": "judgment; two batches of about six probe-surface pairs at about 1 h each",
+      "duration_days": 3,
+      "phase": 3,
+      "acceptance": "each batch names the two readings and the probes it re-ran, or the buffer is recorded unused",
+      "milestone": false
+    },
+    {
+      "id": "t-1-5-2",
+      "description": "Evidence consolidation: promote observed bindings to ENFORCED, list each NOT BLOCKING verdict for the owner, record the open items observed in Phase 3 (OI-23 from OB-CC-13, OI-28 from OB-CC-12, OI-12 for the owner), and revise the profiles Phase 3 columns; list for the owner the Phase 3 targets with no probe (CTL-13, CTL-17, CTL-21) and move the CTL-20 target to Phase 4",
+      "depends_on": [
+        "t-1-5-1"
+      ],
+      "wbs_id": "1.5.2",
+      "deliverable": "Revised profiles, an evidence index, and the escalation list for the owner",
+      "owner": "planner",
+      "estimate_hours": 16,
+      "estimate_basis": "judgment; analogue: the Phase 2 W2 register update (11 sources, 24 claims) took one planner session; here 18 probes and 6 open items",
+      "duration_days": 4,
+      "phase": 3,
+      "acceptance": "every probe record maps to one binding row, and no binding is ENFORCED without an observed block",
+      "milestone": false
+    },
+    {
+      "id": "t-1-5-3",
+      "description": "Adversarial verification of the probe records against the evidence files and the revised profiles",
+      "depends_on": [
+        "t-1-5-2"
+      ],
+      "wbs_id": "1.5.3",
+      "deliverable": "Audit report with findings by severity",
+      "owner": "auditor",
+      "estimate_hours": 8,
+      "estimate_basis": "judgment; analogue: one Phase 1 W4 opus audit pass over a file set",
+      "duration_days": 2,
+      "phase": 3,
+      "acceptance": "no CRITICAL or HIGH finding open, or each one carried to the owner at t-1-5-4",
+      "milestone": false
+    },
+    {
+      "id": "t-1-5-4",
+      "description": "Phase 3 exit gate: the owner decides each NOT BLOCKING verdict (accept the residual risk or ask for a control), any surface still below the floor, and any third engine change, and closes Phase 3",
+      "depends_on": [
+        "t-1-5-3"
+      ],
+      "wbs_id": "1.5.4",
+      "deliverable": "Owner decisions recorded in the plan-proposal log",
+      "owner": "owner",
+      "estimate_hours": 8,
+      "estimate_basis": "judgment; a gate review plus one decision per escalation; the escalation count is the main variance",
+      "duration_days": 2,
+      "phase": 3,
+      "acceptance": "every native mechanism the profiles bind for Phase 3 has a record on the readings of this phase, which stand per D-07, or an owner decision; every NOT BLOCKING verdict has an owner decision",
+      "milestone": true,
+      "requires_approval": true
+    },
+    {
+      "id": "t-2-1-1",
+      "description": "Phase 4 manifest: the five builds with their test ids, the build order of design-toolchain.md section 8, the files each build writes (tool data in scripts/harness/), the deletion that needs the owner order, and a gate checklist for the owner",
+      "depends_on": [
+        "t-1-5-4"
+      ],
+      "wbs_id": "2.1.1",
+      "deliverable": "Phase 4 build manifest",
+      "owner": "planner",
+      "estimate_hours": 8,
+      "estimate_basis": "judgment; the build order and test ids exist in design-toolchain.md sections 2 to 8, so the work is scoping",
+      "duration_days": 2,
+      "phase": 4,
+      "acceptance": "each build lists its test ids and exact paths, and the deletion of .gemini/compiled_subagents.json is named for the owner order",
+      "milestone": false
+    },
+    {
+      "id": "t-2-1-2",
+      "description": "Phase 4 human gate: the owner answers the checklist and approves, edits or rejects the build manifest before any tool file is written",
+      "depends_on": [
+        "t-2-1-1"
+      ],
+      "wbs_id": "2.1.2",
+      "deliverable": "Owner decision recorded in the plan-proposal log",
+      "owner": "owner",
+      "estimate_hours": 8,
+      "estimate_basis": "judgment; a gate review of a manifest that transcribes an audited design",
+      "duration_days": 2,
+      "phase": 4,
+      "acceptance": "every checklist item is answered, and the decision precedes the first tool file",
+      "milestone": true,
+      "requires_approval": true
+    },
+    {
+      "id": "t-2-2-1",
+      "description": "schema_lite.py, contract_check.py, the contract schemas in scripts/harness/ and tests/fixtures/contracts/ with tests TK-01 to TK-08",
+      "depends_on": [
+        "t-2-1-2"
+      ],
+      "wbs_id": "2.2.1",
+      "deliverable": "Two scripts, the schemas, the fixtures and a unittest module",
+      "owner": "builder",
+      "estimate_hours": 32,
+      "estimate_basis": "judgment; analogue: script_contract_linter.py and its 171-line test module landed on one commit day (git log 2026-09-20); here eight test ids, seven schemas and a fixture tree",
+      "duration_days": 7,
+      "phase": 4,
+      "acceptance": "TK-01 to TK-08 pass; seven valid samples pass and mutated ones fail with their path; lint-schemas passes",
+      "milestone": false
+    },
+    {
+      "id": "t-2-2-2",
+      "description": "agent_compiler.py v2: the bounded-frontmatter parser (D-25), both emitters and compile-report.json, scoped to agents that have a canonical source, with tests TA-01 to TA-12",
+      "depends_on": [
+        "t-2-2-1"
+      ],
+      "wbs_id": "2.2.2",
+      "deliverable": "agent_compiler.py v2 and its unittest module",
+      "owner": "builder",
+      "estimate_hours": 40,
+      "estimate_basis": "judgment; analogue: agent_compiler.py v1 landed on one commit day (git log 2026-09-20); v2 adds a parser, a second emitter and eleven test ids",
+      "duration_days": 8,
+      "phase": 4,
+      "acceptance": "TA-01 to TA-12 pass; the nine Al-Tiket agents compile for both harnesses into a scratch directory; --check is clean; the JSON catalog path is gone",
+      "milestone": false
+    },
+    {
+      "id": "t-2-2-3",
+      "description": "harness_parity_check.py rules P1 to P11 over the declared canonical sources, with tests TP-01 to TP-10, shipped with the deletion of .gemini/compiled_subagents.json on the owner explicit order",
+      "depends_on": [
+        "t-2-2-2"
+      ],
+      "wbs_id": "2.2.3",
+      "deliverable": "harness_parity_check.py, its unittest module, and the deliberate-defect fixtures",
+      "owner": "builder",
+      "estimate_hours": 28,
+      "estimate_basis": "judgment; eleven rules and nine test ids over the compiler output, plus one fixture per deliberate defect",
+      "duration_days": 6,
+      "phase": 4,
+      "acceptance": "TP-01 to TP-10 pass; each deliberate defect fails the rule it targets; the five hand-written hub agents stay outside the check",
+      "milestone": false,
+      "requires_approval": true
+    },
+    {
+      "id": "t-2-2-4",
+      "description": "engine_preflight.py, a session-start check the person runs against version-floors.json and the R4 readings, reporting engines below the floor or predating the key, with tests TE-01 to TE-09 on fixture readings",
+      "depends_on": [
+        "t-2-2-3"
+      ],
+      "wbs_id": "2.2.4",
+      "deliverable": "engine_preflight.py and its unittest module",
+      "owner": "builder",
+      "estimate_hours": 16,
+      "estimate_basis": "judgment; a small reader of version-floors.json and the engine readings, with eight test ids",
+      "duration_days": 4,
+      "phase": 4,
+      "acceptance": "TE-01 to TE-09 pass on fixture readings, independent of the engines installed at test time",
+      "milestone": false
+    },
+    {
+      "id": "t-2-2-5",
+      "description": "Skill registration for both harnesses (OI-16) and the skills value format (OI-14), with parity rule P7 checking only the skills the compiled agents declare, and the test suite run on the oldest supported interpreter (OI-21)",
+      "depends_on": [
+        "t-2-2-4"
+      ],
+      "wbs_id": "2.2.5",
+      "deliverable": "The registration step, the P7 scope and a Python 3.8 test run",
+      "owner": "builder",
+      "estimate_hours": 12,
+      "estimate_basis": "judgment; a registration step in the compiler, one parity rule, and one test run",
+      "duration_days": 3,
+      "phase": 4,
+      "acceptance": "each declared skill is discoverable on both harnesses in the scratch pilot, and the suite passes on Python 3.8",
+      "milestone": false
+    },
+    {
+      "id": "t-2-3-1",
+      "description": "Adversarial review of the four tools against their test ids and the script contract C1 to C8",
+      "depends_on": [
+        "t-2-2-5"
+      ],
+      "wbs_id": "2.3.1",
+      "deliverable": "Audit report with findings by severity",
+      "owner": "auditor",
+      "estimate_hours": 12,
+      "estimate_basis": "judgment; analogue: the Phase 1 W4 opus audits; four tools in one pass",
+      "duration_days": 3,
+      "phase": 4,
+      "acceptance": "every finding carries a failure scenario and a file and line",
+      "milestone": false
+    },
+    {
+      "id": "t-2-3-2",
+      "description": "Correction passes on the review findings, at most two per file, then the full unittest suite and validate_repo.py",
+      "depends_on": [
+        "t-2-3-1"
+      ],
+      "wbs_id": "2.3.2",
+      "deliverable": "Corrected tools and a green validate_repo.py run",
+      "owner": "builder",
+      "estimate_hours": 16,
+      "estimate_basis": "judgment; at most two correction passes per file, the rule of Phases 1 and 2",
+      "duration_days": 4,
+      "phase": 4,
+      "acceptance": "no CRITICAL or HIGH finding open; validate_repo.py and python -m unittest discover -s tests are green",
+      "milestone": false
+    },
+    {
+      "id": "t-2-4-1",
+      "description": "Pilot manifest for ecosystems/_local/al-tiket: the P-DEPLOY scope (sessions on the dev machine, agent registration, policy install), a restore-tested backup as the rollback point, the incident procedure for a crossed red line (stop, preserve the evidence, restore from the backup), the six priority rows, and a gate checklist",
+      "depends_on": [
+        "t-2-3-2"
+      ],
+      "wbs_id": "2.4.1",
+      "deliverable": "Product-plane pilot manifest",
+      "owner": "planner",
+      "estimate_hours": 10,
+      "estimate_basis": "judgment; analogue: the Al-Tiket engagement 2 manifest, scoped down to P-DEPLOY",
+      "duration_days": 2,
+      "phase": 4,
+      "acceptance": "the manifest names every file the pilot writes and the backup that restores it, and the backup restores once to a scratch location",
+      "milestone": false
+    },
+    {
+      "id": "t-2-4-2",
+      "description": "Pilot human gate: the owner answers the checklist, approves the product-plane manifest and installs the Al-Tiket harness policy",
+      "depends_on": [
+        "t-2-4-1"
+      ],
+      "wbs_id": "2.4.2",
+      "deliverable": "Owner decision and the installed policy",
+      "owner": "owner",
+      "estimate_hours": 8,
+      "estimate_basis": "judgment; a gate review plus the policy install",
+      "duration_days": 2,
+      "phase": 4,
+      "acceptance": "every checklist item is answered, and the decision precedes any write in ecosystems/_local/al-tiket",
+      "milestone": true,
+      "requires_approval": true
+    },
+    {
+      "id": "t-2-4-3",
+      "description": "Compile, register and deploy the nine Al-Tiket agents on both harnesses, with parity and preflight green on the pilot",
+      "depends_on": [
+        "t-2-4-2"
+      ],
+      "wbs_id": "2.4.3",
+      "deliverable": "The generated pair for the nine agents and the compile report",
+      "owner": "builder",
+      "estimate_hours": 16,
+      "estimate_basis": "judgment; the compiler and the parity check exist by then; nine agents on two harnesses",
+      "duration_days": 4,
+      "phase": 4,
+      "acceptance": "harness_parity_check.py and engine_preflight.py exit 0 on the pilot, and the compiled .agents/agents/ files load on Antigravity (CTL-20)",
+      "milestone": false
+    },
+    {
+      "id": "t-2-4-4",
+      "description": "Pilot sessions: the agent set on Claude Code alone, on Antigravity alone, and in the default split (Antigravity implements, Claude Code audits)",
+      "depends_on": [
+        "t-2-4-3"
+      ],
+      "wbs_id": "2.4.4",
+      "deliverable": "Session transcripts and a pilot observation log",
+      "owner": "owner",
+      "estimate_hours": 20,
+      "estimate_basis": "judgment; three session configurations, each run long enough to reach the gates of the nine agents",
+      "duration_days": 4,
+      "phase": 4,
+      "acceptance": "each configuration completes one gated task end to end, or its failure is recorded with evidence",
+      "milestone": false
+    },
+    {
+      "id": "t-2-4-5",
+      "description": "Re-assess TC-SEC-01, TC-SEC-06, TC-TOP-05, TC-SM-02, TC-SM-03 and TC-SM-08 on evidence, close P-DEPLOY, and write the pilot handoff report (the Phase 4 exit)",
+      "depends_on": [
+        "t-2-4-4"
+      ],
+      "wbs_id": "2.4.5",
+      "deliverable": "Re-assessed rows and the pilot handoff report",
+      "owner": "planner",
+      "estimate_hours": 12,
+      "estimate_basis": "judgment; six rows re-assessed against recorded evidence, plus the handoff",
+      "duration_days": 3,
+      "phase": 4,
+      "acceptance": "each of the six rows cites its evidence and P-DEPLOY is closed; if it cannot close, the Phase 4 exit fails and goes to the owner at t-3-1-2",
+      "milestone": true
+    },
+    {
+      "id": "t-3-1-1",
+      "description": "Phase 5 manifest: the gate extension, the currency check, the text to promote, the agent templates, the navigation-map change, and a gate checklist for the owner",
+      "depends_on": [
+        "t-2-4-5"
+      ],
+      "wbs_id": "3.1.1",
+      "deliverable": "Phase 5 adoption manifest",
+      "owner": "planner",
+      "estimate_hours": 8,
+      "estimate_basis": "judgment; the components and their acceptance tests exist in design-toolchain.md section 8",
+      "duration_days": 2,
+      "phase": 5,
+      "acceptance": "every promoted file and every gate change is listed with its acceptance test",
+      "milestone": false
+    },
+    {
+      "id": "t-3-1-2",
+      "description": "Phase 5 human gate: the owner accepts the pilot handoff (the Phase 4 exit) and approves the adoption manifest before validate_repo.py changes or any file is written under standards/",
+      "depends_on": [
+        "t-3-1-1"
+      ],
+      "wbs_id": "3.1.2",
+      "deliverable": "Owner decision recorded in the plan-proposal log",
+      "owner": "owner",
+      "estimate_hours": 8,
+      "estimate_basis": "judgment; a gate review",
+      "duration_days": 2,
+      "phase": 5,
+      "acceptance": "every checklist item is answered, and the decision precedes the first change to validate_repo.py and the first file under standards/",
+      "milestone": true,
+      "requires_approval": true
+    },
+    {
+      "id": "t-3-2-1",
+      "description": "validate_repo.py extension with check_harness_parity() and check_contracts() over the declared canonical sources, and one injected defect per class on a scratch copy; the parity check fails when it checks no agent, and CI runs it on a committed fixture set of declared sources",
+      "depends_on": [
+        "t-3-1-2"
+      ],
+      "wbs_id": "3.2.1",
+      "deliverable": "Extended validate_repo.py and the defect-injection test",
+      "owner": "builder",
+      "estimate_hours": 16,
+      "estimate_basis": "judgment; two check functions in an existing gate script, plus three scratch-copy defects",
+      "duration_days": 4,
+      "phase": 5,
+      "acceptance": "a drifted output, a malformed schema and a contract that fails its sample each turn the gate red; a run over zero agents fails",
+      "milestone": false
+    },
+    {
+      "id": "t-3-2-2",
+      "description": "Verification that each injected defect turns the gate red and the pristine tree stays green, and that CI runs gate 4 (OI-33)",
+      "depends_on": [
+        "t-3-2-1"
+      ],
+      "wbs_id": "3.2.2",
+      "deliverable": "Verification record",
+      "owner": "auditor",
+      "estimate_hours": 8,
+      "estimate_basis": "judgment; three injected defects and one CI workflow read",
+      "duration_days": 2,
+      "phase": 5,
+      "acceptance": "the pristine tree is green and each defect class is red, with the run output saved",
+      "milestone": false
+    },
+    {
+      "id": "t-3-2-3",
+      "description": "Currency check before promotion (D-07): compare every surface R4 reading with each profile verified ceiling, and re-run the probes whose mechanisms changed since Phase 3; at most one re-run batch, then the owner decides at t-3-3-4",
+      "depends_on": [
+        "t-3-2-2"
+      ],
+      "wbs_id": "3.2.3",
+      "deliverable": "Currency record and any re-run records",
+      "owner": "owner",
+      "estimate_hours": 12,
+      "estimate_basis": "judgment; one R4 reading per surface and the re-runs of the changed mechanisms",
+      "duration_days": 3,
+      "phase": 5,
+      "acceptance": "every ENFORCED cell to be promoted rests on a record whose engine reading is current or re-verified",
+      "milestone": false
+    },
+    {
+      "id": "t-3-3-1",
+      "description": "Standard text in standards/harness-native-standard/ (core, two profiles, gate checklists, the maintenance procedure that re-verifies on engine updates, and the incident procedure for a crossed red line), agent templates, and the CLAUDE.md navigation map",
+      "depends_on": [
+        "t-3-2-3"
+      ],
+      "wbs_id": "3.3.1",
+      "deliverable": "The promoted standard, the templates and the navigation-map entry",
+      "owner": "planner",
+      "estimate_hours": 24,
+      "estimate_basis": "judgment; the content exists in the Phase 2 design files and the Phase 3 records, so the work is consolidation and templates",
+      "duration_days": 5,
+      "phase": 5,
+      "acceptance": "validate_repo.py examines the promoted files and the navigation map lists them",
+      "milestone": false
+    },
+    {
+      "id": "t-3-3-2",
+      "description": "Compliance review before release: vendor license and terms for the documented uses (claude -p runs, the Antigravity AI Pro plan), and vendor quotations reduced to paraphrase",
+      "depends_on": [
+        "t-3-3-1"
+      ],
+      "wbs_id": "3.3.2",
+      "deliverable": "Compliance note with each use mapped to the terms that allow it",
+      "owner": "auditor",
+      "estimate_hours": 8,
+      "estimate_basis": "judgment; two vendors' terms pages and a quotation sweep of the promoted files",
+      "duration_days": 2,
+      "phase": 5,
+      "acceptance": "every documented use cites a terms clause, and no promoted file reproduces vendor text beyond a short attributed quote",
+      "milestone": false
+    },
+    {
+      "id": "t-3-3-3",
+      "description": "Adversarial review of the promoted standard against the Phase 3 records and the pilot evidence",
+      "depends_on": [
+        "t-3-3-2"
+      ],
+      "wbs_id": "3.3.3",
+      "deliverable": "Audit report with findings by severity",
+      "owner": "auditor",
+      "estimate_hours": 12,
+      "estimate_basis": "judgment; analogue: the Phase 1 W4 opus audits",
+      "duration_days": 3,
+      "phase": 5,
+      "acceptance": "no CRITICAL or HIGH finding open at the release gate",
+      "milestone": false
+    },
+    {
+      "id": "t-3-3-4",
+      "description": "Release gate and handoff: the owner approves the promoted standard before it is committed (no commit or push of standards/ before this gate) and receives the knowledge-transfer note",
+      "depends_on": [
+        "t-3-3-3"
+      ],
+      "wbs_id": "3.3.4",
+      "deliverable": "Owner decision and the handoff note",
+      "owner": "owner",
+      "estimate_hours": 8,
+      "estimate_basis": "judgment; the final gate review and the handoff note",
+      "duration_days": 2,
+      "phase": 5,
+      "acceptance": "the decision precedes any commit of the promoted files, and the handoff note lists every open residual risk with its owner",
+      "milestone": true,
+      "requires_approval": true
+    }
+  ],
+  "scheduling_rule": "one working day = 5 attended hours (25 h/week, D-11); duration_days = ceil(estimate_hours / 5); tasks chained because the owner is the only person and runs every agent session (D-21: a person at every gate)"
+}

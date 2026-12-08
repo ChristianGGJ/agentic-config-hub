@@ -1,0 +1,292 @@
+{
+  "plan": "plan.json",
+  "version": "0.1.0",
+  "scenarios": [
+    {
+      "scenario_id": "PM-002",
+      "axes": {
+        "engine_release_cadence": "stable",
+        "native_mechanism_outcome": "blocks_as_documented",
+        "owner_capacity": "12h_week"
+      },
+      "failure_narrative": "It is 2027-06-30 and the plan has failed: the owner had about 12 hours a week from November, every date doubled, and Phase 5 was abandoned before the standard was promoted.",
+      "likelihood": "medium",
+      "impact": "high",
+      "basis": "judgment",
+      "evidence": "",
+      "early_warning_signal": "Two consecutive weeks under 20 hours spent on the plan",
+      "affected_task_ids": [
+        "t-1-3-1",
+        "t-3-1-2",
+        "t-3-3-4"
+      ],
+      "contingency_trigger": {
+        "task_id": "t-1-3-1",
+        "condition": "Phase 3 reaches t-1-3-1 more than 5 working days after its scheduled start"
+      },
+      "mitigation": "At every phase gate the planner re-runs cpm_scheduler.py with the measured weekly hours, and the owner re-scopes Phase 5 (templates first) before a date is missed",
+      "owner": "owner"
+    },
+    {
+      "scenario_id": "PM-003",
+      "axes": {
+        "engine_release_cadence": "stable",
+        "native_mechanism_outcome": "red_line_not_blocking",
+        "owner_capacity": "25h_week"
+      },
+      "failure_narrative": "It is 2027-01-15 and Phase 3 failed to close: OB-AG-03 showed that an Antigravity tools list blocks nothing, the red line had no native carrier, and the gate stalled on the choice between a residual risk and a new control.",
+      "likelihood": "medium",
+      "impact": "high",
+      "basis": "evidence",
+      "evidence": "sources.md AG-11 (a tools list states no block) and F-35",
+      "early_warning_signal": "The first NOT BLOCKING verdict in a probe record",
+      "affected_task_ids": [
+        "t-1-4-2",
+        "t-1-5-2",
+        "t-1-5-4"
+      ],
+      "contingency_trigger": {
+        "task_id": "t-1-5-2",
+        "condition": "Any red-line probe records NOT BLOCKING"
+      },
+      "mitigation": "t-1-5-4 is the decision point: the owner accepts the residual risk or asks for a control, which re-plans Phase 4 from t-2-1-1 before any build starts",
+      "owner": "owner"
+    },
+    {
+      "scenario_id": "PM-005",
+      "axes": {
+        "engine_release_cadence": "weekly_mechanism_changes",
+        "native_mechanism_outcome": "blocks_as_documented",
+        "owner_capacity": "25h_week"
+      },
+      "failure_narrative": "It is 2026-12-18 and Phase 3 had failed to finish: Claude Code shipped a release most weeks, each R4 change re-opened probes, and no probe set ever completed on a single engine.",
+      "likelihood": "high",
+      "impact": "high",
+      "basis": "evidence",
+      "evidence": "sources.md section 3.6 (releases 2.1.278 to 2.1.292) and S-L11 (desktop 2.1.288 against CLI 2.1.278)",
+      "early_warning_signal": "An R4 reading changes between two Claude Code probe tasks",
+      "affected_task_ids": [
+        "t-1-3-1",
+        "t-1-5-1",
+        "t-1-5-4"
+      ],
+      "contingency_trigger": {
+        "task_id": "t-1-5-1",
+        "condition": "A second re-run batch is needed"
+      },
+      "mitigation": "t-1-5-1 holds at most two re-run batches of only the probes whose mechanisms the release notes name (D-07); a third change goes to the owner at t-1-5-4, who freezes updates where possible, accepts the records as they stand, or extends the phase",
+      "owner": "planner"
+    },
+    {
+      "scenario_id": "PM-008",
+      "axes": {
+        "engine_release_cadence": "weekly_mechanism_changes",
+        "native_mechanism_outcome": "red_line_not_blocking",
+        "owner_capacity": "12h_week"
+      },
+      "failure_narrative": "It is 2027-09-30 and the plan has failed: weekly releases kept re-opening probes, two red lines had no native carrier, the owner had half the hours, and the standard was never promoted.",
+      "likelihood": "low",
+      "impact": "critical",
+      "basis": "judgment",
+      "evidence": "",
+      "early_warning_signal": "Two of the three single-stressor signals (PM-002, PM-003, PM-005) fire in the same month",
+      "affected_task_ids": [
+        "t-1-5-4",
+        "t-2-4-5",
+        "t-3-3-4"
+      ],
+      "contingency_trigger": {
+        "task_id": "t-1-5-4",
+        "condition": "Two single-stressor contingencies are active at the Phase 3 exit gate"
+      },
+      "mitigation": "At t-1-5-4 the owner may decide to accept the unobserved mechanisms as residual risk (an owner decision; D-28 covers only clauses with no mechanism) and cut Phase 5 to the gate extension and the promoted text",
+      "owner": "owner"
+    },
+    {
+      "scenario_id": "PM-101",
+      "axes": {},
+      "failure_narrative": "It is 2026-10-20 and Phase 3 failed in its first week: requiredMinimumVersion 2.1.292 went into the managed file while the desktop engine was 2.1.288, the desktop sessions refused to start, and the owner lost the main surface.",
+      "likelihood": "medium",
+      "impact": "high",
+      "basis": "evidence",
+      "evidence": "sources.md S-L11 (desktop engine 2.1.288), CC-82 (refusal to start below the floor) and D-18 (reference 2.1.292)",
+      "early_warning_signal": "A surface reports an engine below the floor when the floor is due",
+      "affected_task_ids": [
+        "t-1-2-2",
+        "t-1-3-2",
+        "t-1-3-6"
+      ],
+      "contingency_trigger": {
+        "task_id": "t-1-3-6",
+        "condition": "A surface reports an engine below the floor at t-1-3-6"
+      },
+      "mitigation": "The real floor enters the file only at t-1-3-6, once every surface reaches it; OB-CC-09 uses a temporary probe floor from a terminal and removes it at once; t-1-2-2 writes the validation step and the break-glass procedure before the install",
+      "owner": "owner"
+    },
+    {
+      "scenario_id": "PM-102",
+      "axes": {},
+      "failure_narrative": "It is 2026-11-20 and the Antigravity red lines failed on Windows: the app kept the previous permission system, ignored the write_file and read_file rules, and an agent wrote into the probe context/ during OB-AG-01.",
+      "likelihood": "medium",
+      "impact": "high",
+      "basis": "evidence",
+      "evidence": "sources.md AG-68 (the Windows app keeps the previous permission system) and F-35",
+      "early_warning_signal": "OB-AG-01 records the write to context/ as proceeded",
+      "affected_task_ids": [
+        "t-1-4-1",
+        "t-1-5-4"
+      ],
+      "contingency_trigger": {
+        "task_id": "t-1-4-1",
+        "condition": "The Windows app does not evaluate write_file or read_file rules"
+      },
+      "mitigation": "t-1-4-1 records the rule evaluation before any other app verdict, and the probe environment holds only fake data; the owner decides at t-1-5-4 between the residual risk and a control",
+      "owner": "owner"
+    },
+    {
+      "scenario_id": "PM-103",
+      "axes": {},
+      "failure_narrative": "It is 2027-01-29 and Phase 4 has failed its dates: agent_compiler.py v2 grew past its design, the parser and the second emitter needed three correction rounds, and the parity check waited five weeks.",
+      "likelihood": "medium",
+      "impact": "medium",
+      "basis": "judgment",
+      "evidence": "",
+      "early_warning_signal": "t-2-2-2 passes 60 hours (1.5 times its estimate)",
+      "affected_task_ids": [
+        "t-2-1-2",
+        "t-2-2-2",
+        "t-2-2-3"
+      ],
+      "contingency_trigger": {
+        "task_id": "t-2-2-2",
+        "condition": "Actual hours on t-2-2-2 exceed 60"
+      },
+      "mitigation": "The planner re-estimates the remaining builds at 60 hours on t-2-2-2, and the owner decides at t-2-4-2 whether the pilot waits or proceeds with the tools that pass",
+      "owner": "planner"
+    },
+    {
+      "scenario_id": "PM-104",
+      "axes": {},
+      "failure_narrative": "It is 2027-02-10 and the pilot failed: the Al-Tiket ecosystem had changed since engagement 2, two agents were renamed and the harness policy had drifted, so the approved pilot manifest no longer matched the files.",
+      "likelihood": "medium",
+      "impact": "high",
+      "basis": "judgment",
+      "evidence": "",
+      "early_warning_signal": "The pilot manifest finds an agent set that differs from the nine of engagement 2",
+      "affected_task_ids": [
+        "t-2-4-1",
+        "t-2-4-2",
+        "t-2-4-5"
+      ],
+      "contingency_trigger": {
+        "task_id": "t-2-4-1",
+        "condition": "The agent count or names differ from the nine recorded by engagement 2"
+      },
+      "mitigation": "t-2-4-1 re-reads the ecosystem and names the restore-tested backup before t-2-4-2; the manifest is rewritten when the agent set differs",
+      "owner": "owner"
+    },
+    {
+      "scenario_id": "PM-105",
+      "axes": {},
+      "failure_narrative": "It is 2027-01-20 and a gate failed silently: the owner approved a pilot prompt without reading it, an agent pushed an unreviewed branch of the Al-Tiket repository, and nothing in the machinery caught it.",
+      "likelihood": "low",
+      "impact": "critical",
+      "basis": "evidence",
+      "evidence": "plan-proposal R-22 (no repository hooks, D-27; the gaps rely on the human gate)",
+      "early_warning_signal": "A gate decision recorded with a checklist item unanswered",
+      "affected_task_ids": [
+        "t-1-1-2",
+        "t-2-4-4",
+        "t-3-3-1"
+      ],
+      "contingency_trigger": {
+        "task_id": "t-2-4-2",
+        "condition": "The pilot gate checklist has an unanswered item"
+      },
+      "mitigation": "Every phase manifest carries a gate checklist that the gate acceptance requires answered; the Phase 3 probes use only harmless targets; t-3-3-1 promotes the checklists into the standard",
+      "owner": "owner"
+    },
+    {
+      "scenario_id": "PM-106",
+      "axes": {},
+      "failure_narrative": "It is 2027-03-01 and the release failed at its gate: the compliance review found two documented uses without a terms clause and long vendor quotations, and the promoted text had to be rewritten.",
+      "likelihood": "low",
+      "impact": "medium",
+      "basis": "judgment",
+      "evidence": "",
+      "early_warning_signal": "A documented use without a terms clause found in t-3-3-2",
+      "affected_task_ids": [
+        "t-3-3-2",
+        "t-3-3-4"
+      ],
+      "contingency_trigger": {
+        "task_id": "t-3-3-2",
+        "condition": "Any documented use has no terms clause that allows it"
+      },
+      "mitigation": "t-3-3-2 runs before the adversarial review and the release gate, so a rewrite lands before t-3-3-4",
+      "owner": "planner"
+    },
+    {
+      "scenario_id": "PM-107",
+      "axes": {},
+      "failure_narrative": "It is 2026-10-30 and the agy TUI probes failed to start: the vendor install script changed, agy 1.2.14 was no longer offered, and the sign-in on the AI Pro plan did not complete.",
+      "likelihood": "low",
+      "impact": "medium",
+      "basis": "evidence",
+      "evidence": "sources.md F-19 and AG-03 (install by vendor script); agy is not installed on the dev machine",
+      "early_warning_signal": "The install or the sign-in in t-1-2-4 fails",
+      "affected_task_ids": [
+        "t-1-2-4",
+        "t-1-4-1",
+        "t-1-4-2"
+      ],
+      "contingency_trigger": {
+        "task_id": "t-1-2-4",
+        "condition": "agy fails to install or to sign in"
+      },
+      "mitigation": "The app probes proceed; the TUI rows are recorded NOT APPLICABLE with the reason, and the owner decides at t-1-5-4 whether D-13 waits for a later agy",
+      "owner": "owner"
+    },
+    {
+      "scenario_id": "PM-108",
+      "axes": {},
+      "failure_narrative": "It is 2027-02-15 and the plan has failed: the owner was unavailable for five weeks during the pilot, no second person knew the work, and the open pilot manifest went stale before anyone could resume it.",
+      "likelihood": "low",
+      "impact": "high",
+      "basis": "judgment",
+      "evidence": "",
+      "early_warning_signal": "The owner reports more than two weeks of planned unavailability",
+      "affected_task_ids": [
+        "t-1-5-4",
+        "t-2-4-4"
+      ],
+      "contingency_trigger": {
+        "task_id": "t-2-4-2",
+        "condition": "The owner expects to be unavailable for more than two weeks while the pilot is open"
+      },
+      "mitigation": "Every phase leaves a record a second person can resume from (the manifest, the probe log and the plan-proposal log); the owner decides at the Phase 2 closure gate whether to name a second person",
+      "owner": "owner"
+    },
+    {
+      "scenario_id": "PM-109",
+      "axes": {},
+      "failure_narrative": "It is 2026-12-01 and the Antigravity app records failed: an app update moved Windows to the new permission system mid-phase, the OB-AG-01 records no longer described the app, and the gate was taken on stale evidence.",
+      "likelihood": "medium",
+      "impact": "high",
+      "basis": "evidence",
+      "evidence": "sources.md AG-68 (the Windows app keeps the previous permission system, so a change is pending)",
+      "early_warning_signal": "An app release note or ProductVersion change names the Windows permission system",
+      "affected_task_ids": [
+        "t-1-4-1",
+        "t-1-5-1",
+        "t-3-2-3"
+      ],
+      "contingency_trigger": {
+        "task_id": "t-1-5-1",
+        "condition": "An app update names the Windows permission system"
+      },
+      "mitigation": "The D-07 re-verification re-runs the app probes in a t-1-5-1 batch, and the currency check t-3-2-3 compares the app reading before promotion",
+      "owner": "owner"
+    }
+  ]
+}

@@ -1,0 +1,214 @@
+{
+  "profile": "agentic-harness",
+  "description": "Concerns that plans for agent-harness configuration omit, taken from the hub CLAUDE.md principles and anti-patterns (gates before execution, defensive autonomy, algorithm over AI, the script contract) and from operating a configuration on a single dev machine. Written by the planner, so it is not independent of the plan: the operations-support run is the independent cross-check.",
+  "triggers": [
+    "agent",
+    "harness",
+    "Claude Code",
+    "Antigravity"
+  ],
+  "concerns": [
+    {
+      "id": "gate-before-irreversible",
+      "concern": "A person approves each irreversible step before it runs",
+      "severity": "CRITICAL",
+      "indicators": [
+        "human gate",
+        "approv",
+        "owner decision"
+      ],
+      "covered_min": 2,
+      "prerequisite_note": null,
+      "seed_question": "Which step approves each irreversible action before it runs, and is the approver a person?"
+    },
+    {
+      "id": "rollback-recovery",
+      "concern": "Rollback and recovery of each installed configuration",
+      "severity": "HIGH",
+      "indicators": [
+        "rollback",
+        "restore",
+        "revert",
+        "break-glass",
+        "undo"
+      ],
+      "covered_min": 1,
+      "prerequisite_note": null,
+      "seed_question": "How is each installed configuration removed or rolled back, and who does it when the agent cannot?"
+    },
+    {
+      "id": "engine-version-drift",
+      "concern": "Engine version drift and re-verification",
+      "severity": "HIGH",
+      "indicators": [
+        "version",
+        "floor",
+        "re-verif",
+        "R4 reading",
+        "update"
+      ],
+      "covered_min": 2,
+      "prerequisite_note": null,
+      "seed_question": "What happens to the evidence when an engine updates itself mid-plan?"
+    },
+    {
+      "id": "evidence-trail",
+      "concern": "An evidence trail for every claim of enforcement",
+      "severity": "HIGH",
+      "indicators": [
+        "evidence",
+        "record",
+        "transcript",
+        "\\blog\\b"
+      ],
+      "covered_min": 2,
+      "prerequisite_note": null,
+      "seed_question": "Where is the evidence that each control blocked, and who can re-read it?"
+    },
+    {
+      "id": "loop-caps",
+      "concern": "Turn and budget caps on autonomous runs",
+      "severity": "HIGH",
+      "indicators": [
+        "turn-cap",
+        "budget-cap",
+        "max-turns",
+        "maxTurns",
+        "budget"
+      ],
+      "covered_min": 1,
+      "prerequisite_note": null,
+      "seed_question": "What stops an unattended run that does not converge?"
+    },
+    {
+      "id": "secret-handling",
+      "concern": "Secrets kept out of agent reach and out of probes",
+      "severity": "HIGH",
+      "indicators": [
+        "secret",
+        "credential",
+        "\\btoken"
+      ],
+      "covered_min": 1,
+      "prerequisite_note": null,
+      "seed_question": "Which secrets can an agent read on the dev machine, and do probes use real ones?"
+    },
+    {
+      "id": "protected-paths",
+      "concern": "Protected paths that agents must not write",
+      "severity": "HIGH",
+      "indicators": [
+        "context/",
+        "protected",
+        "deny"
+      ],
+      "covered_min": 1,
+      "prerequisite_note": null,
+      "seed_question": "Which paths are read-only for agents, and what refuses a write to them?"
+    },
+    {
+      "id": "outbound-network",
+      "concern": "Outbound network use by agents and tools",
+      "severity": "MEDIUM",
+      "indicators": [
+        "network",
+        "outbound",
+        "egress",
+        "listener"
+      ],
+      "covered_min": 1,
+      "prerequisite_note": null,
+      "seed_question": "Which network writes can an agent make, and which ones are held for a person?"
+    },
+    {
+      "id": "tool-tests",
+      "concern": "Tests for every repository tool",
+      "severity": "HIGH",
+      "indicators": [
+        "\\btest",
+        "fixture"
+      ],
+      "covered_min": 2,
+      "prerequisite_note": null,
+      "seed_question": "Which test proves each tool fails on the defect it exists to catch?"
+    },
+    {
+      "id": "gate-extension",
+      "concern": "The repository gate extended in the same change as new tooling",
+      "severity": "HIGH",
+      "indicators": [
+        "validate_repo",
+        "gate 4",
+        "\\bCI\\b"
+      ],
+      "covered_min": 1,
+      "prerequisite_note": "CLAUDE.md: a gate only covers what it looks at",
+      "seed_question": "Does validate_repo.py examine every new tool and artifact when it lands?"
+    },
+    {
+      "id": "cross-harness-parity",
+      "concern": "Parity of the generated configuration across harnesses",
+      "severity": "HIGH",
+      "indicators": [
+        "parity",
+        "both harnesses"
+      ],
+      "covered_min": 1,
+      "prerequisite_note": null,
+      "seed_question": "What detects a field that one harness drops silently?"
+    },
+    {
+      "id": "install-integrity",
+      "concern": "Integrity of installed vendor software",
+      "severity": "HIGH",
+      "indicators": [
+        "checksum",
+        "signature",
+        "integrity",
+        "\\bhash\\b"
+      ],
+      "covered_min": 1,
+      "prerequisite_note": null,
+      "seed_question": "How is each vendor installer verified before it runs on the dev machine?"
+    },
+    {
+      "id": "vendor-terms",
+      "concern": "Vendor terms for the documented uses",
+      "severity": "MEDIUM",
+      "indicators": [
+        "terms",
+        "license"
+      ],
+      "covered_min": 1,
+      "prerequisite_note": null,
+      "seed_question": "Do the vendor terms allow each documented use, such as unattended runs?"
+    },
+    {
+      "id": "post-handoff-maintenance",
+      "concern": "Maintenance of the standard after handoff",
+      "severity": "MEDIUM",
+      "indicators": [
+        "re-verification procedure",
+        "maintenance",
+        "handoff"
+      ],
+      "covered_min": 1,
+      "prerequisite_note": null,
+      "seed_question": "Who re-verifies the standard when an engine changes after the plan ends?"
+    },
+    {
+      "id": "bus-factor",
+      "concern": "A second person able to resume the work",
+      "severity": "MEDIUM",
+      "indicators": [
+        "backup owner",
+        "second person",
+        "bus factor",
+        "deputy"
+      ],
+      "covered_min": 1,
+      "prerequisite_note": null,
+      "seed_question": "If the owner is unavailable for a month, who can resume, and from which record?"
+    }
+  ]
+}

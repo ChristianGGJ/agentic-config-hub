@@ -1,0 +1,27 @@
+{
+  "name": "harness-native-standards-phases-3-5-stress",
+  "plan": "plan.json",
+  "axes": [
+    {
+      "name": "engine_release_cadence",
+      "levels": [
+        "stable",
+        "weekly_mechanism_changes"
+      ]
+    },
+    {
+      "name": "native_mechanism_outcome",
+      "levels": [
+        "blocks_as_documented",
+        "red_line_not_blocking"
+      ]
+    },
+    {
+      "name": "owner_capacity",
+      "levels": [
+        "25h_week",
+        "12h_week"
+      ]
+    }
+  ]
+}

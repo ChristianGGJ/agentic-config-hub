@@ -1,0 +1,11 @@
+{
+  "register": "C:\\Users\\Chris\\Documents\\!_IA_Proyects\\Git\\agentic-config-hub\\planning\\harness-native-standards\\phase-2\\plan\\premortem-register.json",
+  "plan": "C:\\Users\\Chris\\Documents\\!_IA_Proyects\\Git\\agentic-config-hub\\planning\\harness-native-standards\\phase-2\\plan\\plan.json",
+  "scenario_count": 13,
+  "threshold": "high",
+  "strict": true,
+  "findings": [],
+  "error_count": 0,
+  "warning_count": 0,
+  "status": "PASS"
+}

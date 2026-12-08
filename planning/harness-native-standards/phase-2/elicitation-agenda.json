@@ -1,0 +1,71 @@
+{
+  "brief": "harness-native-standards phase 2 (standard design)",
+  "budget": {
+    "max_questions": 16
+  },
+  "areas": [
+    {
+      "id": "DQ-01",
+      "criticality": "CRITICAL",
+      "concern": "Native Windows and the Claude Code Bash red lines (no sandbox, Bash rules are not a boundary; F-16, F-24): require WSL2 for autonomous Claude Code sessions, accept native Windows with fail-closed hooks and a declared residual risk, or keep Bash out of the tool lists of autonomous agents",
+      "expected_questions": 1,
+      "source_status": "missing"
+    },
+    {
+      "id": "DQ-02",
+      "criticality": "CRITICAL",
+      "concern": "Host lock on the files that carry the red lines (F-23): Claude Code managed settings on this machine (allowManagedHooksOnly, allowManagedPermissionRulesOnly, disableBypassPermissionsMode), and Antigravity red-line hooks and rules kept at user level instead of the workspace",
+      "expected_questions": 1,
+      "source_status": "missing"
+    },
+    {
+      "id": "DQ-03",
+      "criticality": "CRITICAL",
+      "concern": "Which approvers count as human at a gate (F-22): only a person answering the prompt, with no PermissionRequest hook or auto classifier on gate steps, or also configured machine approvers for steps that are not red lines",
+      "expected_questions": 1,
+      "source_status": "missing"
+    },
+    {
+      "id": "DQ-04",
+      "criticality": "HIGH",
+      "concern": "Permission mode per session type: auto mode (the current default start), Manual or --restricted for implementation and autonomous sessions; plan mode is not read-only for shell commands (F-28)",
+      "expected_questions": 1,
+      "source_status": "missing"
+    },
+    {
+      "id": "DQ-05",
+      "criticality": "MEDIUM",
+      "concern": "Home of the standard when Phase 5 promotes it: standards/harness-native-standard/, a skill package, or templates/",
+      "expected_questions": 1,
+      "source_status": "missing"
+    },
+    {
+      "id": "DQ-06",
+      "criticality": "MEDIUM",
+      "concern": "Canonical agent source format for the compiler (D-10): Markdown with YAML frontmatter shared by both harnesses, or a JSON or YAML source compiled to both",
+      "expected_questions": 1,
+      "source_status": "missing"
+    },
+    {
+      "id": "DQ-07",
+      "criticality": "HIGH",
+      "concern": "Unattended agy on Windows, where the sandbox is an opt-in preview and agy is not installed or observed",
+      "expected_questions": 1,
+      "source_status": "missing"
+    },
+    {
+      "id": "DQ-08",
+      "criticality": "HIGH",
+      "concern": "How much repository hook machinery the standard carries (the ten fail-closed hooks of the toolchain draft, a few, or none) and whether plugin mods are a second layer (F-31)",
+      "expected_questions": 1,
+      "source_status": "missing"
+    },
+    {
+      "id": "DQ-09",
+      "criticality": "HIGH",
+      "concern": "The red-line acceptance bar (D-09) under the simplicity principle: observe every red line blocking, or only the native mechanisms",
+      "expected_questions": 1,
+      "source_status": "missing"
+    }
+  ]
+}

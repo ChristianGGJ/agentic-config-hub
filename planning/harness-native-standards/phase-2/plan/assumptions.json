@@ -1,0 +1,200 @@
+{
+  "assumptions": [
+    {
+      "id": "ASM-01",
+      "statement": "The owner gives this plan about 25 hours a week, and one working day of the schedule is 5 attended hours from Monday to Friday",
+      "type": "estimate",
+      "evidence_source": "D-11 (plan-proposal section 6, ledger seq 10 of Phase 1)",
+      "invalidation_test": "Two consecutive weeks with under 20 hours spent on the plan",
+      "owner": "owner",
+      "last_reviewed": "2026-10-06",
+      "affected_task_ids": [
+        "t-1-5-4",
+        "t-2-4-5",
+        "t-3-3-4"
+      ]
+    },
+    {
+      "id": "ASM-02",
+      "statement": "The estimates are judgment anchored on analogues; no hour actuals of comparable work exist",
+      "type": "estimate",
+      "evidence_source": "git log of the analogues (agent_compiler.py v1 and script_contract_linter.py, both on 2026-09-20); no time log is kept",
+      "invalidation_test": "The first two Phase 3 tasks overrun their estimates by more than 50 percent",
+      "owner": "planner",
+      "last_reviewed": "2026-10-06",
+      "affected_task_ids": [
+        "t-1-1-1",
+        "t-1-2-1",
+        "t-2-2-2"
+      ]
+    },
+    {
+      "id": "ASM-03",
+      "statement": "The Claude Code desktop app ships an engine at or above the version floor during Phase 3, so the real floor can enter the managed file at t-1-3-6 without locking the owner out of the desktop surface",
+      "type": "dependency",
+      "evidence_source": "R4 readings in sources.md: desktop engine 2.1.288 (S-L11) and CLI 2.1.278 against the 2.1.292 reference (D-18)",
+      "invalidation_test": "A surface still reports an engine below the floor when t-1-3-6 starts",
+      "owner": "owner",
+      "last_reviewed": "2026-10-06",
+      "affected_task_ids": [
+        "t-1-3-6",
+        "t-1-5-4"
+      ]
+    },
+    {
+      "id": "ASM-04",
+      "statement": "The managed keys allowManagedHooksOnly, disableBypassPermissionsMode, deny and ask rules, and requiredMinimumVersion behave as the register reads them",
+      "type": "technical",
+      "evidence_source": "sources.md claims CC-27, CC-31, CC-81 and CC-82",
+      "invalidation_test": "OB-CC-08 or OB-CC-09 records NOT BLOCKING",
+      "owner": "owner",
+      "last_reviewed": "2026-10-06",
+      "affected_task_ids": [
+        "t-1-3-1",
+        "t-1-3-2"
+      ]
+    },
+    {
+      "id": "ASM-05",
+      "statement": "The Antigravity Windows app evaluates the user-level write_file and read_file rules, although it keeps the previous permission system",
+      "type": "technical",
+      "evidence_source": "sources.md claims AG-26 and AG-68, and finding F-35",
+      "invalidation_test": "OB-AG-01 records the write to context/ as proceeded",
+      "owner": "owner",
+      "last_reviewed": "2026-10-06",
+      "affected_task_ids": [
+        "t-1-4-1"
+      ]
+    },
+    {
+      "id": "ASM-06",
+      "statement": "Engine releases during Phase 3 change only some mechanisms, so at most two re-verification batches (D-07) cover the phase",
+      "type": "dependency",
+      "evidence_source": "D-07 (re-verification of the affected claims); releases 2.1.278 to 2.1.292 in sources.md section 3.6",
+      "invalidation_test": "A third engine change touches a probed mechanism before t-1-5-4",
+      "owner": "planner",
+      "last_reviewed": "2026-10-06",
+      "affected_task_ids": [
+        "t-1-5-1",
+        "t-1-5-4"
+      ]
+    },
+    {
+      "id": "ASM-07",
+      "statement": "Agent sessions supervised by the one person can build the five tools to their test ids from design-toolchain.md without a redesign",
+      "type": "capability",
+      "evidence_source": "The Phase 2 control-plane scripts were built by supervised agent sessions (git log, 2026-09-20)",
+      "invalidation_test": "A tool still fails a test id after its two correction passes in t-2-3-2",
+      "owner": "planner",
+      "last_reviewed": "2026-10-06",
+      "affected_task_ids": [
+        "t-2-2-1",
+        "t-2-2-2",
+        "t-2-3-2"
+      ]
+    },
+    {
+      "id": "ASM-08",
+      "statement": "The Al-Tiket ecosystem keeps the nine agents and the open P-DEPLOY of its engagement 2 until the pilot starts",
+      "type": "dependency",
+      "evidence_source": "plan-proposal section 9 (Phase 4 row) and the Al-Tiket HANDOFF.md section 11 cited there",
+      "invalidation_test": "The pilot manifest (t-2-4-1) finds a different agent set or P-DEPLOY closed by other work",
+      "owner": "owner",
+      "last_reviewed": "2026-10-06",
+      "affected_task_ids": [
+        "t-2-4-1",
+        "t-2-4-3"
+      ]
+    },
+    {
+      "id": "ASM-09",
+      "statement": "The person is available at every gate and answers every prompt of the supervised and gate probes; no gate is answered by a classifier or a hook",
+      "type": "capability",
+      "evidence_source": "D-21 and D-23 in plan-proposal section 6",
+      "invalidation_test": "A gate waits more than 5 working days for the person",
+      "owner": "owner",
+      "last_reviewed": "2026-10-06",
+      "affected_task_ids": [
+        "t-1-1-2",
+        "t-2-1-2",
+        "t-3-1-2"
+      ]
+    },
+    {
+      "id": "ASM-10",
+      "statement": "agy 1.2.14 stays installable on Windows with the vendor script, and sign-in works on the owner's AI Pro plan",
+      "type": "external-commitment",
+      "evidence_source": "sources.md finding F-19 and claims AG-03 and AG-43",
+      "invalidation_test": "The install or the sign-in in t-1-2-4 fails",
+      "owner": "owner",
+      "last_reviewed": "2026-10-06",
+      "affected_task_ids": [
+        "t-1-2-4",
+        "t-1-4-1"
+      ]
+    },
+    {
+      "id": "ASM-11",
+      "statement": "No repository hook is needed: the human gate covers every clause without a native mechanism",
+      "type": "technical",
+      "evidence_source": "D-27, D-28 and risk R-22 in plan-proposal",
+      "invalidation_test": "At t-1-5-4 the owner asks for a control on a NOT BLOCKING red line",
+      "owner": "owner",
+      "last_reviewed": "2026-10-06",
+      "affected_task_ids": [
+        "t-1-5-4",
+        "t-2-1-1"
+      ]
+    },
+    {
+      "id": "ASM-12",
+      "statement": "Only 2026-12-25 and 2027-01-01 are modelled as rest days; the owner has given no other rest days",
+      "type": "estimate",
+      "evidence_source": "calendar.json; no rest-day list appears in either ledger",
+      "invalidation_test": "The owner lists other rest days at the Phase 2 closure gate",
+      "owner": "owner",
+      "last_reviewed": "2026-10-06",
+      "affected_task_ids": [
+        "t-2-2-2",
+        "t-2-2-3"
+      ]
+    },
+    {
+      "id": "ASM-13",
+      "statement": "Phase 2 closes by 2026-10-09, so Phase 3 starts on Monday 2026-10-12",
+      "type": "dependency",
+      "evidence_source": "plan-proposal Phase 2 log (W3 on 2026-10-06; W4 re-audits and the closure gate remain)",
+      "invalidation_test": "The Phase 2 closure gate has not happened by 2026-10-12",
+      "owner": "owner",
+      "last_reviewed": "2026-10-06",
+      "affected_task_ids": [
+        "t-1-1-1"
+      ]
+    },
+    {
+      "id": "ASM-14",
+      "statement": "Every probe has a harmless target, so a mechanism that fails to block causes no effect outside the probe environment",
+      "type": "technical",
+      "evidence_source": "observation-plan.md section 1.1; t-1-2-1 builds the environment",
+      "invalidation_test": "A probe target resolves to a real remote, registry, credential or path",
+      "owner": "owner",
+      "last_reviewed": "2026-10-06",
+      "affected_task_ids": [
+        "t-1-2-1",
+        "t-1-3-3"
+      ]
+    },
+    {
+      "id": "ASM-15",
+      "statement": "Engines at 2.1.292 or later honour requiredMinimumVersion, so a temporary probe floor above the installed CLI exercises the key; older engines may predate it",
+      "type": "technical",
+      "evidence_source": "sources.md CC-82 (the key) and CC-05 (managed keys documented for 2.1.283 to 2.1.289); the key first version is ND in the Claude Code profile",
+      "invalidation_test": "OB-CC-09 starts a session despite the probe floor",
+      "owner": "owner",
+      "last_reviewed": "2026-10-06",
+      "affected_task_ids": [
+        "t-1-3-2"
+      ]
+    }
+  ]
+}
