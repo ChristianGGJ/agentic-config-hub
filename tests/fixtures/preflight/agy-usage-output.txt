@@ -1,0 +1,6 @@
+flag needs an argument: -v
+Usage of agy.exe:
+  --add-dir                       Add a directory to the workspace (repeatable) (default [])
+  --agent                         Agent for the current CLI session
+  -c                              Short alias for --continue
+  --continue                      Continue the most recent conversation

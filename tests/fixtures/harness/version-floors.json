@@ -1,0 +1,43 @@
+{
+  "schema": "version-floors/1",
+  "transcribed": {"on": "2026-10-10", "by": "parity fixture", "from": ["profiles/claude-code.md", "profiles/antigravity.md"]},
+  "harnesses": {
+    "claude-code": {
+      "reference": {"version": "2.1.292", "date": "2026-10-06"},
+      "surfaces": {
+        "desktop": {"engine_floor": "2.1.292", "set_by": ["M-CC-001"]},
+        "cli-native": {"engine_floor": "2.1.292", "set_by": ["M-CC-001"]}
+      },
+      "mechanisms": [
+        {"id": "M-CC-001", "mechanism": "Reference and floor", "claims": ["D-18"], "min_version": "2.1.292", "controls": ["CTL-19"], "surfaces": ["desktop", "cli-native"]},
+        {"id": "M-CC-002", "mechanism": "Subagent maxTurns", "claims": ["CC-13"], "min_version": "2.1.246", "controls": ["CTL-04"], "surfaces": ["desktop", "cli-native"]},
+        {"id": "M-CC-003", "mechanism": "Input-redirect Read rules; tee checked against Edit rules", "claims": ["CC-54"], "min_version": "2.1.269", "note": "highest lower bound of 2.1.257 and 2.1.269", "controls": ["CTL-01", "CTL-09"], "surfaces": ["desktop", "cli-native"]},
+        {"id": "M-CC-004", "mechanism": "requiredMinimumVersion", "claims": ["CC-82", "CC-05"], "min_version": null, "note": "first version not stated", "controls": ["CTL-19"], "surfaces": ["desktop", "cli-native"]}
+      ],
+      "key_honoured_from": null,
+      "verified_ceiling": {"version": null, "observed_on": null}
+    },
+    "antigravity-app": {
+      "reference": {"version": "2.19.1", "date": "2026-09-30"},
+      "surfaces": {"app": {"engine_floor": "2.19.1", "set_by": ["M-AG-003"]}},
+      "mechanisms": [
+        {"id": "M-AG-001", "mechanism": "The app remembers an approved permission for the conversation", "claims": ["AG-50"], "min_version": "2.5.0", "controls": ["CTL-10"], "surfaces": ["app"]},
+        {"id": "M-AG-002", "mechanism": "The Windows terminal sandbox (preview, optional)", "claims": ["AG-31"], "min_version": "2.15.1", "controls": ["CTL-07"], "surfaces": ["app"]},
+        {"id": "M-AG-003", "mechanism": "Custom agents see global rules", "claims": ["sources.md 7"], "min_version": "2.19.1", "controls": ["CTL-17"], "surfaces": ["app"]}
+      ],
+      "verified_ceiling": {"version": null, "observed_on": null}
+    },
+    "agy": {
+      "reference": {"version": "1.2.14", "date": "2026-09-30"},
+      "surfaces": {
+        "tui": {"engine_floor": "1.2.14", "set_by": ["M-AGY-002"]},
+        "headless": {"engine_floor": "1.2.14", "set_by": ["M-AGY-002"]}
+      },
+      "mechanisms": [
+        {"id": "M-AGY-001", "mechanism": "Headless runs leave no daemons; @ messages to subagents", "claims": ["AG-17", "sources.md 7"], "min_version": "1.2.9", "controls": ["CTL-04"], "surfaces": ["tui", "headless"]},
+        {"id": "M-AGY-002", "mechanism": "Malformed --json-schema inputs fail at startup", "claims": ["AG-41r"], "min_version": "1.2.14", "controls": ["CTL-14"], "surfaces": ["tui", "headless"]}
+      ],
+      "verified_ceiling": {"version": null, "observed_on": null}
+    }
+  }
+}

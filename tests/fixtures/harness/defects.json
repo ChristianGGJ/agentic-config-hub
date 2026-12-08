@@ -1,0 +1,1246 @@
+{
+  "schema": "harness-defects/1",
+  "cases": [
+    {
+      "id": "p1-orphan-claude",
+      "tp": "TP-02",
+      "fails": [
+        "P1"
+      ],
+      "agent": "fx-ghost",
+      "note": "a Claude Code output with the provenance comment and no declared source",
+      "ops": [
+        {
+          "op": "copy",
+          "from": "root/.claude/agents/fx-audit.md",
+          "to": "root/.claude/agents/fx-ghost.md"
+        }
+      ]
+    },
+    {
+      "id": "p1-orphan-antigravity",
+      "tp": "TP-02",
+      "fails": [
+        "P1"
+      ],
+      "agent": "fx-ghost",
+      "note": "an Antigravity output with the provenance comment and no declared source",
+      "ops": [
+        {
+          "op": "copy",
+          "from": "root/.agents/agents/fx-audit.md",
+          "to": "root/.agents/agents/fx-ghost.md"
+        }
+      ]
+    },
+    {
+      "id": "p1-missing-claude-output",
+      "tp": "TP-02",
+      "fails": [
+        "P1"
+      ],
+      "agent": "fx-audit",
+      "note": "a declared source with its Claude Code output missing",
+      "ops": [
+        {
+          "op": "delete",
+          "path": "root/.claude/agents/fx-audit.md"
+        }
+      ]
+    },
+    {
+      "id": "p1-missing-antigravity-output",
+      "tp": "TP-02",
+      "fails": [
+        "P1"
+      ],
+      "agent": "fx-gate-keeper",
+      "note": "a declared source with its Antigravity output missing",
+      "ops": [
+        {
+          "op": "delete",
+          "path": "root/.agents/agents/fx-gate-keeper.md"
+        }
+      ]
+    },
+    {
+      "id": "p2-claude-byte",
+      "tp": "TP-03",
+      "fails": [
+        "P2"
+      ],
+      "agent": "fx-audit",
+      "note": "one byte changed in the Claude Code file",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "root/.claude/agents/fx-audit.md",
+          "old": "You audit the artifact",
+          "new": "You Audit the artifact"
+        }
+      ]
+    },
+    {
+      "id": "p2-antigravity-byte",
+      "tp": "TP-03",
+      "fails": [
+        "P2"
+      ],
+      "agent": "fx-audit",
+      "note": "one byte changed in the Antigravity file",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "root/.agents/agents/fx-audit.md",
+          "old": "You audit the artifact",
+          "new": "You Audit the artifact"
+        }
+      ]
+    },
+    {
+      "id": "p2-stale-report",
+      "tp": "TP-03",
+      "fails": [
+        "P2"
+      ],
+      "agent": "fx-audit",
+      "note": "a report whose source hash is not the source's",
+      "ops": [
+        {
+          "op": "json",
+          "path": "root/scripts/harness/compile-report.json",
+          "keys": [
+            "agents",
+            0,
+            "source_sha256"
+          ],
+          "set": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ]
+    },
+    {
+      "id": "p2-report-text-edited",
+      "tp": "TP-03",
+      "fails": [
+        "P2"
+      ],
+      "agent": "",
+      "note": "a report edit that only the compiler's own --check sees",
+      "ops": [
+        {
+          "op": "json",
+          "path": "root/scripts/harness/compile-report.json",
+          "keys": [
+            "agents",
+            0,
+            "warnings",
+            0,
+            "message"
+          ],
+          "set": "edited"
+        }
+      ]
+    },
+    {
+      "id": "p2-source-edited",
+      "tp": "TP-03",
+      "fails": [
+        "P2"
+      ],
+      "agent": "fx-audit",
+      "note": "a source edited after the compile: both outputs are stale",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "sources/fx-audit.md",
+          "old": "Return PASS",
+          "new": "Return a PASS"
+        }
+      ]
+    },
+    {
+      "id": "p2-skill-source-edited",
+      "tp": "TP-03",
+      "fails": [
+        "P2"
+      ],
+      "agent": "",
+      "note": "a skill source edited after the compile: only the compiler's --check sees it",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "skills/fx-skill/references/notes.md",
+          "old": "second file",
+          "new": "second File"
+        }
+      ]
+    },
+    {
+      "id": "p2-output-unreadable",
+      "tp": "TP-03",
+      "fails": [
+        "P2"
+      ],
+      "agent": "fx-audit",
+      "note": "an output whose frontmatter leaves the subset (a bare word)",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "root/.claude/agents/fx-audit.md",
+          "old": "model: \"opus\"",
+          "new": "model: opus"
+        }
+      ]
+    },
+    {
+      "id": "p2-source-violates-role-rule",
+      "tp": "TP-03",
+      "fails": [
+        "P2"
+      ],
+      "agent": "fx-audit",
+      "note": "a source the compiler now refuses (E-ROLE-TOOLS): the compiler line reports it",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "sources/fx-audit.md",
+          "old": "tools: [\"read\"]",
+          "new": "tools: [\"read\", \"write\"]"
+        }
+      ],
+      "contains": {
+        "rule": "P2",
+        "text": "E-ROLE-TOOLS"
+      }
+    },
+    {
+      "id": "p2-source-tools-empty",
+      "tp": "TP-03",
+      "fails": [
+        "P2"
+      ],
+      "agent": "fx-scout",
+      "note": "a source whose Antigravity tool list would be empty (E-TOOLS-EMPTY)",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "sources/fx-scout.md",
+          "old": "tools: [\"read\", \"search\"]",
+          "new": "tools: [\"search\"]"
+        }
+      ],
+      "contains": {
+        "rule": "P2",
+        "text": "E-TOOLS-EMPTY"
+      }
+    },
+    {
+      "id": "p3-description-differs",
+      "tp": "TP-04",
+      "fails": [
+        "P3"
+      ],
+      "agent": "fx-audit",
+      "note": "the description differs between the two files",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "root/.agents/agents/fx-audit.md",
+          "old": "returns a verdict.",
+          "new": "returns a score."
+        }
+      ]
+    },
+    {
+      "id": "p3-name-differs",
+      "tp": "TP-04",
+      "fails": [
+        "P3"
+      ],
+      "agent": "fx-audit",
+      "note": "the name differs between the two files",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "root/.agents/agents/fx-audit.md",
+          "old": "name: \"fx-audit\"",
+          "new": "name: \"fx-audit-x\""
+        }
+      ]
+    },
+    {
+      "id": "p3-body-differs",
+      "tp": "TP-04",
+      "fails": [
+        "P3"
+      ],
+      "agent": "fx-audit",
+      "note": "a shared body line differs between the two files",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "root/.agents/agents/fx-audit.md",
+          "old": "against the criteria you were given",
+          "new": "against the rules you were given"
+        }
+      ]
+    },
+    {
+      "id": "p4-maxturns-deleted",
+      "tp": "TP-05",
+      "fails": [
+        "P4",
+        "P2",
+        "P6"
+      ],
+      "agent": "fx-implementation",
+      "note": "maxTurns deleted from the Claude Code file (CTL-20 acceptance, first half)",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "root/.claude/agents/fx-implementation.md",
+          "old": "\nmaxTurns: 40",
+          "new": ""
+        }
+      ]
+    },
+    {
+      "id": "p4-report-line-deleted",
+      "tp": "TP-05",
+      "fails": [
+        "P4"
+      ],
+      "agent": "fx-implementation",
+      "note": "the report line deleted for a recorded field (CTL-20 acceptance, second half)",
+      "ops": [
+        {
+          "op": "json",
+          "path": "root/scripts/harness/compile-report.json",
+          "keys": [
+            "agents",
+            3,
+            "fields",
+            "limits.max_turns",
+            "antigravity"
+          ],
+          "delete": true
+        }
+      ]
+    },
+    {
+      "id": "p4-report-wrong-disposition",
+      "tp": "TP-05",
+      "fails": [
+        "P4"
+      ],
+      "agent": "fx-implementation",
+      "note": "the report says recorded where the Claude Code file carries the field",
+      "ops": [
+        {
+          "op": "json",
+          "path": "root/scripts/harness/compile-report.json",
+          "keys": [
+            "agents",
+            3,
+            "fields",
+            "isolation",
+            "claude-code"
+          ],
+          "set": "recorded:human-gate"
+        }
+      ]
+    },
+    {
+      "id": "p4-silent-drop",
+      "tp": "TP-05",
+      "fails": [
+        "P4"
+      ],
+      "agent": "fx-implementation",
+      "note": "a field absent from both the output and the report is dropped silently",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "root/.claude/agents/fx-implementation.md",
+          "old": "\nmaxTurns: 40",
+          "new": ""
+        },
+        {
+          "op": "json",
+          "path": "root/scripts/harness/compile-report.json",
+          "keys": [
+            "agents",
+            3,
+            "fields",
+            "limits.max_turns",
+            "claude-code"
+          ],
+          "delete": true
+        }
+      ],
+      "contains": {
+        "rule": "P4",
+        "text": "dropped silently"
+      }
+    },
+    {
+      "id": "p4-undeclared-native-field",
+      "tp": "TP-05",
+      "fails": [
+        "P4"
+      ],
+      "agent": "fx-audit",
+      "note": "a native field that no source field maps to",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "root/.claude/agents/fx-audit.md",
+          "old": "\nmodel: \"opus\"\n",
+          "new": "\nmodel: \"opus\"\nbackground: true\n"
+        }
+      ]
+    },
+    {
+      "id": "p4-extras-field-dropped",
+      "tp": "TP-05",
+      "fails": [
+        "P4"
+      ],
+      "agent": "fx-implementation",
+      "note": "a harness-only extras field dropped from the Antigravity file",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "root/.agents/agents/fx-implementation.md",
+          "old": "\ninheritCustomizations: true",
+          "new": ""
+        }
+      ]
+    },
+    {
+      "id": "p4-skills-field-dropped",
+      "tp": "TP-05",
+      "fails": [
+        "P4"
+      ],
+      "agent": "fx-discovery",
+      "note": "the skills field dropped from the Claude Code file",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "root/.claude/agents/fx-discovery.md",
+          "old": "\nskills: [\"fx-skill\"]",
+          "new": ""
+        }
+      ]
+    },
+    {
+      "id": "p5-extra-tool-antigravity",
+      "tp": "TP-06",
+      "fails": [
+        "P5"
+      ],
+      "agent": "fx-implementation",
+      "note": "a tool class added by hand to the Antigravity file",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "root/.agents/agents/fx-implementation.md",
+          "old": "tools: [\"view_file\", \"write_to_file\", \"run_command\"]",
+          "new": "tools: [\"view_file\", \"write_to_file\", \"run_command\", \"invoke_subagent\"]"
+        }
+      ]
+    },
+    {
+      "id": "p5-unknown-native-name",
+      "tp": "TP-06",
+      "fails": [
+        "P5"
+      ],
+      "agent": "fx-implementation",
+      "note": "a native name that tool-names.json does not know",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "root/.agents/agents/fx-implementation.md",
+          "old": "tools: [\"view_file\", \"write_to_file\", \"run_command\"]",
+          "new": "tools: [\"view_file\", \"write_to_file\", \"run_command\", \"made_up_tool\"]"
+        }
+      ]
+    },
+    {
+      "id": "p5-class-missing-antigravity",
+      "tp": "TP-06",
+      "fails": [
+        "P5"
+      ],
+      "agent": "fx-implementation",
+      "note": "a tool class that the source lists, missing from the Antigravity file",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "root/.agents/agents/fx-implementation.md",
+          "old": "\"view_file\", \"write_to_file\", \"run_command\"",
+          "new": "\"view_file\", \"run_command\""
+        }
+      ]
+    },
+    {
+      "id": "p5-absent-warning-missing",
+      "tp": "TP-06",
+      "fails": [
+        "P5"
+      ],
+      "agent": "fx-scout",
+      "note": "the report entry lacks the W-TOOL-ABSENT warning for the dropped search class",
+      "ops": [
+        {
+          "op": "json",
+          "path": "root/scripts/harness/compile-report.json",
+          "keys": [
+            "agents",
+            5,
+            "warnings",
+            0
+          ],
+          "delete": true
+        }
+      ],
+      "contains": {
+        "rule": "P5",
+        "text": "missing"
+      }
+    },
+    {
+      "id": "p6-report-role-mismatch",
+      "tp": "TP-07",
+      "fails": [
+        "P6"
+      ],
+      "agent": "fx-implementation",
+      "note": "the report entry disagrees with the source on the role",
+      "ops": [
+        {
+          "op": "json",
+          "path": "root/scripts/harness/compile-report.json",
+          "keys": [
+            "agents",
+            3,
+            "role"
+          ],
+          "set": "audit"
+        }
+      ]
+    },
+    {
+      "id": "p6-launch-line-lacks-budget",
+      "tp": "TP-07",
+      "fails": [
+        "P6"
+      ],
+      "agent": "fx-discovery",
+      "note": "the unattended launch line carries no --max-budget-usd",
+      "ops": [
+        {
+          "op": "json",
+          "path": "root/scripts/harness/compile-report.json",
+          "keys": [
+            "agents",
+            1,
+            "launch",
+            "claude-code",
+            "unattended"
+          ],
+          "set": "claude -p --agent fx-discovery --permission-mode dontAsk --settings {manifest_rules} --permission-prompts none --max-turns 20 --output-format json"
+        }
+      ]
+    },
+    {
+      "id": "p6-maxturns-differs",
+      "tp": "TP-07",
+      "fails": [
+        "P6"
+      ],
+      "agent": "fx-implementation",
+      "note": "maxTurns in the Claude Code file differs from limits.max_turns",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "root/.claude/agents/fx-implementation.md",
+          "old": "maxTurns: 40",
+          "new": "maxTurns: 41"
+        }
+      ]
+    },
+    {
+      "id": "p7-missing-skill-claude",
+      "tp": "TP-07",
+      "fails": [
+        "P7"
+      ],
+      "agent": "",
+      "note": "a listed skill missing from the Claude Code discovery folder",
+      "ops": [
+        {
+          "op": "delete",
+          "path": "root/.claude/skills/fx-skill"
+        }
+      ]
+    },
+    {
+      "id": "p7-missing-skill-antigravity",
+      "tp": "TP-07",
+      "fails": [
+        "P7"
+      ],
+      "agent": "",
+      "note": "a listed skill missing its SKILL.md in the Antigravity discovery folder",
+      "ops": [
+        {
+          "op": "delete",
+          "path": "root/.agents/skills/fx-skill/SKILL.md"
+        }
+      ]
+    },
+    {
+      "id": "p7-skill-file-differs",
+      "tp": "TP-07",
+      "fails": [
+        "P7"
+      ],
+      "agent": "",
+      "note": "a registered skill file that differs from the report's record",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "root/.claude/skills/fx-skill/references/notes.md",
+          "old": "second file",
+          "new": "second File"
+        }
+      ]
+    },
+    {
+      "id": "p7-skill-file-missing",
+      "tp": "TP-07",
+      "fails": [
+        "P7"
+      ],
+      "agent": "",
+      "note": "a file of the report's record that is missing from the destination folder",
+      "ops": [
+        {
+          "op": "delete",
+          "path": "root/.agents/skills/fx-skill/references/notes.md"
+        }
+      ]
+    },
+    {
+      "id": "p7-skill-file-extra",
+      "tp": "TP-07",
+      "fails": [
+        "P7"
+      ],
+      "agent": "",
+      "note": "a file in the destination folder that the report does not record",
+      "ops": [
+        {
+          "op": "write",
+          "path": "root/.claude/skills/fx-skill/extra.md",
+          "text": "A file that no registration records.\n"
+        }
+      ]
+    },
+    {
+      "id": "p7-skill-record-missing",
+      "tp": "TP-07",
+      "fails": [
+        "P7"
+      ],
+      "agent": "",
+      "note": "the report records no registration for a listed skill",
+      "ops": [
+        {
+          "op": "json",
+          "path": "root/scripts/harness/compile-report.json",
+          "keys": [
+            "skills",
+            "fx-skill",
+            "claude-code"
+          ],
+          "delete": true
+        }
+      ]
+    },
+    {
+      "id": "p8-catalog-present",
+      "tp": "TP-07",
+      "fails": [
+        "P8"
+      ],
+      "agent": "",
+      "note": "the retired Antigravity JSON catalog exists",
+      "ops": [
+        {
+          "op": "write",
+          "path": "root/.gemini/compiled_subagents.json",
+          "text": "{}\n"
+        }
+      ]
+    },
+    {
+      "id": "p9-discovery-edit-claude",
+      "tp": "TP-08",
+      "fails": [
+        "P9"
+      ],
+      "agent": "fx-discovery",
+      "note": "a discovery agent given Edit in the Claude Code output",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "root/.claude/agents/fx-discovery.md",
+          "old": "\ntools: [\"Read\"]",
+          "new": "\ntools: [\"Read\", \"Edit\"]"
+        }
+      ]
+    },
+    {
+      "id": "p9-audit-shell-antigravity",
+      "tp": "TP-08",
+      "fails": [
+        "P9"
+      ],
+      "agent": "fx-audit",
+      "note": "an audit agent given the shell in the Antigravity output",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "root/.agents/agents/fx-audit.md",
+          "old": "\ntools: [\"view_file\"]",
+          "new": "\ntools: [\"view_file\", \"run_command\"]"
+        }
+      ]
+    },
+    {
+      "id": "p9-read-only-mcp-tool",
+      "tp": "TP-08",
+      "fails": [
+        "P9"
+      ],
+      "agent": "fx-discovery",
+      "note": "a discovery agent given an MCP tool that tool-names.json does not mark read-only",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "root/.claude/agents/fx-discovery.md",
+          "old": "\ntools: [\"Read\"]",
+          "new": "\ntools: [\"Read\", \"mcp__srv__write\"]"
+        }
+      ]
+    },
+    {
+      "id": "p9-gate-keeper-policy",
+      "tp": "TP-08",
+      "fails": [
+        "P9"
+      ],
+      "agent": "fx-gate-keeper",
+      "note": "a gate keeper whose command policy differs from role-rules.json",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "root/.agents/agents/fx-gate-keeper.md",
+          "old": "commandExecutionPolicy: \"off\"",
+          "new": "commandExecutionPolicy: \"sandbox\""
+        }
+      ]
+    },
+    {
+      "id": "p9-background-true-gate-keeper",
+      "tp": "TP-08",
+      "fails": [
+        "P9"
+      ],
+      "agent": "fx-gate-keeper",
+      "note": "background true on a gate keeper, which extras-allowed.json forbids",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "root/.claude/agents/fx-gate-keeper.md",
+          "old": "\nmodel: \"opus\"\n",
+          "new": "\nmodel: \"opus\"\nbackground: true\n"
+        }
+      ]
+    },
+    {
+      "id": "p10-hook-entry",
+      "tp": "TP-09",
+      "fails": [
+        "P10"
+      ],
+      "agent": "",
+      "note": "the managed template carries a hook entry (D-27)",
+      "ops": [
+        {
+          "op": "json",
+          "path": "templates/managed-settings.windows.json",
+          "keys": [
+            "hooks"
+          ],
+          "set": {
+            "PreToolUse": [
+              {
+                "matcher": "Bash",
+                "hooks": [
+                  {
+                    "type": "command",
+                    "command": "check.sh"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "p10-permission-rules-only",
+      "tp": "TP-09",
+      "fails": [
+        "P10"
+      ],
+      "agent": "",
+      "note": "the managed template sets allowManagedPermissionRulesOnly (D-22)",
+      "ops": [
+        {
+          "op": "json",
+          "path": "templates/managed-settings.windows.json",
+          "keys": [
+            "allowManagedPermissionRulesOnly"
+          ],
+          "set": true
+        }
+      ]
+    },
+    {
+      "id": "p10-hooks-only-off",
+      "tp": "TP-09",
+      "fails": [
+        "P10"
+      ],
+      "agent": "",
+      "note": "allowManagedHooksOnly is not true",
+      "ops": [
+        {
+          "op": "json",
+          "path": "templates/managed-settings.windows.json",
+          "keys": [
+            "allowManagedHooksOnly"
+          ],
+          "set": false
+        }
+      ]
+    },
+    {
+      "id": "p10-bypass-missing",
+      "tp": "TP-09",
+      "fails": [
+        "P10"
+      ],
+      "agent": "",
+      "note": "permissions.disableBypassPermissionsMode is missing",
+      "ops": [
+        {
+          "op": "json",
+          "path": "templates/managed-settings.windows.json",
+          "keys": [
+            "permissions",
+            "disableBypassPermissionsMode"
+          ],
+          "delete": true
+        }
+      ]
+    },
+    {
+      "id": "p10-bypass-enabled",
+      "tp": "TP-09",
+      "fails": [
+        "P10"
+      ],
+      "agent": "",
+      "note": "permissions.disableBypassPermissionsMode is not the value disable",
+      "ops": [
+        {
+          "op": "json",
+          "path": "templates/managed-settings.windows.json",
+          "keys": [
+            "permissions",
+            "disableBypassPermissionsMode"
+          ],
+          "set": "enabled"
+        }
+      ]
+    },
+    {
+      "id": "p10-required-minimum-differs",
+      "tp": "TP-09",
+      "fails": [
+        "P10"
+      ],
+      "agent": "",
+      "note": "requiredMinimumVersion differs from the Claude Code floor",
+      "ops": [
+        {
+          "op": "json",
+          "path": "templates/managed-settings.windows.json",
+          "keys": [
+            "requiredMinimumVersion"
+          ],
+          "set": "2.1.291"
+        }
+      ]
+    },
+    {
+      "id": "p10-agy-hooks-file",
+      "tp": "TP-09",
+      "fails": [
+        "P10"
+      ],
+      "agent": "",
+      "note": "a hooks file among the Antigravity templates",
+      "ops": [
+        {
+          "op": "write",
+          "path": "templates/hooks.json",
+          "text": "{}\n"
+        }
+      ]
+    },
+    {
+      "id": "p10-agy-template-without-rules",
+      "tp": "TP-09",
+      "fails": [
+        "P10"
+      ],
+      "agent": "",
+      "note": "the Antigravity settings template holds no permission rules",
+      "ops": [
+        {
+          "op": "json",
+          "path": "templates/antigravity-cli-settings.json",
+          "keys": [
+            "permissions"
+          ],
+          "delete": true
+        }
+      ]
+    },
+    {
+      "id": "p10-agy-hook-entry",
+      "tp": "TP-09",
+      "fails": [
+        "P10"
+      ],
+      "agent": "",
+      "note": "the Antigravity settings template carries a hook entry",
+      "ops": [
+        {
+          "op": "json",
+          "path": "templates/antigravity-cli-settings.json",
+          "keys": [
+            "hooks"
+          ],
+          "set": {
+            "PreToolUse": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "p10-control-missing",
+      "tp": "TP-09",
+      "fails": [
+        "P10"
+      ],
+      "agent": "",
+      "note": "a red-line control with no binding and no UNAVAILABLE entry",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "templates/app-settings-checklist.md",
+          "old": "| CTL-03 | UNAVAILABLE in the templates (tools and disallowedTools of the compiled agent file carry it) | UNAVAILABLE in the templates (tools of the compiled agent file carries it) |\n",
+          "new": ""
+        }
+      ]
+    },
+    {
+      "id": "p10-control-todo",
+      "tp": "TP-09",
+      "fails": [
+        "P10"
+      ],
+      "agent": "",
+      "note": "a control row whose cells are neither UNAVAILABLE nor a template key or rule",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "templates/app-settings-checklist.md",
+          "old": "| CTL-04 | UNAVAILABLE in the templates (maxTurns of the compiled agent file carries it) | UNAVAILABLE |",
+          "new": "| CTL-04 | TODO | ? |"
+        }
+      ]
+    },
+    {
+      "id": "p10-control-names-missing-key",
+      "tp": "TP-09",
+      "fails": [
+        "P10"
+      ],
+      "agent": "",
+      "note": "a control cell that names a key no template holds",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "templates/app-settings-checklist.md",
+          "old": "| CTL-01 | permissions.deny in the managed file |",
+          "new": "| CTL-01 | permissions.blocklist in the managed file |"
+        }
+      ]
+    },
+    {
+      "id": "p10-no-deny-rules",
+      "tp": "TP-09",
+      "fails": [
+        "P10"
+      ],
+      "agent": "",
+      "note": "the managed template holds no deny rules, though CTL-01 names permissions.deny",
+      "ops": [
+        {
+          "op": "json",
+          "path": "templates/managed-settings.windows.json",
+          "keys": [
+            "permissions",
+            "deny"
+          ],
+          "set": []
+        }
+      ]
+    },
+    {
+      "id": "p11-profile-floor-edited",
+      "tp": "TP-09",
+      "fails": [
+        "P11"
+      ],
+      "agent": "",
+      "note": "a version edited in the Claude Code profile table",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "profiles/claude-code.md",
+          "old": "| Subagent `maxTurns` | CC-13 | 2.1.246 |",
+          "new": "| Subagent `maxTurns` | CC-13 | 2.1.247 |"
+        }
+      ]
+    },
+    {
+      "id": "p11-floors-edited",
+      "tp": "TP-09",
+      "fails": [
+        "P11"
+      ],
+      "agent": "",
+      "note": "a minimum version edited in version-floors.json",
+      "ops": [
+        {
+          "op": "json",
+          "path": "version-floors.json",
+          "keys": [
+            "harnesses",
+            "claude-code",
+            "mechanisms",
+            1,
+            "min_version"
+          ],
+          "set": "2.1.250"
+        }
+      ]
+    },
+    {
+      "id": "p11-antigravity-profile-edited",
+      "tp": "TP-09",
+      "fails": [
+        "P11"
+      ],
+      "agent": "",
+      "note": "a version edited in the Antigravity profile table",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "profiles/antigravity.md",
+          "old": "| the Windows terminal sandbox (preview, optional) | 2.15.1 |",
+          "new": "| the Windows terminal sandbox (preview, optional) | 2.15.2 |"
+        }
+      ]
+    },
+    {
+      "id": "p11-profile-floors-row-edited",
+      "tp": "TP-09",
+      "fails": [
+        "P11"
+      ],
+      "agent": "",
+      "note": "the profile floors row differs from the surface floors",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "profiles/antigravity.md",
+          "old": "app 2.19.1; agy 1.2.14",
+          "new": "app 2.19.1; agy 1.2.13"
+        }
+      ]
+    },
+    {
+      "id": "p11-profile-row-missing",
+      "tp": "TP-09",
+      "fails": [
+        "P11"
+      ],
+      "agent": "",
+      "note": "a mechanism of version-floors.json with no row in the profile table",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "profiles/claude-code.md",
+          "old": "| Subagent `maxTurns` | CC-13 | 2.1.246 | CTL-04 |\n",
+          "new": ""
+        }
+      ]
+    },
+    {
+      "id": "p11-profile-row-extra",
+      "tp": "TP-09",
+      "fails": [
+        "P11"
+      ],
+      "agent": "",
+      "note": "a profile row with no mechanism in version-floors.json",
+      "ops": [
+        {
+          "op": "replace",
+          "path": "profiles/claude-code.md",
+          "old": "| Reference and floor | D-18 | 2.1.292 | every row |\n",
+          "new": "| Reference and floor | D-18 | 2.1.292 | every row |\n| An extra mechanism | CC-99 | 2.1.300 | CTL-99 |\n"
+        }
+      ]
+    },
+    {
+      "id": "p11-engine-floor-lowered",
+      "tp": "TP-09",
+      "fails": [
+        "P11"
+      ],
+      "agent": "",
+      "note": "a surface floor lowered below the highest min_version of its mechanisms",
+      "ops": [
+        {
+          "op": "json",
+          "path": "version-floors.json",
+          "keys": [
+            "harnesses",
+            "claude-code",
+            "surfaces",
+            "desktop",
+            "engine_floor"
+          ],
+          "set": "2.1.283"
+        }
+      ]
+    },
+    {
+      "id": "p11-set-by-edited",
+      "tp": "TP-09",
+      "fails": [
+        "P11"
+      ],
+      "agent": "",
+      "note": "set_by names a mechanism that does not set the floor",
+      "ops": [
+        {
+          "op": "json",
+          "path": "version-floors.json",
+          "keys": [
+            "harnesses",
+            "agy",
+            "surfaces",
+            "tui",
+            "set_by"
+          ],
+          "set": [
+            "M-AGY-001"
+          ]
+        }
+      ]
+    }
+  ],
+  "ok_cases": [
+    {
+      "id": "ok-required-minimum-equals-floor",
+      "tp": "TP-10",
+      "fails": [],
+      "agent": "",
+      "note": "requiredMinimumVersion present and equal to the floor passes P10",
+      "ops": [
+        {
+          "op": "json",
+          "path": "templates/managed-settings.windows.json",
+          "keys": [
+            "requiredMinimumVersion"
+          ],
+          "set": "2.1.292"
+        }
+      ]
+    },
+    {
+      "id": "ok-hand-written-agent",
+      "tp": "TP-10",
+      "fails": [],
+      "agent": "",
+      "note": "hand-written agent files without the comment fail neither P1 nor P7",
+      "ops": [
+        {
+          "op": "write",
+          "path": "root/.claude/agents/hand-written.md",
+          "text": "---\nname: \"hand-written\"\ndescription: \"A hand-written agent outside the check.\"\nskills: [\"nope\"]\n---\n# hand-written\n\nWritten by a person.\n"
+        },
+        {
+          "op": "write",
+          "path": "root/.agents/agents/hand-written.md",
+          "text": "---\nname: \"hand-written\"\ndescription: \"A hand-written agent outside the check.\"\nskills: [\"nope\"]\n---\n# hand-written\n\nWritten by a person.\n"
+        }
+      ]
+    },
+    {
+      "id": "ok-crlf-checkout",
+      "tp": "TP-03",
+      "fails": [],
+      "agent": "",
+      "note": "outputs and report with CRLF line endings (a Windows checkout) are not drift",
+      "ops": [
+        {
+          "op": "crlf",
+          "path": "root/.claude/agents/fx-audit.md"
+        },
+        {
+          "op": "crlf",
+          "path": "root/.agents/agents/fx-audit.md"
+        },
+        {
+          "op": "crlf",
+          "path": "root/scripts/harness/compile-report.json"
+        }
+      ]
+    }
+  ]
+}

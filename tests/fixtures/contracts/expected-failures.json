@@ -1,0 +1,72 @@
+{
+  "H1.extra-property.json": {
+    "contract": "H1",
+    "path": "$.payload.components[0].colour",
+    "keyword": "additionalProperties"
+  },
+  "H2.run-id-newline.json": {
+    "contract": "H2",
+    "path": "$.run_id",
+    "keyword": "pattern"
+  },
+  "H3.score-below-minimum.json": {
+    "contract": "H3",
+    "path": "$.payload.baseline_scores[0].score",
+    "keyword": "minimum"
+  },
+  "H4.bad-verdict.json": {
+    "contract": "H4",
+    "path": "$.payload.verdict",
+    "keyword": "enum"
+  },
+  "H5.missing-next-step.json": {
+    "contract": "H5",
+    "path": "$.payload.next_step",
+    "keyword": "required"
+  },
+  "H6.bad-sha256.json": {
+    "contract": "H6",
+    "path": "$.payload.files[0].sha256",
+    "keyword": "pattern"
+  },
+  "H7.exit-code-string.json": {
+    "contract": "H7",
+    "path": "$.payload.exit_code",
+    "keyword": "type"
+  },
+  "H1.no-components.json": {
+    "contract": "H1",
+    "path": "$.payload.components",
+    "keyword": "minItems"
+  },
+  "H2.empty-target-r1.json": {
+    "contract": "H2",
+    "path": "$.payload.target_r1",
+    "keyword": "anyOf"
+  },
+  "H2.no-tools.json": {
+    "contract": "H2",
+    "path": "$.payload.agent.tools",
+    "keyword": "minItems"
+  },
+  "H3.empty-baseline-scores.json": {
+    "contract": "H3",
+    "path": "$.payload.baseline_scores",
+    "keyword": "minItems"
+  },
+  "H4.no-criteria.json": {
+    "contract": "H4",
+    "path": "$.payload.criteria",
+    "keyword": "minItems"
+  },
+  "H6.no-files.json": {
+    "contract": "H6",
+    "path": "$.payload.files",
+    "keyword": "minItems"
+  },
+  "H7.vacuous-pass.json": {
+    "contract": "H7",
+    "path": "$.payload.criteria_results",
+    "keyword": "minItems"
+  }
+}

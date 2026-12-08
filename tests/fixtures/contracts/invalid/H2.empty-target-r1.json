@@ -1,0 +1,86 @@
+{
+  "contract": "H2",
+  "schema_version": 1,
+  "run_id": "run-0001-fixture",
+  "producer": {
+    "agent_id": "cs-example-auditor",
+    "harness": "claude-code",
+    "surface": "cc-cli",
+    "engine_version": "2.1.296"
+  },
+  "created_at": "2026-10-09T12:00:00Z",
+  "manifest_hash": "723181f3e5f1d875c37090d5485f7b7800cd3af6d79fa8f36e8f681448ed4fe7",
+  "status": "ok",
+  "payload": {
+    "agent": {
+      "name": "cs-example-auditor",
+      "description": "Audits one artifact against its criteria. Spawn when a verdict is needed.",
+      "role": "audit",
+      "session_types": [
+        "supervised",
+        "unattended"
+      ],
+      "tools": [
+        "read",
+        "search",
+        "web_read"
+      ],
+      "model_tier": "deep",
+      "limits": {
+        "max_turns": 40,
+        "budget": {
+          "usd": 5
+        }
+      },
+      "skills": [
+        "skills/agent-designer"
+      ],
+      "isolation": "none",
+      "domain": "engineering",
+      "extras": {
+        "claude": {
+          "effort": "high"
+        },
+        "antigravity": {}
+      }
+    },
+    "body": {
+      "path": "agents/cs-example-auditor.md",
+      "sha256": "9698656a669f3584ce36ca51ad0207f37bea7769f1447e5f414b9617a609204c"
+    },
+    "exit_conditions": {
+      "max_iterations": {
+        "parameter": 40,
+        "action": "stop and report"
+      },
+      "no_progress": {
+        "parameter": 3,
+        "action": "stop and escalate"
+      },
+      "oscillation": {
+        "parameter": "the same state twice",
+        "action": "stop and escalate"
+      },
+      "budget": {
+        "parameter": 5,
+        "action": "stop and report"
+      },
+      "success_predicate": {
+        "parameter": "every criterion evaluated",
+        "action": "stop and hand off"
+      },
+      "escalation_trigger": {
+        "parameter": "a red-line prompt appears",
+        "action": "hand over to the human gate"
+      }
+    },
+    "target_r1": {}
+  },
+  "checks": [
+    {
+      "name": "fixture-sample",
+      "result": "pass",
+      "evidence": "hand-built sample for the contract check tests"
+    }
+  ]
+}

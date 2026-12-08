@@ -1,0 +1,4 @@
+{"type":"user","version":"2.1.294","entrypoint":"claude-desktop","timestamp":"2026-10-10T04:20:00.000Z","sessionId":"00000000-0000-4000-8000-000000000001"}
+{"type":"assistant","version":"2.1.295","entrypoint":"claude-desktop","timestamp":"2026-10-10T04:26:19.825Z","sessionId":"00000000-0000-4000-8000-000000000001"}
+{"type":"summary","summary":"fixture line that carries no version field","leafUuid":"00000000-0000-4000-8000-000000000002"}
+{"type":"assistant","version":"2.1.2

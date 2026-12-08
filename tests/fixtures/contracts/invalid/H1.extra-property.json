@@ -1,0 +1,45 @@
+{
+  "contract": "H1",
+  "schema_version": 1,
+  "run_id": "run-0001-fixture",
+  "producer": {
+    "agent_id": "cs-example-auditor",
+    "harness": "claude-code",
+    "surface": "cc-cli",
+    "engine_version": "2.1.296"
+  },
+  "created_at": "2026-10-09T12:00:00Z",
+  "manifest_hash": null,
+  "status": "ok",
+  "payload": {
+    "components": [
+      {
+        "id": "C-01",
+        "kind": "script",
+        "path": "scripts/contract_check.py",
+        "owner": "builder",
+        "acceptance_criteria": [
+          "TK-01 to TK-08 pass",
+          "lint-schemas passes"
+        ],
+        "colour": "red"
+      },
+      {
+        "id": "C-02",
+        "kind": "schema",
+        "path": "scripts/harness/schemas/H5-handoff-report.schema.json",
+        "owner": "builder",
+        "acceptance_criteria": [
+          "the H5 sample validates"
+        ]
+      }
+    ]
+  },
+  "checks": [
+    {
+      "name": "fixture-sample",
+      "result": "pass",
+      "evidence": "hand-built sample for the contract check tests"
+    }
+  ]
+}

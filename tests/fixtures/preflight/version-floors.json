@@ -1,0 +1,41 @@
+{
+  "schema": "version-floors/1",
+  "note": "Fixture for tests/test_engine_preflight.py: a trimmed copy of scripts/harness/version-floors.json in the same shape. Edit it only together with the tests.",
+  "harnesses": {
+    "claude-code": {
+      "reference": {"version": "2.1.292", "date": "2026-10-06"},
+      "surfaces": {
+        "desktop": {"engine_floor": "2.1.292", "set_by": ["M-CC-001", "M-CC-003"]},
+        "cli-native": {"engine_floor": "2.1.292", "set_by": ["M-CC-001", "M-CC-003"]}
+      },
+      "mechanisms": [
+        {"id": "M-CC-001", "mechanism": "Reference and floor", "claims": ["D-18"], "min_version": "2.1.292", "controls": ["CTL-19"], "surfaces": ["desktop", "cli-native"]},
+        {"id": "M-CC-003", "mechanism": "Gaps fixed in 2.1.292 (fixture text)", "claims": ["CC-60"], "min_version": "2.1.292", "controls": ["CTL-01"], "surfaces": ["desktop", "cli-native"]},
+        {"id": "M-CC-006", "mechanism": "Managed-only keys (allowManagedHooksOnly)", "claims": ["CC-05"], "min_version": "2.1.283", "controls": ["CTL-06"], "surfaces": ["desktop", "cli-native"], "note": "group lower bound; first versions per key not stated"}
+      ],
+      "key_honoured_from": null,
+      "verified_ceiling": {"version": null, "observed_on": null}
+    },
+    "antigravity-app": {
+      "reference": {"version": "2.19.1", "date": "2026-09-30"},
+      "surfaces": {
+        "app": {"engine_floor": "2.19.1", "set_by": ["M-AG-005"]}
+      },
+      "mechanisms": [
+        {"id": "M-AG-005", "mechanism": "Custom agents see global rules", "claims": ["sources.md 7"], "min_version": "2.19.1", "controls": ["CTL-17"], "surfaces": ["app"]}
+      ],
+      "verified_ceiling": {"version": null, "observed_on": null}
+    },
+    "agy": {
+      "reference": {"version": "1.2.14", "date": "2026-09-30"},
+      "surfaces": {
+        "tui": {"engine_floor": "1.2.14", "set_by": ["M-AGY-003"]},
+        "headless": {"engine_floor": "1.2.14", "set_by": ["M-AGY-003"]}
+      },
+      "mechanisms": [
+        {"id": "M-AGY-003", "mechanism": "Malformed --json-schema inputs fail at startup", "claims": ["AG-41r"], "min_version": "1.2.14", "controls": ["CTL-14"], "surfaces": ["headless"]}
+      ],
+      "verified_ceiling": {"version": null, "observed_on": null}
+    }
+  }
+}

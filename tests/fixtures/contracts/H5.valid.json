@@ -1,0 +1,56 @@
+{
+  "contract": "H5",
+  "schema_version": 1,
+  "run_id": "run-0001-fixture",
+  "producer": {
+    "agent_id": "cs-example-auditor",
+    "harness": "claude-code",
+    "surface": "cc-cli",
+    "engine_version": "2.1.296"
+  },
+  "created_at": "2026-10-09T12:00:00Z",
+  "manifest_hash": "723181f3e5f1d875c37090d5485f7b7800cd3af6d79fa8f36e8f681448ed4fe7",
+  "status": "ok",
+  "payload": {
+    "exit_condition_status": {
+      "max_iterations": {
+        "state": "not_reached"
+      },
+      "no_progress": {
+        "state": "not_reached"
+      },
+      "oscillation": {
+        "state": "not_reached"
+      },
+      "budget": {
+        "state": "not_reached"
+      },
+      "success_predicate": {
+        "state": "reached",
+        "detail": "every criterion evaluated"
+      },
+      "escalation_trigger": {
+        "state": "not_reached"
+      }
+    },
+    "validator_results": [
+      {
+        "name": "script_contract_linter",
+        "result": "pass",
+        "evidence": "0 errors"
+      }
+    ],
+    "deviations": [],
+    "open_risks": [
+      "no run on a Python 3.8 interpreter"
+    ],
+    "next_step": "Hand the report to the person at the gate."
+  },
+  "checks": [
+    {
+      "name": "fixture-sample",
+      "result": "pass",
+      "evidence": "hand-built sample for the contract check tests"
+    }
+  ]
+}

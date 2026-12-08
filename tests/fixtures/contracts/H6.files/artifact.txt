@@ -1,0 +1,1 @@
+fixture artifact for the H6 contract sample

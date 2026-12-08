@@ -1,0 +1,29 @@
+{
+  "contract": "H3",
+  "schema_version": 1,
+  "run_id": "run-0001-fixture",
+  "producer": {
+    "agent_id": "cs-example-auditor",
+    "harness": "claude-code",
+    "surface": "cc-cli",
+    "engine_version": "2.1.296"
+  },
+  "created_at": "2026-10-09T12:00:00Z",
+  "manifest_hash": "723181f3e5f1d875c37090d5485f7b7800cd3af6d79fa8f36e8f681448ed4fe7",
+  "status": "ok",
+  "payload": {
+    "prompt_version": "1.0.0",
+    "eval_set": {
+      "path": "evals/prompts/example.eval.json",
+      "sha256": "d8c32f5f08e526dda5594bb3c960291f6b456654f8f66ad33fbd3f21a3fb57e1"
+    },
+    "baseline_scores": []
+  },
+  "checks": [
+    {
+      "name": "fixture-sample",
+      "result": "pass",
+      "evidence": "hand-built sample for the contract check tests"
+    }
+  ]
+}

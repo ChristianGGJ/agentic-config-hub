@@ -1,0 +1,13 @@
+{
+  "artifactReviewPolicy": "asks-for-review",
+  "permissions": {
+    "ask": [
+      "command(git push)",
+      "command(git commit)"
+    ],
+    "deny": [
+      "write_file(context)"
+    ]
+  },
+  "toolPermission": "request-review"
+}
