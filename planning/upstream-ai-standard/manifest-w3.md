@@ -8,7 +8,7 @@
 | Orchestrator | `cs-agentic-system-architect` (sole writer of this manifest and its ledger) |
 | Origin | `planning/upstream-ai-standard/blueprint.md` v0.1.0 and `planning/upstream-ai-standard/handoff-w2.md` (`SEC921-02`, `SEC921-03b`, `SEC921-05b` backlog) |
 | Prerequisite | Wave 2 `manifest-w2.md` `CLOSED_APPROVED` (`2026-12-07`; commits on `main`: `36cd53a`, `c65033b`, `486cb48`) |
-| State | `AWAITING_FINAL_GATE` (Phase 5 SELF-REVIEW & HANDOFF; Gate G1 approved 2026-12-07: "ok procede"; `HUB-SEC-931` `VERDICT: PASS`, 4/6 dispatches used) |
+| State | `CLOSED_APPROVED` (2026-12-08; commits on `main`: `a55e48c`, `d1d12ef`, `ef816c3`; owner Gate approval: "listo vamos con la wave 4") |
 
 ---
 
@@ -37,6 +37,7 @@ Every quote in Section 0 of a work-item spec for this engagement must appear her
 | 2026-12-07 | gate G1 | "aprovado y comits hechos" |
 | 2026-12-07 | chat (W2 Final Gate) | "Listo vamos con Wave 3" |
 | 2026-12-07 | gate G1 (W3) | "ok procede" |
+| 2026-12-08 | chat (W3 Final Gate) | "listo vamos con la wave 4" |
 
 ---
 
@@ -143,5 +144,4 @@ All writers run sequentially (`HUB-ARC-931` -> `HUB-AGT-931` -> `HUB-AGT-932` ->
 
 ## 6. Wave 3 Gate G1 (Approved) & Final Gate Closure Status
 
-Wave 3 Gate G1 was approved by the owner on `2026-12-07` (`"ok procede"`). All 6 work items completed (`closed_pass`), `4/6` dispatches used (`2` reserve unused), independent audit `planning/upstream-ai-standard/audits/HUB-SEC-931-verdict.md` returned `VERDICT: PASS` (`0` CRITICAL/HIGH/MEDIUM, `4` non-blocking LOW backlog items `SEC931-01`..`04`), and `planning/upstream-ai-standard/handoff-w3.md` awaits the owner's manual Wave 3 commits and Wave 4 Gate decision.
-3. Transition Wave 3 from Phase 2 `MANIFEST` (`AWAITING_GATE_G1`) to Phase 4 `IMPLEMENTATION`.
+Wave 3 is `CLOSED_APPROVED` (`2026-12-08`; owner Gate approval: `"listo vamos con la wave 4"`). All 6 work items completed (`closed_pass`), `4/6` dispatches used (`2` reserve unused), independent audit `planning/upstream-ai-standard/audits/HUB-SEC-931-verdict.md` returned `VERDICT: PASS` (`0` CRITICAL/HIGH/MEDIUM, `4` non-blocking LOW backlog items `SEC931-01`..`04`), and Wave 3 commits `a55e48c`, `d1d12ef`, `ef816c3` are verified clean on `main` (`git status` empty on all W3 paths).
